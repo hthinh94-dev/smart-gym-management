@@ -11,6 +11,10 @@ import com.thinh.smartgym.common.response.PageResponse;
 import com.thinh.smartgym.member.dto.MemberProfileResponse;
 import com.thinh.smartgym.membership.dto.MembershipPackageResponse;
 import com.thinh.smartgym.membership.subscription.dto.SubscriptionResponse;
+import com.thinh.smartgym.membership.subscription.dto.AdminSubscriptionRequestResponse;
+import com.thinh.smartgym.membership.subscription.dto.ApprovalResponse;
+import com.thinh.smartgym.membership.subscription.dto.CancelSubscriptionResponse;
+import com.thinh.smartgym.membership.subscription.dto.RenewalRequestResponse;
 import com.thinh.smartgym.progress.dto.BodyProgressResponse;
 import io.swagger.v3.oas.annotations.media.Schema;
 
@@ -57,6 +61,23 @@ public final class OpenApiResponseSchemas {
 
     @Schema(name = "SubscriptionSuccessResponse")
     public static final class SubscriptionSuccessResponse extends ApiResponse<SubscriptionResponse> {
+    }
+
+    @Schema(name = "RenewalRequestSuccessResponse")
+    public static final class RenewalRequestSuccessResponse extends ApiResponse<RenewalRequestResponse> {
+    }
+
+    @Schema(name = "AdminSubscriptionPageSuccessResponse")
+    public static final class AdminSubscriptionPageSuccessResponse
+            extends ApiResponse<PageResponse<AdminSubscriptionRequestResponse>> {
+    }
+
+    @Schema(name = "ApprovalSuccessResponse")
+    public static final class ApprovalSuccessResponse extends ApiResponse<ApprovalResponse> {
+    }
+
+    @Schema(name = "CancelSubscriptionSuccessResponse")
+    public static final class CancelSubscriptionSuccessResponse extends ApiResponse<CancelSubscriptionResponse> {
     }
 
     @Schema(name = "AdminUserPageSuccessResponse")

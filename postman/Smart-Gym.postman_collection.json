@@ -69,6 +69,14 @@
     {
       "key": "subscriptionId",
       "value": ""
+    },
+    {
+      "key": "activeSubscriptionId",
+      "value": ""
+    },
+    {
+      "key": "renewalRequestId",
+      "value": ""
     }
   ],
   "item": [
@@ -1123,6 +1131,95 @@
             }
           }],
           "request": { "method": "GET", "header": [], "url": "{{baseUrl}}/member/subscriptions/current" }
+        }
+      ]
+    },
+    {
+      "name": "Day 18 - Subscription Approval Cancel Renewal",
+      "item": [
+        {
+          "name": "01 - Admin List Pending Requests",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+            "url": "{{baseUrl}}/admin/subscriptions?status=PENDING&page=0&size=20"
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Admin pending list returns 200', () => pm.response.to.have.status(200));",
+            "const body = pm.response.json(); pm.expect(body.success).to.eql(true); pm.expect(body.data.content).to.be.an('array');"
+          ] } }]
+        },
+        {
+          "name": "02 - Admin List Renewal Requests",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+            "url": "{{baseUrl}}/admin/subscriptions?status=PENDING&requestType=RENEWAL&page=0&size=20"
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Admin renewal list returns 200', () => pm.response.to.have.status(200));",
+            "const body = pm.response.json(); pm.expect(body.success).to.eql(true); body.data.content.forEach(item => pm.expect(item.requestType).to.eql('RENEWAL'));"
+          ] } }]
+        },
+        {
+          "name": "03 - Member Create Renewal Request",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{memberToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"packageId\": {{subscriptionPackageId}}\n}" },
+            "url": "{{baseUrl}}/member/subscriptions/{{activeSubscriptionId}}/renewal-requests"
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Renewal request returns HTTP 201', () => pm.response.to.have.status(201));",
+            "const body = pm.response.json(); pm.expect(body.success).to.eql(true); pm.expect(body.data.renewalRequestStatus).to.eql('PENDING');"
+          ] } }]
+        },
+        {
+          "name": "04 - Admin Approve Renewal",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{adminToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"requestType\": \"RENEWAL\"\n}" },
+            "url": "{{baseUrl}}/admin/subscriptions/{{renewalRequestId}}/approve"
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Renewal approval returns 200', () => pm.response.to.have.status(200));",
+            "const body = pm.response.json(); pm.expect(body.success).to.eql(true); pm.expect(body.data.renewalRequestStatus).to.eql('PROCESSED'); pm.expect(body.data.newEndDate).to.exist;"
+          ] } }]
+        },
+        {
+          "name": "05 - Admin Cancel New Subscription",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{adminToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"requestType\": \"NEW_SUBSCRIPTION\"\n}" },
+            "url": "{{baseUrl}}/admin/subscriptions/{{subscriptionId}}/cancel"
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Cancel returns 200', () => pm.response.to.have.status(200));",
+            "const body = pm.response.json(); pm.expect(body.success).to.eql(true); pm.expect(body.data.status).to.eql('CANCELLED');"
+          ] } }]
+        },
+        {
+          "name": "06 - Member Renewal Missing Token ACC-005",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"packageId\": {{subscriptionPackageId}}\n}" },
+            "url": "{{baseUrl}}/member/subscriptions/{{activeSubscriptionId}}/renewal-requests"
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Missing token returns HTTP 401 ACC-005', () => { pm.response.to.have.status(401); pm.expect(pm.response.json().errorCode).to.eql('ACC-005'); });"
+          ] } }]
         }
       ]
     }

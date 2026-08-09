@@ -491,3 +491,22 @@ Mười Use Case trên mô tả các luồng nghiệp vụ End-to-End quan trọ
     - **Given** Admin đã xác thực và tài khoản Member đang có `accountStatus = LOCKED`.
     - **When** Admin thực hiện thao tác mở khóa tài khoản,
     - **Then** Backend chuyển `accountStatus` thành `ACTIVE` trong DB và trả HTTP 200 OK; Member có thể đăng nhập lại bằng thông tin hợp lệ.
+
+---
+
+### [UC-11] Admin xử lý yêu cầu Subscription và Member gia hạn
+
+- **Mục tiêu:** Admin duyệt/hủy đăng ký gói mới; Member gửi yêu cầu gia hạn
+  gói hiện hành và Admin duyệt yêu cầu đó.
+- **Tiền điều kiện:** Actor đã đăng nhập; Admin có `ROLE_ADMIN`, Member sở hữu
+  Subscription ACTIVE khi gửi renewal.
+- **Luồng chính:** Admin xem danh sách PENDING có phân biệt
+  `NEW_SUBSCRIPTION`/`RENEWAL`; Admin approve đăng ký mới để chuyển ACTIVE hoặc
+  cancel PENDING/ACTIVE; Member gửi renewal PENDING; Admin approve renewal để
+  cộng duration snapshot vào `endDate`.
+- **Luồng ngoại lệ:** Package inactive trả `SUB-003`; subscription không hợp lệ
+  hoặc sai owner trả `SUB-005`; renewal pending trùng trả `SUB-006`; request
+  không còn PENDING trả validation error; xung đột transaction trả `CON-001`.
+- **Bảo toàn dữ liệu:** Approval/cancel/renewal chạy trong transaction, dùng
+  locking phù hợp, không tạo duplicate ACTIVE, không sửa snapshot lịch sử và
+  rollback toàn bộ khi thao tác thất bại.

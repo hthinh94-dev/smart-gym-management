@@ -89,6 +89,28 @@ public class MemberSubscription extends BaseEntity {
         this.status = SubscriptionStatus.PENDING;
     }
 
+    public void approve(User admin, Instant approvedAt, LocalDate startDate) {
+        this.status = SubscriptionStatus.ACTIVE;
+        this.startDate = startDate;
+        this.endDate = startDate.plusDays(packageDurationDaysSnapshot);
+        this.approvedBy = admin;
+        this.approvedAt = approvedAt;
+    }
+
+    public void expire() {
+        this.status = SubscriptionStatus.EXPIRED;
+    }
+
+    public void extendEndDate(LocalDate newEndDate) {
+        this.endDate = Objects.requireNonNull(newEndDate, "newEndDate is required");
+    }
+
+    public void cancel(User admin, Instant cancelledAt) {
+        this.status = SubscriptionStatus.CANCELLED;
+        this.cancelledBy = Objects.requireNonNull(admin, "admin is required");
+        this.cancelledAt = Objects.requireNonNull(cancelledAt, "cancelledAt is required");
+    }
+
     @Override
     public String toString() {
         return "MemberSubscription{id=" + id + ", status=" + status + "}";

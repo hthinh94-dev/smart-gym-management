@@ -2325,3 +2325,18 @@ Các ràng buộc NFR áp dụng chéo: NFR-01 cho API nội bộ; NFR-03 cho ph
 | `PATCH /api/v1/admin/users/{id}/lock` | FR-AUTH-03, FR-ADMIN-02 | UC-10 | BR-03, BR-16, BR-21 |
 | `PATCH /api/v1/admin/users/{id}/unlock` | FR-AUTH-03, FR-ADMIN-02 | UC-10 | BR-03, BR-16, BR-21 |
 | `GET /api/v1/admin/statistics/summary` | FR-ADMIN-03 | — | BR-03 |
+
+### Bổ sung API Ngày 18 — Subscription Approval, Cancel và Renewal
+
+| Method | Endpoint | Request/Query | Success | Error chính |
+| :--- | :--- | :--- | :---: | :--- |
+| `GET` | `/api/v1/admin/subscriptions` | `status`, `requestType`, `page`, `size` | 200 | `ACC-005`, `AUTH-002` |
+| `POST` | `/api/v1/admin/subscriptions/{id}/approve` | `{ "requestType": "NEW_SUBSCRIPTION\|RENEWAL" }` | 200 | `SUB-003`, `SUB-005`, `CON-001` |
+| `POST` | `/api/v1/admin/subscriptions/{id}/cancel` | `{ "requestType": "NEW_SUBSCRIPTION" }` | 200 | validation, `CON-001` |
+| `POST` | `/api/v1/member/subscriptions/{activeSubscriptionId}/renewal-requests` | `{ "packageId": 2 }` | 201 | `SUB-003`, `SUB-005`, `SUB-006`, `ACC-005` |
+
+Admin responses include `requestType`, so a Subscription ID cannot be confused
+with a Renewal Request ID. Renewal approval returns `previousEndDate`,
+`newEndDate`, `renewalRequestId`, `renewalRequestStatus`, `approvedBy` and
+`approvedAt`. All responses use the standard `ApiResponse` envelope and never
+serialize Entity, password or password hash.

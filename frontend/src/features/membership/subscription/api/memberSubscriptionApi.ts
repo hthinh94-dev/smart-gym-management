@@ -6,10 +6,11 @@ import type {
     SubscriptionErrorCode,
     SubscriptionErrorResponse,
     SubscriptionSuccess,
+    RenewalRequestResponse,
 } from "../types/memberSubscription.types";
 
 const ERROR_CODES = new Set<SubscriptionErrorCode>([
-    "SUB-002", "SUB-003", "SUB-004", "SUB-005", "SUB-006",
+    "SUB-002", "SUB-003", "SUB-004", "SUB-005", "SUB-006", "CON-001",
     "VAL-001", "ACC-004", "ACC-005", "ACC-006", "AUTH-002",
     "NETWORK-001", "SYS-001",
 ]);
@@ -40,6 +41,16 @@ function isCurrentSubscription(value: unknown): value is CurrentMemberSubscripti
         && typeof value.endDate === "string"
         && Number.isInteger(value.daysRemaining)
         && typeof value.approvedAt === "string";
+}
+
+function isRenewalRequestResponse(value: unknown): value is RenewalRequestResponse {
+    return isRecord(value)
+        && Number.isInteger(value.renewalRequestId)
+        && (value.renewalRequestStatus === "PENDING" || value.renewalRequestStatus === "PROCESSED")
+        && Number.isInteger(value.activeSubscriptionId)
+        && Number.isInteger(value.memberId)
+        && Number.isInteger(value.packageId)
+        && typeof value.requestedAt === "string";
 }
 
 function isError(value: unknown): value is SubscriptionErrorResponse {
@@ -92,7 +103,7 @@ async function request<T>(
             throw new MemberSubscriptionApiError({
                 success: false,
                 errorCode: "NETWORK-001",
-                message: "Không thể kết nối đến hệ thống.",
+                message: "Không thể kết nối đến hệ thống",
             });
         }
     }
@@ -108,7 +119,7 @@ export function createMemberSubscription(packageId: number) {
     return request(
         () => httpClient.post("/member/subscriptions", { packageId }),
         isPendingSubscription,
-        "Phản hồi đăng ký gói tập không đúng contract.",
+        "Phản hồi đăng ký gói tập không đúng contract",
     );
 }
 
@@ -116,8 +127,16 @@ export function getCurrentMemberSubscription() {
     return request(
         () => httpClient.get("/member/subscriptions/current"),
         isCurrentSubscription,
-        "Phản hồi gói tập hiện hành không đúng contract.",
+        "Phản hồi gói tập hiện hành không đúng contract",
     );
 }
 
-export { isCurrentSubscription, isPendingSubscription, isError as isSubscriptionError };
+export function createRenewalRequest(activeSubscriptionId: number, packageId: number) {
+    return request(
+        () => httpClient.post(`/member/subscriptions/${activeSubscriptionId}/renewal-requests`, { packageId }),
+        isRenewalRequestResponse,
+        "Phản hồi yêu cầu gia hạn không đúng contract",
+    );
+}
+
+export { isCurrentSubscription, isPendingSubscription, isRenewalRequestResponse, isError as isSubscriptionError };

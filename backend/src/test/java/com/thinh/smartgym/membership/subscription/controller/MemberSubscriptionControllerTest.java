@@ -9,6 +9,10 @@ import com.thinh.smartgym.membership.subscription.dto.CreateSubscriptionRequest;
 import com.thinh.smartgym.membership.subscription.dto.SubscriptionResponse;
 import com.thinh.smartgym.membership.subscription.entity.SubscriptionStatus;
 import com.thinh.smartgym.membership.subscription.service.MemberSubscriptionService;
+import com.thinh.smartgym.membership.subscription.service.SubscriptionRenewalService;
+import com.thinh.smartgym.membership.subscription.dto.CreateRenewalRequest;
+import com.thinh.smartgym.membership.subscription.dto.RenewalRequestResponse;
+import com.thinh.smartgym.membership.subscription.entity.RenewalRequestStatus;
 import com.thinh.smartgym.security.AuthenticatedUserPrincipal;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -43,6 +47,9 @@ class MemberSubscriptionControllerTest {
 
     @MockitoBean
     private MemberSubscriptionService memberSubscriptionService;
+
+    @MockitoBean
+    private SubscriptionRenewalService subscriptionRenewalService;
 
     @Test
     @DisplayName("Member tao request PENDING nhan HTTP 201 va contract an du lieu noi bo")
@@ -133,6 +140,24 @@ class MemberSubscriptionControllerTest {
                 .andExpect(jsonPath("$.paths['/api/v1/member/subscriptions'].post.responses['409']").exists())
                 .andExpect(jsonPath("$.paths['/api/v1/member/subscriptions/current'].get.responses['200']").exists())
                 .andExpect(jsonPath("$.paths['/api/v1/member/subscriptions/current'].get.responses['404']").exists());
+    }
+
+    @Test
+    @DisplayName("Member tao renewal request nhan HTTP 201")
+    void createRenewal_AsMember_ShouldReturnPendingRenewal() throws Exception {
+        AuthenticatedUserPrincipal member = principal(RoleName.ROLE_MEMBER);
+        when(subscriptionRenewalService.createRenewal(eq(member), eq(48L), any(CreateRenewalRequest.class)))
+                .thenReturn(new RenewalRequestResponse(88L, RenewalRequestStatus.PENDING, 48L,
+                        101L, 2L, Instant.parse("2026-08-09T04:00:00Z")));
+
+        mockMvc.perform(post("/api/v1/member/subscriptions/48/renewal-requests")
+                        .with(authentication(authenticationToken(member)))
+                        .contentType("application/json")
+                        .content("{\"packageId\":2}"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.data.renewalRequestId").value(88))
+                .andExpect(jsonPath("$.data.renewalRequestStatus").value("PENDING"))
+                .andExpect(jsonPath("$.data.activeSubscriptionId").value(48));
     }
 
     private UsernamePasswordAuthenticationToken authenticationToken(AuthenticatedUserPrincipal principal) {

@@ -441,3 +441,23 @@ Toàn bộ kết quả BMI, BMR, TDEE, Calories và Macronutrients được làm
 **Output:** Số lượng tổng thành viên (`ROLE_MEMBER`), Số lượng subscription đang `ACTIVE`, Tổng số bài tập gốc hiện có, Tổng giá trị các subscription đã xác nhận mô phỏng.
 **Business Rules liên quan:** BR-03 (Quyền Admin).
 **Ghi chú kỹ thuật:** Thực hiện các câu lệnh COUNT và SUM tối ưu hiệu năng cơ sở dữ liệu, không tải các tập thực thể lớn lên bộ nhớ Backend để đếm.
+
+### Bổ sung Ngày 18 — Vòng đời Subscription
+
+- Admin xem các yêu cầu `PENDING` qua `GET /api/v1/admin/subscriptions`, có thể
+  lọc `NEW_SUBSCRIPTION` hoặc `RENEWAL` và phân trang.
+- Admin duyệt đăng ký mới qua `POST /api/v1/admin/subscriptions/{id}/approve`
+  với `requestType = NEW_SUBSCRIPTION`; hệ thống chuyển request thành `ACTIVE`
+  sau khi kiểm tra package và subscription hiện hành.
+- Admin hủy request `PENDING` hoặc subscription `ACTIVE` qua
+  `POST /api/v1/admin/subscriptions/{id}/cancel`; record và snapshot được giữ,
+  không xóa dữ liệu lịch sử.
+- Member gửi yêu cầu gia hạn qua
+  `POST /api/v1/member/subscriptions/{activeSubscriptionId}/renewal-requests`
+  với package hiện hành. Request giữ `PENDING`, không đổi `endDate` ngay.
+- Admin duyệt renewal bằng cùng endpoint approve với `requestType = RENEWAL`;
+  hệ thống cộng duration snapshot vào `endDate`, chuyển request thành
+  `PROCESSED` và không tạo ACTIVE Subscription thứ hai.
+- Các thao tác nhạy cảm lấy User ID từ principal, kiểm tra AccountStatusGuard,
+  ownership và trạng thái trong transaction. Xung đột optimistic/unique được
+  trả `CON-001`; duplicate renewal pending trả `SUB-006`.

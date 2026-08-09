@@ -1,6 +1,7 @@
 import { Navigate, Route, Routes } from "react-router-dom";
 import { AdminUsersPage } from "../features/admin/pages/AdminUsersPage";
 import { AdminPackagesPage } from "../features/admin/packages/pages/AdminPackagesPage";
+import { AdminSubscriptionsPage } from "../features/admin/subscriptions/pages/AdminSubscriptionsPage";
 import { LandingPage } from "../pages/LandingPage";
 import { LoginPage } from "../features/auth/pages/LoginPage";
 import { RegisterPage } from "../features/auth/pages/RegisterPage";
@@ -50,6 +51,7 @@ export function AppRouter() {
                         <Route index element={<Navigate to="users" replace />} />
                         <Route path="users" element={<AdminUsersPage />} />
                         <Route path="packages" element={<AdminPackagesPage />} />
+                        <Route path="subscriptions" element={<AdminSubscriptionsPage />} />
                     </Route>
                 </Route>
             </Route>

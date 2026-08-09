@@ -34,6 +34,9 @@ export function AdminLayout() {
                     <NavLink to="/admin/packages" className={({ isActive }) => isActive ? "active" : ""}>
                         Quản lý gói tập
                     </NavLink>
+                    <NavLink to="/admin/subscriptions" className={({ isActive }) => isActive ? "active" : ""}>
+                        Duyệt yêu cầu gói tập
+                    </NavLink>
                 </nav>
 
                 <div className="admin-sidebar-footer">

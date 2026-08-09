@@ -6,6 +6,9 @@ import com.thinh.smartgym.common.response.ErrorResponse;
 import com.thinh.smartgym.membership.subscription.dto.CreateSubscriptionRequest;
 import com.thinh.smartgym.membership.subscription.dto.SubscriptionResponse;
 import com.thinh.smartgym.membership.subscription.service.MemberSubscriptionService;
+import com.thinh.smartgym.membership.subscription.service.SubscriptionRenewalService;
+import com.thinh.smartgym.membership.subscription.dto.CreateRenewalRequest;
+import com.thinh.smartgym.membership.subscription.dto.RenewalRequestResponse;
 import com.thinh.smartgym.security.AuthenticatedUserPrincipal;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
@@ -23,6 +26,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
@@ -33,6 +37,7 @@ import org.springframework.web.bind.annotation.RestController;
 public class MemberSubscriptionController {
 
     private final MemberSubscriptionService memberSubscriptionService;
+    private final SubscriptionRenewalService subscriptionRenewalService;
 
     @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE, produces = MediaType.APPLICATION_JSON_VALUE)
     @Operation(summary = "Gửi yêu cầu đăng ký gói tập mới")
@@ -113,5 +118,22 @@ public class MemberSubscriptionController {
                 "Lấy thông tin gói tập hiện hành thành công",
                 memberSubscriptionService.getCurrentSubscription(principal)
         );
+    }
+
+    @PostMapping(value = "/{activeSubscriptionId}/renewal-requests",
+            consumes = MediaType.APPLICATION_JSON_VALUE, produces = MediaType.APPLICATION_JSON_VALUE)
+    @Operation(summary = "Gửi yêu cầu gia hạn subscription hiện hành")
+    @ApiResponses({
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "201", content = @Content(schema = @Schema(implementation = OpenApiResponseSchemas.RenewalRequestSuccessResponse.class))),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "400", content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "409", content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    })
+    public ResponseEntity<ApiResponse<RenewalRequestResponse>> createRenewal(
+            @AuthenticationPrincipal AuthenticatedUserPrincipal principal,
+            @PathVariable Long activeSubscriptionId,
+            @Valid @RequestBody CreateRenewalRequest request) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(ApiResponse.success(
+                "Yêu cầu gia hạn gói tập đã được gửi và đang chờ phê duyệt.",
+                subscriptionRenewalService.createRenewal(principal, activeSubscriptionId, request)));
     }
 }

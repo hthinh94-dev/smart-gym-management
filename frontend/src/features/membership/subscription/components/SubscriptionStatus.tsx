@@ -1,4 +1,8 @@
-import type { CurrentMemberSubscription, PendingMemberSubscription } from "../types/memberSubscription.types";
+import type {
+    CurrentMemberSubscription,
+    PendingMemberSubscription,
+    PendingRenewalState,
+} from "../types/memberSubscription.types";
 
 const money = new Intl.NumberFormat("vi-VN", { style: "currency", currency: "VND", maximumFractionDigits: 0 });
 
@@ -6,12 +10,25 @@ function formatDate(value: string) {
     return new Intl.DateTimeFormat("vi-VN", { dateStyle: "medium" }).format(new Date(`${value}${value.length === 10 ? "T00:00:00" : ""}`));
 }
 
-export function SubscriptionStatus({ current, pending, pendingDurationDays }: {
+export function SubscriptionStatus({
+    current,
+    pending,
+    pendingDurationDays,
+    pendingRenewal,
+    onRenew,
+    isRenewing,
+    error,
+}: {
     current?: CurrentMemberSubscription;
     pending?: PendingMemberSubscription;
     pendingDurationDays?: number;
+    pendingRenewal?: PendingRenewalState;
+    onRenew?: () => void;
+    isRenewing?: boolean;
+    error?: string;
 }) {
     if (current) {
+        const canRenew = current.daysRemaining > 0;
         return <section className="subscription-status subscription-status-active" aria-labelledby="currentSubscriptionTitle">
             <div className="subscription-status-heading">
                 <div><p className="page-eyebrow">Gói tập hiện hành</p><h2 id="currentSubscriptionTitle">Bạn đang có gói ACTIVE</h2></div>
@@ -23,7 +40,12 @@ export function SubscriptionStatus({ current, pending, pendingDurationDays }: {
                 <div><dt>Ngày kết thúc</dt><dd>{formatDate(current.endDate)}</dd></div>
                 <div><dt>Còn lại</dt><dd>{current.daysRemaining} ngày</dd></div>
             </dl>
-            <p className="subscription-status-note">Bạn không thể tạo yêu cầu đăng ký mới khi gói hiện hành còn hiệu lực</p>
+            <p className="subscription-status-note">Gia hạn sẽ cộng thêm thời lượng vào ngày kết thúc hiện tại và không tạo gói ACTIVE thứ hai</p>
+            {error && <div className="subscription-api-error" role="alert">{error}</div>}
+            {pendingRenewal
+                ? <div className="subscription-renewal-pending" role="status"><strong>Yêu cầu gia hạn đang PENDING</strong><span>Thông tin gói hiện hành vẫn được giữ nguyên trong khi chờ quản trị viên phê duyệt</span></div>
+                : canRenew && <button className="primary-action subscription-renew-button" type="button" onClick={onRenew} disabled={isRenewing}>{isRenewing ? "Đang gửi yêu cầu gia hạn" : "Gửi yêu cầu gia hạn"}</button>}
+            {!canRenew && <p className="subscription-renewal-unavailable">Gói tập không còn hiệu lực để gia hạn</p>}
         </section>;
     }
 

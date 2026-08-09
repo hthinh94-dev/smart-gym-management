@@ -2798,3 +2798,53 @@ a {
 .subscription-api-error button { min-height: 32px; padding: 0 12px; color: #fff; background: transparent; border: 1px solid #e75363; border-radius: 3px; cursor: pointer; }
 .subscription-page-error { margin-top: 28px; }
 .subscription-api-error button:hover { color: #fff; background: rgba(231, 83, 99, .18); }
+.subscription-renew-button { min-width: 220px; margin-top: 20px; }
+.subscription-renewal-pending { display: grid; gap: 5px; margin: 20px 0 0; padding: 14px 16px; color: #ffd17a; background: rgba(184, 119, 27, .14); border-left: 3px solid #ffbd52; }
+.subscription-renewal-pending strong { font-size: 13px; }
+.subscription-renewal-pending span { color: #c6cfdb; font-size: 12px; line-height: 1.55; }
+.subscription-renewal-unavailable { margin: 20px 0 0; color: #ff9b9b; font-size: 12px; }
+
+.admin-subscription-filters {
+    display: flex;
+    align-items: end;
+    gap: 12px;
+    padding: 13px 15px;
+    background: #1d293b;
+    border: 1px solid #334158;
+    border-radius: 6px;
+}
+.admin-subscription-filters label { color: #9ba9bd; font-size: 11px; font-weight: 800; }
+.admin-subscription-filters select { width: 220px; height: 38px; padding: 0 12px; color: #e5ebf4; background: #111b2d; border: 1px solid #465570; border-radius: 4px; outline: none; }
+.admin-subscription-filters select:focus { border-color: var(--orange); box-shadow: 0 0 0 3px rgba(255, 84, 43, .12); }
+.admin-subscription-table table { width: 100%; min-width: 980px; border-collapse: collapse; table-layout: fixed; }
+.admin-subscription-table th { height: 42px; padding: 0 15px; color: #8291a8; font-size: 10px; font-weight: 800; text-align: left; text-transform: uppercase; background: #202c3f; border-bottom: 1px solid #39475e; }
+.admin-subscription-table th:nth-child(1) { width: 23%; }
+.admin-subscription-table th:nth-child(2) { width: 16%; }
+.admin-subscription-table th:nth-child(3) { width: 15%; }
+.admin-subscription-table th:nth-child(4) { width: 15%; }
+.admin-subscription-table th:nth-child(5) { width: 19%; }
+.admin-subscription-table th:nth-child(6) { width: 12%; }
+.admin-subscription-table td { height: 58px; padding: 8px 15px; color: #bbc6d5; font-size: 12px; vertical-align: middle; border-bottom: 1px solid #2b384d; }
+.admin-subscription-table tbody tr:last-child td { border-bottom: 0; }
+.admin-subscription-table tbody tr:hover td { background: rgba(43, 57, 78, .46); }
+.admin-subscription-table td:first-child { display: grid; gap: 4px; }
+.admin-subscription-table td:first-child strong { color: #e8edf5; font-size: 13px; }
+.admin-subscription-table td:first-child span { color: #7f90a9; font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.request-type { color: #aab9ce; font-size: 10px; font-weight: 800; }
+.request-type-new_subscription { color: var(--orange); }
+.request-type-renewal { color: #63a8ff; }
+.admin-row-actions { display: flex; gap: 7px; }
+.admin-row-actions button, .admin-primary-action, .admin-danger-action { min-height: 32px; padding: 0 10px; color: #eaf0f7; font-size: 11px; font-weight: 800; background: #26364c; border: 1px solid #465a76; border-radius: 4px; cursor: pointer; }
+.admin-row-actions .admin-approve-action, .admin-primary-action { color: #062218; background: #4ee18a; border-color: #4ee18a; }
+.admin-row-actions .admin-cancel-action, .admin-danger-action { color: #fff; background: #9d3f35; border-color: #d45b4c; }
+.admin-row-actions button:disabled, .admin-primary-action:disabled, .admin-danger-action:disabled { cursor: wait; opacity: .45; }
+.admin-table-state { min-height: 220px; display: grid; place-content: center; padding: 30px; text-align: center; background: #1c2738; border: 1px solid #334158; border-radius: 6px; }
+.admin-table-state h2 { margin: 0; color: #dce4ef; font-size: 16px; }
+.admin-table-state p { margin: 8px 0 0; color: #8392a8; font-size: 12px; }
+.admin-dialog-backdrop { position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; padding: 28px; background: rgba(5, 10, 19, .72); backdrop-filter: blur(3px); }
+.admin-dialog-danger { border-top-color: #d45b4c; }
+.admin-dialog-error { margin-top: 16px; padding: 11px 13px; color: #ffaaaa; background: rgba(185, 47, 65, .14); border: 1px solid #b94858; border-radius: 4px; font-size: 12px; line-height: 1.5; }
+.admin-dialog-actions { display: flex; justify-content: flex-end; gap: 9px; margin-top: 22px; }
+.admin-dialog-actions button { min-height: 34px; padding: 0 14px; color: #c6d0de; font-size: 11px; font-weight: 800; background: #202c3f; border: 1px solid #46546b; border-radius: 4px; cursor: pointer; }
+.admin-dialog-actions .admin-primary-action { color: #062218; background: #4ee18a; border-color: #4ee18a; }
+.admin-dialog-actions .admin-danger-action { color: #fff; background: #9d3f35; border-color: #d45b4c; }

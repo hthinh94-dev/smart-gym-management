@@ -14,6 +14,21 @@ export type PendingMemberSubscription = {
     requestedAt: string;
 };
 
+export type RenewalRequestResponse = {
+    renewalRequestId: number;
+    renewalRequestStatus: "PENDING" | "PROCESSED";
+    activeSubscriptionId: number;
+    memberId: number;
+    packageId: number;
+    requestedAt: string;
+};
+
+export type PendingRenewalState = {
+    activeSubscriptionId: number;
+    renewalRequestId?: number;
+    requestedAt?: string;
+};
+
 export type CurrentMemberSubscription = {
     subscriptionId: number;
     memberId: number;
@@ -32,6 +47,7 @@ export type SubscriptionErrorCode =
     | "SUB-004"
     | "SUB-005"
     | "SUB-006"
+    | "CON-001"
     | "VAL-001"
     | "ACC-004"
     | "ACC-005"

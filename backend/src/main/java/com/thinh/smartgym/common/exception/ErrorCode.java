@@ -59,6 +59,11 @@ public enum ErrorCode {
             HttpStatus.CONFLICT,
             "Bạn đã có yêu cầu đăng ký gói tập đang chờ xử lý."
     ),
+    CONCURRENT_UPDATE(
+            "CON-001",
+            HttpStatus.CONFLICT,
+            "Dữ liệu yêu cầu đã được một transaction khác cập nhật. Vui lòng tải lại trạng thái trước khi thử lại."
+    ),
     MEMBERSHIP_PACKAGE_NAME_ALREADY_EXISTS(
             "SUB-007",
             HttpStatus.CONFLICT,

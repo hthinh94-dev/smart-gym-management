@@ -771,3 +771,40 @@ và Deploy Gate được giữ cho Ngày 20/21 theo kế hoạch; chưa deploy t
 **Kết luận:** Ngày 17 hoàn thành phạm vi source và targeted verification.
 Frontend gọi đúng hai endpoint backend qua `httpClient`, route Member và RBAC
 đã liên kết; chưa commit và chưa deploy.
+
+## Ngày 18 — Approval, Cancel và Renewal (09/08/2026)
+
+### Phạm vi đã hoàn thành
+
+- [x] Thêm `SubscriptionRenewalRequest` và `RenewalRequestStatus` theo bảng
+  `subscription_renewal_requests` của Flyway V3; giữ snapshot duration, giá và
+  tên package, `@Version` và unique constraint cho một renewal `PENDING`.
+- [x] Thêm Admin list/approve/cancel và Member renewal request. API phân biệt
+  `NEW_SUBSCRIPTION` với `RENEWAL`, không suy luận loại request chỉ từ ID.
+- [x] Approval dùng transaction, pessimistic lock cho Admin/User/Subscription
+  hoặc Renewal Request, kiểm tra lại ownership/trạng thái/package và dùng
+  `Clock` theo `Asia/Ho_Chi_Minh`.
+- [x] Renewal cộng duration snapshot vào `endDate` hiện tại, không tạo ACTIVE
+  Subscription thứ hai; Cancel giữ nguyên snapshot và không xóa record.
+- [x] Race condition từ optimistic/unique constraint được ánh xạ về `CON-001`;
+  duplicate renewal request được ánh xạ về `SUB-006`.
+- [x] Frontend Admin có danh sách PENDING, lọc loại request, approve/cancel,
+  loading/error/success và invalidate cache; Member hiển thị trạng thái ACTIVE,
+  gửi renewal và khóa nút khi renewal đang PENDING.
+
+### Kiểm thử Ngày 18
+
+- [x] Backend targeted: **30/30 test pass** cho entity, repository MySQL thật,
+  service approval/renewal và controller.
+- [x] Backend full regression: **347/347 test pass**, Flyway validate 10
+  migration, schema version 10.
+- [x] Frontend targeted/full: **139/139 test pass** trên 31 test files; Vite
+  production build pass (chỉ còn cảnh báo bundle vượt 500 kB).
+- [x] Live local: backend health `UP`, frontend HTTP 200 và OpenAPI có đủ bốn
+  operation Admin list/approve/cancel và Member renewal mà frontend sử dụng.
+- [x] Postman đã bổ sung flow Admin xem request, approve/cancel đăng ký mới,
+  Member gửi renewal, Admin approve renewal và kiểm tra lỗi/ownership cơ bản.
+
+**Kết luận:** Ngày 18 hoàn thành đúng phạm vi Approval, Cancel và Renewal.
+SubscriptionGuard và expiry reminder chưa triển khai sớm, giữ đúng kế hoạch
+cho ngày sau.
