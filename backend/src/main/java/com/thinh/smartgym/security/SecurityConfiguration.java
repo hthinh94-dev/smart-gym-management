@@ -62,6 +62,7 @@ public class SecurityConfiguration {
                                 "/swagger-ui/**"
                         ).permitAll()
                         .requestMatchers("/api/v1/admin/**").hasRole("ADMIN")
+                        .requestMatchers("/api/v1/pt/**").hasRole("PT")
                         .requestMatchers("/api/v1/member/**").hasRole("MEMBER")
                         .anyRequest().authenticated()
                 )

@@ -205,7 +205,7 @@ Backend.
 - Flyway là nguồn sở hữu duy nhất của schema; Hibernate chỉ được phép validate.
 - Không sửa migration đã áp dụng. Mọi thay đổi schema sau này phải tạo migration mới.
 - Không lưu secret trong source code; cấu hình database lấy từ biến môi trường.
-- `ROLE_PT` chỉ tồn tại trong RBAC; không tạo bảng nghiệp vụ PT trong MVP.
+- Tại baseline Ngày 4, `ROLE_PT` chỉ tồn tại trong RBAC; phạm vi ownership/read-only được bổ sung sau bằng Flyway V11 ở Ngày 19.
 - Anonymous Guest không được lưu thành role hoặc bảng trong database.
 
 ### Vấn đề đã xử lý
@@ -268,8 +268,9 @@ nhờ đó token cũ của tài khoản `LOCKED` hoặc `DISABLED` vẫn bị ch
 trong JWT, response hoặc log.
 
 Anonymous Guest chỉ là actor chưa xác thực, không được lưu thành `ROLE_GUEST`.
-`ROLE_PT` được seed để mở rộng RBAC, nhưng MVP chưa có bảng hoặc API nghiệp vụ PT;
-luồng bắt buộc hiện tại chỉ gồm Admin và Member.
+Tại mốc Ngày 5, `ROLE_PT` mới chỉ được seed để mở rộng RBAC và chưa có bảng/API
+nghiệp vụ. Ngày 19 bổ sung ownership và expiry view tối thiểu; luồng bắt buộc
+Admin-Member vẫn không phụ thuộc PT.
 
 ### Kiểm thử và minh chứng
 
@@ -808,3 +809,40 @@ Frontend gọi đúng hai endpoint backend qua `httpClient`, route Member và RB
 **Kết luận:** Ngày 18 hoàn thành đúng phạm vi Approval, Cancel và Renewal.
 SubscriptionGuard và expiry reminder chưa triển khai sớm, giữ đúng kế hoạch
 cho ngày sau.
+
+## Ngày 19 — SubscriptionGuard, Expiry Reminder và PT Ownership (10/08/2026)
+
+### Phạm vi đã hoàn thành
+
+- [x] Thêm `SubscriptionGuard` kiểm tra động `ACTIVE`,
+  `startDate <= businessDate < endDate` bằng `Clock` và timezone
+  `Asia/Ho_Chi_Minh`; thiếu gói hợp lệ trả HTTP 403, `SUB-001`.
+- [x] Thêm scheduler cấu hình bằng `SUBSCRIPTION_EXPIRATION_CRON`, bulk-update
+  `ACTIVE -> EXPIRED` khi `endDate <= businessDate`, idempotent và không thay
+  đổi `account_status`.
+- [x] Flyway V11 tạo `pt_member_assignments` với FK `RESTRICT`, unique cặp,
+  check hai User khác nhau và index ownership.
+- [x] Admin có API tạo/ngừng/xem assignment; PT và Member bị chặn khỏi API
+  Admin. Unassign chỉ đổi `is_active`, không xóa cứng.
+- [x] Admin xem tất cả subscription còn 1-30 ngày; PT chỉ xem Member có
+  assignment active của chính PT lấy từ principal. Response có full name/email,
+  package, ngày hiệu lực, `daysRemaining` và `expiryLevel`.
+- [x] Frontend có route Admin expiry và PT read-only, role redirect riêng,
+  loading/error/empty/data state; Member có nhắc hạn tại mốc 30/5/1 ngày.
+- [x] API client frontend dùng đúng `/admin/subscriptions/expiring` và
+  `/pt/subscriptions/expiring`, bearer token từ `httpClient` và contract
+  `ApiResponse` thống nhất với backend.
+
+### Kiểm thử Ngày 19
+
+- [x] Backend targeted: **22/22 test pass**, Flyway validate 11 migration và
+  query MySQL thật xác nhận mốc 1/30 được lấy, mốc 0/31 bị loại, PT không thấy
+  Member ngoài assignment.
+- [x] Frontend targeted: **57/57 test pass** trên 13 test files.
+- [x] Vite production build pass; cảnh báo chunk trên 500 kB được giữ cho đợt
+  hardening, không làm sai hành vi nghiệp vụ.
+- [x] OpenAPI source, API Draft và Postman được đồng bộ cho assignment, Admin/PT
+  expiry, `withinDays=30`, `SUB-001` và các ca 401/403.
+
+**Kết luận:** Source Ngày 19 hoàn thành và backend/frontend dùng cùng contract.
+Full regression M1-M3 và full manual QA được giữ đúng lịch Ngày 20; chưa deploy.

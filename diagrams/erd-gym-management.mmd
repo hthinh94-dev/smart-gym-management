@@ -135,6 +135,16 @@ erDiagram
         TIMESTAMP updated_at "Update timestamp (UTC)"
     }
 
+    pt_member_assignments {
+        BIGINT id PK "Primary key"
+        BIGINT pt_user_id FK "FK to users.id; user has ROLE_PT"
+        BIGINT member_user_id FK "FK to users.id; user has ROLE_MEMBER"
+        BOOLEAN is_active "Soft unassign flag"
+        TIMESTAMP assigned_at "Latest assignment timestamp (UTC)"
+        TIMESTAMP created_at "Creation timestamp (UTC)"
+        TIMESTAMP updated_at "Update timestamp (UTC)"
+    }
+
     exercises {
         BIGINT id PK "Primary key"
         VARCHAR name "Display name of the exercise"
@@ -298,6 +308,8 @@ erDiagram
     users o|--o{ subscription_renewal_requests : "processes"
     member_subscriptions ||--o{ subscription_renewal_requests : "renewed_by"
     membership_packages ||--o{ subscription_renewal_requests : "requested_package"
+    users ||--o{ pt_member_assignments : "assigned_as_pt"
+    users ||--o{ pt_member_assignments : "assigned_as_member"
 
     exercises ||--o{ exercise_secondary_muscles : "targets"
     exercises ||--o{ exercise_equipment : "requires"

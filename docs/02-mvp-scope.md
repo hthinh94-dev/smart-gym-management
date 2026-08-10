@@ -13,7 +13,7 @@ Mọi nguồn lực cốt lõi sẽ tập trung hoàn thiện tuyệt đối nh�
 Đây là các tính năng bắt buộc để hệ thống có thể vận hành khép kín (End-to-End) ở mức tối thiểu.
 
 - **Xác thực & Phân quyền (Authentication & Authorization):**
-  - *Mô tả:* Đăng ký, đăng nhập tài khoản, tích hợp Spring Security và cấu hình mã hóa JWT Access Token; phân quyền truy cập chặt chẽ giữa 3 vai trò (Administrator, Personal Trainer, Member). Vai trò PT chỉ được khai báo sẵn cấu trúc trong RBAC/database và không phải điều kiện bắt buộc để luồng MVP hoạt động. Toàn bộ API và giao diện nghiệp vụ PT là Should-have. Luồng MVP bắt buộc chỉ gồm Admin và Member. Member nhận đề xuất AI trực tiếp, không phải chờ PT phê duyệt.
+  - *Mô tả:* Đăng ký, đăng nhập tài khoản, tích hợp Spring Security và cấu hình mã hóa JWT Access Token; phân quyền truy cập chặt chẽ giữa 3 vai trò (Administrator, Personal Trainer, Member). Luồng cốt lõi vẫn gồm Admin và Member; phạm vi PT được hiện thực tối thiểu ở M3 để chỉ đọc cảnh báo hết hạn của Member được Admin phân công. PT không phê duyệt subscription hoặc đề xuất AI.
   - *Liên kết kỹ thuật:* Cung cấp ngữ cảnh bảo mật và thông tin tài khoản được định danh cho mọi yêu cầu HTTP tiếp theo (JPA Auditing, kiểm tra sở hữu tài nguyên).
 - **Hồ sơ thể trạng hội viên (Member Profile):**
   - *Mô tả:* Quản lý thông tin thể chất chi tiết gồm: họ tên, `dateOfBirth`, `gender`, chiều cao (`heightCm`), cân nặng (`weightKg`), tối đa hai mục tiêu (`fitnessGoals`: `MUSCLE_GAIN`, `WEIGHT_GAIN`, `FAT_LOSS`, `WEIGHT_LOSS`), mục tiêu chính (`fitnessGoal`), cân nặng đích (`targetWeightKg` khi tăng/giảm cân), trình độ (`fitnessLevel`: `BEGINNER`, `INTERMEDIATE`, `ADVANCED`), mức độ hoạt động (`activityLevel`: `SEDENTARY`, `LIGHTLY_ACTIVE`, `MODERATELY_ACTIVE`, `VERY_ACTIVE`), tần suất (`workoutDaysPerWeek`), thời lượng tối đa (`maxSessionMinutes`), thiết bị (`availableEquipment`), nhóm cơ ưu tiên (`targetMuscleGroups`) và hạn chế vận động (`injuryConstraints`, `mobilityLimitNotes`). **Dữ liệu dinh dưỡng:** `dietaryPreference` (`OMNIVORE`, `VEGETARIAN`, `VEGAN`), `foodAllergies`, `excludedFoods`, `mealsPerDay`.
@@ -44,9 +44,9 @@ Mọi nguồn lực cốt lõi sẽ tập trung hoàn thiện tuyệt đối nh�
 ### 2.2. Nhóm SHOULD-HAVE (Yêu cầu nên có)
 Các chức năng bổ trợ, chỉ bắt đầu thực hiện khi toàn bộ nhóm Must-have đã chạy ổn định trên môi trường Staging và còn dư thời gian.
 
-- **Phân hệ PT quản lý hội viên:** Cho phép huấn luyện viên cá nhân xem danh sách hội viên được giao, theo dõi hồ sơ thể trạng, giám sát nhật ký tập và tùy chọn góp ý/chỉnh sửa giáo án `DRAFT` sau khi đề xuất đã được cung cấp trực tiếp cho hội viên. PT không phải bước phê duyệt bắt buộc và không làm chậm luồng Member kích hoạt giáo án trong MVP.
+- **Phân hệ PT quản lý hội viên:** M3 chỉ hiện thực quan hệ phân công PT-Member và màn hình read-only để PT xem họ tên, email, gói tập cùng thời hạn của Member được giao. Theo dõi hồ sơ, nhật ký, chat và góp ý giáo án vẫn là phần mở rộng sau MVP.
 - **Dashboard thống kê cho Admin:** Hiển thị biểu đồ tổng giá trị subscription đã xác nhận mô phỏng theo thời gian, số lượng gói tập đang kích hoạt, và tỷ lệ phân bổ gói tập để phục vụ công tác quản trị.
-- **Cảnh báo hạn gói tập tự động:** Hệ thống tự động phát hiện các gói tập sắp hết hạn (trong vòng 5 ngày) để gửi thông báo nhắc nhở lên giao diện (UI Notification) hoặc Email.
+- **Cảnh báo hạn gói tập tự động:** Hệ thống phát hiện gói `ACTIVE` còn từ 1 đến 30 ngày theo ngày nghiệp vụ Việt Nam để nhắc trên UI cho Member, Admin và PT được phân công. Mốc 0 ngày đã hết hiệu lực và không thuộc danh sách sắp hết hạn; Email nằm ngoài phạm vi hiện thực hiện tại.
 - **Lưu trữ lịch sử gợi ý AI:** Lưu lại lịch sử các giáo án và thực đơn do AI đề xuất theo tuần để hội viên và PT dễ dàng đối chiếu, so sánh sự cải thiện.
 - **Cơ chế lưu đệm danh mục tĩnh (Caching Static Data):** Tích hợp Spring Cache để lưu trữ thư viện bài tập tĩnh, giảm tải cho cơ sở dữ liệu và tăng tốc độ tải trang trên giao diện.
 - **Đính kèm tài liệu minh họa:** Cho phép tải lên hình ảnh hoặc liên kết video hướng dẫn thực hiện động tác trong thư viện bài tập.

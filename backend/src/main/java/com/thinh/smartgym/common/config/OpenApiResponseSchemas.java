@@ -10,11 +10,13 @@ import com.thinh.smartgym.common.response.ApiResponse;
 import com.thinh.smartgym.common.response.PageResponse;
 import com.thinh.smartgym.member.dto.MemberProfileResponse;
 import com.thinh.smartgym.membership.dto.MembershipPackageResponse;
+import com.thinh.smartgym.membership.assignment.dto.PtMemberAssignmentResponse;
 import com.thinh.smartgym.membership.subscription.dto.SubscriptionResponse;
 import com.thinh.smartgym.membership.subscription.dto.AdminSubscriptionRequestResponse;
 import com.thinh.smartgym.membership.subscription.dto.ApprovalResponse;
 import com.thinh.smartgym.membership.subscription.dto.CancelSubscriptionResponse;
 import com.thinh.smartgym.membership.subscription.dto.RenewalRequestResponse;
+import com.thinh.smartgym.membership.subscription.dto.ExpiringSubscriptionResponse;
 import com.thinh.smartgym.progress.dto.BodyProgressResponse;
 import io.swagger.v3.oas.annotations.media.Schema;
 
@@ -78,6 +80,21 @@ public final class OpenApiResponseSchemas {
 
     @Schema(name = "CancelSubscriptionSuccessResponse")
     public static final class CancelSubscriptionSuccessResponse extends ApiResponse<CancelSubscriptionResponse> {
+    }
+
+    @Schema(name = "ExpiringSubscriptionListSuccessResponse")
+    public static final class ExpiringSubscriptionListSuccessResponse
+            extends ApiResponse<java.util.List<ExpiringSubscriptionResponse>> {
+    }
+
+    @Schema(name = "PtMemberAssignmentSuccessResponse")
+    public static final class PtMemberAssignmentSuccessResponse
+            extends ApiResponse<PtMemberAssignmentResponse> {
+    }
+
+    @Schema(name = "PtMemberAssignmentListSuccessResponse")
+    public static final class PtMemberAssignmentListSuccessResponse
+            extends ApiResponse<java.util.List<PtMemberAssignmentResponse>> {
     }
 
     @Schema(name = "AdminUserPageSuccessResponse")

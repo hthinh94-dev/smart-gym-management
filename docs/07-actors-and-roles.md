@@ -15,10 +15,10 @@ Là đối tượng có đặc quyền cao nhất trong hệ thống, đảm nhi
 - **Giám sát vận hành:** Trong MVP, xem số liệu đếm/tổng hợp cơ bản (Member, Subscription ACTIVE, Exercise và tổng giá trị subscription đã xác nhận mô phỏng). Biểu đồ theo thời gian và phân bổ gói thuộc Should-have.
 
 ### 2.2. Huấn luyện viên cá nhân (Personal Trainer - PT)
-> **Trạng thái triển khai: Should-have.** Vai trò PT được thiết kế sẵn cấu trúc trong bảo mật RBAC và Database từ ban đầu, nhưng không phải điều kiện bắt buộc để luồng MVP hoạt động. Các API và giao diện nghiệp vụ của PT sẽ được hiện thực hóa cuốn chiếu sau khi luồng Admin và Member đã ổn định.
+> **Trạng thái triển khai M3:** PT có phạm vi tối thiểu, read-only: đăng nhập vào khu vực PT và xem gói sắp hết hạn của đúng Member có assignment đang active. PT không tham gia duyệt, hủy, gia hạn subscription và không phải bước bắt buộc trong luồng Admin-Member.
 
 Là đối tượng cung cấp dịch vụ chuyên môn hỗ trợ trực tiếp cho hội viên:
-- **Giám sát hội viên:** Xem danh sách và chi tiết hồ sơ thể chất (chỉ số sinh học, bệnh lý nền, hạn chế vận động) của các hội viên được phân công phụ trách.
+- **Theo dõi hạn gói:** Xem họ tên, email, package, ngày hiệu lực và số ngày còn lại của các hội viên được phân công phụ trách trong cửa sổ 1-30 ngày.
 - **Tiếp nhận và điều chỉnh giáo án (Tùy chọn):** Xem các giáo án tập luyện và gợi ý dinh dưỡng do AI Engine tạo ra và có thể tiến hành điều chỉnh theo chuyên môn; bước này là **tùy chọn**, không bắt buộc để hội viên nhận giáo án.
 - **Đánh giá hiệu suất:** Theo dõi nhật ký tập luyện thực tế của hội viên để điều chỉnh mức độ vận động phù hợp.
 
@@ -55,6 +55,9 @@ Ký hiệu:
 | **Quản lý Gói tập** | Thêm / Sửa / Xóa cấu hình gói tập | ✔️ | ❌ | ❌ | ❌ |
 | | Xem danh sách gói tập công khai | ✔️ | ✔️ | ✔️ | ✔️ |
 | | Mua / Gia hạn gói tập trực tuyến | ❌ | ❌ | ✔️ | ❌ |
+| | Xem tất cả gói sắp hết hạn 1-30 ngày | ✔️ | ❌ | ❌ | ❌ |
+| | Xem gói sắp hết hạn của Member được phân công | ✔️ | 🟡 | ❌ | ❌ |
+| | Phân công/ngừng phân công PT-Member | ✔️ | ❌ | ❌ | ❌ |
 | **Bài tập & Giáo án** | Cấu hình thư viện bài tập gốc | ✔️ | ❌ | ❌ | ❌ |
 | | Xem thư viện bài tập | ✔️ | ✔️ | ✔️ | ❌ |
 | | Kích hoạt giáo án DRAFT làm giáo án hiện hành | ❌ | ❌ | ✔️ | ❌ |
@@ -103,6 +106,7 @@ Bước PT review là **tùy chọn**, không phải điều kiện bắt buộc
    - Tập trung hoàn thiện toàn bộ tính năng và cơ sở dữ liệu phục vụ cho luồng hoạt động giữa Quản trị viên và Hội viên trước.
    - Hội viên có thể gửi yêu cầu trực tiếp tới **AI Engine / LLM** để nhận lịch tập và thực đơn đề xuất, tự ghi nhật ký tập luyện mà không cần bước phê duyệt trung gian của PT.
    - Điều này đảm bảo hệ thống có một chu trình vận hành khép kín (End-to-End) tối thiểu nhưng hoàn toàn khả thi ngay lập tức.
-2. **Tích hợp mở rộng (Personal Trainer) — Should-have:**
-   - Phân hệ của PT sẽ được tích hợp cuốn chiếu ở giai đoạn tiếp theo.
-   - Do cấu trúc cơ sở dữ liệu và cơ chế bảo mật (RBAC) đã được thiết kế sẵn sàng hỗ trợ đa vai trò từ ban đầu, việc bổ sung các API và giao diện cho PT sẽ không làm ảnh hưởng hay thay đổi kiến trúc hiện có của luồng Admin và Member.
+2. **Tích hợp tối thiểu Personal Trainer tại M3:**
+   - Admin quản lý assignment PT-Member; PT ID luôn lấy từ principal, không nhận từ client.
+   - PT chỉ đọc danh sách expiry của Member có assignment active. Các module hồ sơ, giáo án, nhật ký và chat chưa được mở rộng.
+   - Luồng Admin-Member và luồng AI trực tiếp của Member không phụ thuộc PT.

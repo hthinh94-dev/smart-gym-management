@@ -77,6 +77,18 @@
     {
       "key": "renewalRequestId",
       "value": ""
+    },
+    {
+      "key": "ptToken",
+      "value": ""
+    },
+    {
+      "key": "ptUserId",
+      "value": ""
+    },
+    {
+      "key": "ptMemberAssignmentId",
+      "value": ""
     }
   ],
   "item": [
@@ -1219,6 +1231,94 @@
           },
           "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
             "pm.test('Missing token returns HTTP 401 ACC-005', () => { pm.response.to.have.status(401); pm.expect(pm.response.json().errorCode).to.eql('ACC-005'); });"
+          ] } }]
+        }
+      ]
+    },
+    {
+      "name": "Day 19 - Guard PT Assignment and Expiry",
+      "item": [
+        {
+          "name": "01 - Admin Assign PT to Member",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{adminToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"ptUserId\": {{ptUserId}},\n  \"memberUserId\": {{memberId}}\n}" },
+            "url": "{{baseUrl}}/admin/pt-assignments"
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Admin creates active assignment', () => pm.response.to.have.status(201));",
+            "const body = pm.response.json(); pm.expect(body.success).to.eql(true); pm.expect(body.data.active).to.eql(true);",
+            "pm.collectionVariables.set('ptMemberAssignmentId', body.data.id);"
+          ] } }]
+        },
+        {
+          "name": "02 - Admin List PT Assignments",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+            "url": "{{baseUrl}}/admin/pt-assignments"
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Admin assignment list returns 200', () => pm.response.to.have.status(200));",
+            "const body = pm.response.json(); pm.expect(body.success).to.eql(true); pm.expect(body.data).to.be.an('array');"
+          ] } }]
+        },
+        {
+          "name": "03 - Admin Expiring 1 to 30 Days",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+            "url": "{{baseUrl}}/admin/subscriptions/expiring?withinDays=30"
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Admin expiry list follows 1..30 contract', () => pm.response.to.have.status(200));",
+            "const body = pm.response.json(); pm.expect(body.success).to.eql(true); body.data.forEach(item => { pm.expect(item.daysRemaining).to.be.within(1, 30); pm.expect(item.memberFullName).to.be.a('string'); pm.expect(item.memberEmail).to.be.a('string'); });"
+          ] } }]
+        },
+        {
+          "name": "04 - PT Sees Assigned Member Expiry",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{ptToken}}" }],
+            "url": "{{baseUrl}}/pt/subscriptions/expiring"
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('PT expiry list is read-only and scoped', () => pm.response.to.have.status(200));",
+            "const body = pm.response.json(); pm.expect(body.success).to.eql(true); body.data.forEach(item => pm.expect(item.daysRemaining).to.be.within(1, 30));"
+          ] } }]
+        },
+        {
+          "name": "05 - Member Cannot Call Admin Assignment AUTH-002",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{memberToken}}" }],
+            "url": "{{baseUrl}}/admin/pt-assignments"
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Member is forbidden from Admin assignment API', () => { pm.response.to.have.status(403); pm.expect(pm.response.json().errorCode).to.eql('AUTH-002'); });"
+          ] } }]
+        },
+        {
+          "name": "06 - Guest Cannot Call PT Expiry ACC-005",
+          "request": { "method": "GET", "header": [], "url": "{{baseUrl}}/pt/subscriptions/expiring" },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Missing token returns ACC-005', () => { pm.response.to.have.status(401); pm.expect(pm.response.json().errorCode).to.eql('ACC-005'); });"
+          ] } }]
+        },
+        {
+          "name": "07 - Admin Unassign PT Member",
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+            "url": "{{baseUrl}}/admin/pt-assignments/{{ptMemberAssignmentId}}"
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Unassign is soft inactive', () => pm.response.to.have.status(200));",
+            "const body = pm.response.json(); pm.expect(body.success).to.eql(true); pm.expect(body.data.active).to.eql(false);"
           ] } }]
         }
       ]

@@ -2,7 +2,7 @@
 
 ## 1. Mục đích tài liệu
 
-Tài liệu này đặc tả thiết kế vật lý của cơ sở dữ liệu cho Hệ thống quản lý phòng gym thông minh trong phạm vi sản phẩm khả dụng tối thiểu. Baseline M1–M2 gồm 25 bảng vật lý; phần mở rộng Profile hiện tại bổ sung bảng liên kết `member_fitness_goals`, nên schema local hiện hành có 26 bảng. Tài liệu bao gồm kiểu dữ liệu, khóa chính, khóa ngoại, ràng buộc duy nhất, ràng buộc kiểm tra, trường auditing, chỉ mục, chiến lược bảo toàn lịch sử và sơ đồ quan hệ thực thể.
+Tài liệu này đặc tả thiết kế vật lý của cơ sở dữ liệu cho Hệ thống quản lý phòng gym thông minh trong phạm vi sản phẩm khả dụng tối thiểu. Baseline M1–M2 gồm 25 bảng vật lý; M2 bổ sung `member_fitness_goals` và M3 bổ sung `pt_member_assignments`, nên schema local hiện hành có 27 bảng. Tài liệu bao gồm kiểu dữ liệu, khóa chính, khóa ngoại, ràng buộc duy nhất, ràng buộc kiểm tra, trường auditing, chỉ mục, chiến lược bảo toàn lịch sử và sơ đồ quan hệ thực thể.
 
 Tài liệu là nguồn thiết kế cho:
 
@@ -30,10 +30,10 @@ Hệ thống tuân thủ 16 nguyên tắc sau:
 4. **Khóa chính:** Bảng thực thể nghiệp vụ dùng `BIGINT AUTO_INCREMENT`; bảng liên kết và bảng collection dùng khóa chính ghép có ý nghĩa nghiệp vụ.
 5. **Mật khẩu và bí mật:** Chỉ lưu `password_hash` đã mã hóa bằng BCrypt. Không lưu mật khẩu dạng văn bản thuần, JSON Web Token, JWT Secret hoặc khóa giao diện lập trình ứng dụng của nhà cung cấp AI.
 6. **Anonymous Guest:** Anonymous Guest là tác nhân chưa xác thực và không được lưu thành `ROLE_GUEST` trong database.
-7. **Personal Trainer:** Chỉ khai báo `ROLE_PT` trong bảng vai trò để sẵn sàng mở rộng. MVP không có bảng nghiệp vụ Personal Trainer và không có luồng Admin–Member nào phụ thuộc Personal Trainer.
+7. **Personal Trainer:** `ROLE_PT` có phạm vi M3 tối thiểu qua `pt_member_assignments`; PT chỉ đọc expiry của Member được phân công. Luồng Admin–Member, duyệt subscription và AI không phụ thuộc PT.
 8. **Enum:** Giá trị Enum được lưu bằng `VARCHAR` và ánh xạ bằng `EnumType.STRING` để tránh sai lệch khi thay đổi thứ tự Enum trong mã nguồn.
 9. **Thời gian:** `TIMESTAMP` lưu theo UTC. Trường `DATE` phục vụ nghiệp vụ được xác định theo timezone `Asia/Ho_Chi_Minh` trước khi lưu.
-10. **Auditing:** Cả 26 bảng vật lý hiện hành đều có `created_at` và `updated_at`. Mười sáu bảng ánh xạ Entity dùng Java Persistence Auditing; bảng liên kết mục tiêu và các bảng `@ElementCollection` không có lifecycle callback riêng nên MySQL điền timestamp bằng default/on-update trong cùng transaction với thao tác collection.
+10. **Auditing:** Cả 27 bảng vật lý hiện hành đều có `created_at` và `updated_at`. Trong mô hình đích, 17 bảng ánh xạ Entity dùng `BaseEntity` hoặc Java Persistence Auditing; source đến Ngày 19 đã hiện thực 9 Entity. Các bảng `@ElementCollection` không có lifecycle callback riêng nên MySQL điền timestamp bằng default/on-update trong cùng transaction với thao tác collection.
 11. **Xóa mềm:** `membership_packages` và `exercises` dùng `is_active`; không xóa cứng master data đã được tham chiếu.
 12. **Bảo toàn lịch sử:** Subscription, renewal request, workout plan, workout log, body progress và AI recommendation không bị xóa lan truyền từ User hoặc master data.
 13. **Cascade có kiểm soát:** Chỉ dùng `ON DELETE CASCADE` cho bảng liên kết hoặc thành phần sở hữu hoàn toàn. Dữ liệu lịch sử dùng `ON DELETE RESTRICT`.
@@ -74,6 +74,7 @@ Hệ thống tuân thủ 16 nguyên tắc sau:
 | 10 | `membership_packages` | Membership | Lưu danh mục gói tập. |
 | 11 | `member_subscriptions` | Membership | Lưu yêu cầu đăng ký mới và subscription đã kích hoạt. |
 | 12 | `subscription_renewal_requests` | Membership | Lưu yêu cầu gia hạn tách biệt theo BR-24. |
+| 12a | `pt_member_assignments` | Membership/PT | Lưu ownership tối thiểu để PT chỉ đọc Member được phân công. |
 | 13 | `exercises` | Exercise | Lưu master data bài tập. |
 | 14 | `exercise_secondary_muscles` | Exercise | Lưu nhóm cơ phụ của bài tập. |
 | 15 | `exercise_equipment` | Exercise | Lưu thiết bị bắt buộc của bài tập. |
@@ -411,6 +412,24 @@ transaction xử lý renewal.
 5. Cập nhật `active_subscription.end_date = new_end_date`.
 6. Chuyển renewal request thành `PROCESSED` và lưu người xử lý.
 7. Commit toàn bộ thay đổi trong một transaction.
+
+#### 4.3.4. Bảng `pt_member_assignments`
+
+**Mục đích:** Lưu quan hệ ownership tối thiểu để PT chỉ xem cảnh báo hết hạn của Member được Admin phân công.
+
+| Tên cột | Kiểu dữ liệu | Ràng buộc | Mô tả |
+|---|---|---|---|
+| `id` | BIGINT | PRIMARY KEY, AUTO_INCREMENT | Định danh assignment. |
+| `pt_user_id` | BIGINT | NOT NULL, FK → `users.id`, ON DELETE RESTRICT | User phải có `ROLE_PT`. |
+| `member_user_id` | BIGINT | NOT NULL, FK → `users.id`, ON DELETE RESTRICT | User phải có `ROLE_MEMBER`. |
+| `is_active` | TINYINT(1) | NOT NULL, DEFAULT 1, CHECK 0/1 | Assignment còn hiệu lực hay đã ngừng. |
+| `assigned_at` | TIMESTAMP(6) | NOT NULL | Thời điểm phân công hoặc tái kích hoạt. |
+| `created_at` | TIMESTAMP(6) | NOT NULL | Thời điểm tạo theo UTC. |
+| `updated_at` | TIMESTAMP(6) | NOT NULL | Thời điểm cập nhật theo UTC. |
+
+Unique `uk_pt_member_assignments_pair(pt_user_id, member_user_id)` cho phép service
+tái kích hoạt cùng một cặp sau soft-unassign nhưng không tạo bản ghi trùng. Hai
+User phải khác nhau; role được kiểm tra trong transaction trước khi lưu.
 
 ---
 
@@ -892,6 +911,7 @@ Các unique constraint đã tự tạo unique index nên không tạo index trù
 | `membership_packages` | BR-05, BR-27; FR-SUB-01 đến FR-SUB-04 | Normalize tên, giới hạn giá/thời lượng và soft delete. |
 | `member_subscriptions` | BR-04, BR-25; FR-SUB-05 đến FR-SUB-07, FR-SUB-09 | Một ACTIVE, một PENDING, thời hạn exclusive và trạng thái đầy đủ. |
 | `subscription_renewal_requests` | BR-24, BR-25; FR-SUB-08 | Renewal tách riêng, một PENDING, cộng dồn end date và lưu audit phê duyệt. |
+| `pt_member_assignments` | Phạm vi PT M3 | FK RESTRICT, unique cặp và cờ active bảo đảm PT chỉ đọc Member được phân công. |
 | `exercises` và collection | BR-10, BR-14; FR-EXR-01 đến FR-EXR-06 | Metadata whitelist, normalized name và soft delete. |
 | `workout_plans`, `workout_days`, `workout_plan_exercises` | BR-06, BR-07, BR-08, BR-09A, BR-10, BR-19, BR-26; FR-WORKOUT-01 đến FR-WORKOUT-05 | DRAFT/ACTIVE/ARCHIVED, planned limits, thứ tự bài tập, không lặp exercise trong một ngày và một plan ACTIVE. |
 | `workout_sessions`, `workout_logs` | BR-09B, BR-13, BR-19, BR-25, BR-28; FR-WORKOUT-06, FR-WORKOUT-07 | Actual limits, ownership, update-in-place và FK tới workout plan detail. |
@@ -903,7 +923,7 @@ Các unique constraint đã tự tạo unique index nên không tạo index trù
 
 ## 10. Sơ đồ quan hệ thực thể
 
-Sơ đồ sau biểu diễn baseline 25 bảng và phần mở rộng `member_fitness_goals` của schema local hiện hành. Ký hiệu `||` là đúng một, `o|` là không hoặc một, `o{` là không hoặc nhiều và `|{` là một hoặc nhiều.
+Sơ đồ sau biểu diễn baseline 25 bảng cùng hai phần mở rộng `member_fitness_goals` và `pt_member_assignments` của schema local hiện hành. Ký hiệu `||` là đúng một, `o|` là không hoặc một, `o{` là không hoặc nhiều và `|{` là một hoặc nhiều.
 
 ```mermaid
 erDiagram
@@ -922,6 +942,9 @@ erDiagram
     users o|--o{ member_subscriptions : approves
     users o|--o{ member_subscriptions : cancels
     membership_packages ||--o{ member_subscriptions : selected_for
+
+    users ||--o{ pt_member_assignments : assigned_as_pt
+    users ||--o{ pt_member_assignments : assigned_as_member
 
     users ||--o{ subscription_renewal_requests : requests
     users o|--o{ subscription_renewal_requests : processes
@@ -970,11 +993,11 @@ erDiagram
 
 File này được xem là hoàn thành khi thỏa mãn đồng thời:
 
-- Baseline có 25 bảng vật lý; schema local hiện hành có thêm `member_fitness_goals` thành 26 bảng thuộc 8 phân hệ.
+- Baseline có 25 bảng vật lý; schema local hiện hành có thêm `member_fitness_goals` và `pt_member_assignments` thành 27 bảng thuộc 8 nhóm nghiệp vụ.
 - Mỗi bảng có khóa chính rõ ràng.
 - Mỗi quan hệ có khóa ngoại và hành vi xóa.
-- Cả 26 bảng hiện hành có `created_at`, `updated_at`.
-- Không có `ROLE_GUEST` hoặc bảng nghiệp vụ Personal Trainer trong MVP.
+- Cả 27 bảng hiện hành có `created_at`, `updated_at`.
+- Không có `ROLE_GUEST`; PT chỉ có bảng ownership tối thiểu, không có module PT đầy đủ.
 - Có `account_status` phục vụ AccountStatusGuard.
 - Có sáu collection/link table Profile và bốn collection table Exercise.
 - Có `subscription_renewal_requests` tách khỏi `member_subscriptions`.

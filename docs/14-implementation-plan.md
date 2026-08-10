@@ -234,4 +234,13 @@ Sau full automation, khởi động Backend/Frontend và kiểm thử thủ côn
 - Nếu M2 chưa đóng ngày 06/08, phải cắt polish không bắt buộc để bảo vệ Deploy Gate 1 ngày 12/08.
 - AI key/provider và môi trường deploy phải sẵn sàng trước ngày 18/08; không chờ đến M5/M7 mới chuẩn bị.
 - Nếu trễ quá một ngày, chỉ được giảm trang trí hoặc Should-have chưa chốt; không cắt security, ownership, validation, test, Landing Page, expiry reminder hoặc luồng MVP chính.
+
+### Trạng thái Ngày 19
+
+- [x] `SubscriptionGuard` kiểm tra động theo `Asia/Ho_Chi_Minh`, độc lập scheduler và trả `SUB-001`.
+- [x] Scheduler bulk-update `ACTIVE -> EXPIRED` theo cron môi trường, idempotent và không đổi trạng thái tài khoản.
+- [x] Flyway V11 thêm `pt_member_assignments`; Admin quản lý assignment, PT chỉ đọc Member được gán.
+- [x] Admin/PT expiry API và frontend dùng cùng contract 1-30 ngày, sắp xếp gần hết hạn trước.
+- [x] Member hiển thị nhắc hạn tại mốc 30/5/1; mốc 0 không còn thuộc current/expiry do `endDate` exclusive.
+- [x] Targeted backend/frontend và production build pass; full regression giữ cho Ngày 20.
 - Feature Freeze bắt buộc từ ngày 30/08; ngày 31/08 chỉ dành cho final deploy, smoke test và đóng gói.

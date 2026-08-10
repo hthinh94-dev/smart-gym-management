@@ -7,7 +7,7 @@ Tài liệu này đặc tả chi tiết các tương tác giữa người dùng 
 - **Anonymous Guest:** Tác nhân chưa xác thực, đại diện cho người dùng vãng lai, có quyền đăng ký tài khoản hội viên và xem thông tin gói tập công khai. Anonymous Guest không được lưu trữ dưới dạng một vai trò `ROLE_GUEST` trong cơ sở dữ liệu.
 - **Member:** Hội viên chính thức, có quyền quản lý hồ sơ thể chất, đăng ký gói tập, yêu cầu AI đề xuất lịch tập/thực đơn dinh dưỡng, ghi nhật ký và theo dõi tiến trình của bản thân.
 - **Admin:** Quản trị viên hệ thống, quản lý danh mục bài tập, cấu hình gói tập, phê duyệt yêu cầu đăng ký/gia hạn gói tập mô phỏng và quản lý trạng thái tài khoản người dùng.
-*(Ghi chú: PT - Personal Trainer là vai trò được thiết kế sẵn trong cấu trúc RBAC nhưng phân hệ nghiệp vụ PT là Should-have, không tham gia vào luồng hoạt động MVP độc lập của Member và Admin).*
+*(Ghi chú: PT - Personal Trainer có phạm vi M3 tối thiểu để chỉ đọc cảnh báo hết hạn của Member được Admin phân công. Các nghiệp vụ hồ sơ/giáo án/nhật ký PT vẫn là Should-have; PT không tham gia vào luồng hoạt động độc lập của Member và Admin).*
 
 ## 3. Danh sách Use Case
 

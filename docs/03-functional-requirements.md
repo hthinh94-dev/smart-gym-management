@@ -4,7 +4,7 @@
 Trong giai đoạn MVP, hệ thống tập trung hoàn thiện các cấu phần chức năng cốt lõi sau:
 - **Phân hệ Quản trị (Admin Module):** CRUD danh mục gói tập, CRUD thư viện bài tập gốc, kiểm soát tài khoản người dùng và giám sát thống kê tổng quan.
 - **Phân hệ Hội viên (Member Module):** Quản lý hồ sơ thể chất (Bio Profile), đăng ký/gia hạn gói tập, lập lịch trình tập luyện thông minh, tự động tính toán chỉ số dinh dưỡng và ghi nhận nhật ký tập luyện thực tế (Workout Logs).
-- **Phân hệ Huấn luyện viên (PT Module — Should-have, phát triển sau):** PT có thể xem danh sách hội viên phụ trách và lịch sử nhật ký tập luyện. PT có thể **tùy chọn** xem và điều chỉnh đề xuất AI sau khi đề xuất đã được cung cấp cho Member. Phân hệ PT không tham gia vào luồng bắt buộc của MVP.
+- **Phân hệ Huấn luyện viên (PT Module — phạm vi tối thiểu tại M3):** Admin quản lý assignment PT-Member; PT chỉ đọc cảnh báo hạn gói 1-30 ngày của hội viên có assignment active. Xem hồ sơ, nhật ký, chat và điều chỉnh đề xuất AI vẫn là Should-have sau MVP. PT không tham gia vào luồng bắt buộc Admin-Member.
 
 ---
 

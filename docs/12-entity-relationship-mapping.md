@@ -2,7 +2,7 @@
 
 ## 1. Mục đích
 
-Tài liệu này quy định cách ánh xạ baseline 25 bảng vật lý trong `docs/11-database-design.md` thành 16 Java Entity và 9 bảng `@ElementCollection` bằng Hibernate/Spring Data JPA. Schema local hiện hành bổ sung `member_fitness_goals` thành bảng collection thứ 10, tương ứng tổng cộng 26 bảng. Nội dung bao gồm annotation, Fetch Strategy, Cascade Strategy, Optimistic/Pessimistic Locking, Soft Delete và transaction boundary. Tài liệu là căn cứ để hiện thực tầng Persistence mà không vi phạm Business Rules, Use Case và API Contract đã chốt.
+Tài liệu này quy định cách ánh xạ baseline 25 bảng vật lý trong `docs/11-database-design.md` bằng Hibernate/Spring Data JPA. Schema local hiện hành bổ sung `member_fitness_goals` thành bảng `@ElementCollection` thứ 10 và Flyway V11 bổ sung Entity `PtMemberAssignment`, tương ứng tổng cộng 27 bảng vật lý và 17 Java Entity trong mô hình đích. Source đến Ngày 19 đã hiện thực 9 Entity thuộc Auth, Profile, Progress và Membership; 8 Entity Exercise/Workout/AI còn lại là thiết kế cho các mốc sau. Nội dung bao gồm annotation, Fetch Strategy, Cascade Strategy, Optimistic/Pessimistic Locking, Soft Delete và transaction boundary. Tài liệu là căn cứ để hiện thực tầng Persistence mà không vi phạm Business Rules, Use Case và API Contract đã chốt.
 
 ---
 
@@ -24,7 +24,7 @@ Toàn bộ tầng Entity của dự án phải tuân thủ nghiêm ngặt 14 quy
 
 7. **Enum ánh xạ bằng `EnumType.STRING`:** Mọi trường kiểu Enum trong Entity Java phải được đánh dấu `@Enumerated(EnumType.STRING)`. Nếu dùng `EnumType.ORDINAL` (mặc định), việc thêm hoặc sắp xếp lại giá trị trong Enum Java sẽ làm sai lệch dữ liệu đã lưu trong DB mà không có cảnh báo nào từ hệ thống.
 
-8. **Auditing có một nguồn sở hữu rõ ràng:** Khai báo `@EnableJpaAuditing` cho 16 Entity vật lý; `createdAt` và `updatedAt` dùng `@CreatedDate`, `@LastModifiedDate`. Chín bảng `@ElementCollection` không có lifecycle callback riêng nên MySQL quản lý hai timestamp bằng `DEFAULT CURRENT_TIMESTAMP(6)` và `ON UPDATE CURRENT_TIMESTAMP(6)`. Flyway sở hữu DDL; Hibernate chỉ chạy `ddl-auto=validate`.
+8. **Auditing có một nguồn sở hữu rõ ràng:** Các Entity đã hiện thực dùng `BaseEntity` hoặc JPA auditing cho `createdAt` và `updatedAt`; quy tắc này áp dụng cho đủ 17 Entity khi mô hình đích hoàn tất. Mười bảng `@ElementCollection` không có lifecycle callback riêng nên MySQL quản lý hai timestamp bằng `DEFAULT CURRENT_TIMESTAMP(6)` và `ON UPDATE CURRENT_TIMESTAMP(6)`. Flyway sở hữu DDL; Hibernate chỉ chạy `ddl-auto=validate`.
 
 9. **Optimistic Locking cho dữ liệu dễ xung đột:** `MemberSubscription`, `SubscriptionRenewalRequest` và `WorkoutPlan` khai báo `@Version`. Service kết hợp optimistic version với pessimistic lock theo phạm vi Member ở các luồng cần chuẩn hóa nhiều dòng. Xung đột version trả `CON-001` (HTTP 409), không tái sử dụng mã lỗi nghiệp vụ khác.
 
@@ -724,7 +724,48 @@ public class SubscriptionRenewalRequest {
 
 ---
 
-### 3.6. Entity `BodyProgress`
+### 3.6. Entity `PtMemberAssignment`
+
+```java
+@Entity
+@Table(name = "pt_member_assignments",
+       uniqueConstraints = @UniqueConstraint(
+           name = "uk_pt_member_assignments_pair",
+           columnNames = {"pt_user_id", "member_user_id"}))
+@Getter
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
+public class PtMemberAssignment extends BaseEntity {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "pt_user_id", nullable = false)
+    private User pt;
+
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "member_user_id", nullable = false)
+    private User member;
+
+    @Column(name = "is_active", nullable = false)
+    private boolean active;
+
+    @Column(name = "assigned_at", nullable = false)
+    private Instant assignedAt;
+}
+```
+
+Entity này là ownership tối thiểu của phạm vi PT trong M3. Hai association tới
+`User` đều LAZY, không cascade và được bảo vệ thêm bằng FK `ON DELETE RESTRICT`.
+Service xác nhận `pt_user_id` có `ROLE_PT`, `member_user_id` có `ROLE_MEMBER`, khóa
+bi quan cặp assignment khi kích hoạt lại và chỉ chuyển `is_active = false` khi
+unassign. Unique pair bảo đảm cùng một cặp PT-Member không sinh nhiều dòng; lần
+phân công sau kích hoạt lại dòng lịch sử và cập nhật `assigned_at`.
+
+---
+
+### 3.7. Entity `BodyProgress`
 
 ```java
 @Entity
@@ -788,7 +829,7 @@ public class BodyProgress {
 
 ---
 
-### 3.7. Entity `WorkoutPlan`
+### 3.8. Entity `WorkoutPlan`
 
 ```java
 @Entity
@@ -881,7 +922,7 @@ public class WorkoutPlan {
 }
 ```
 
-### 3.8. Entity `WorkoutDay`
+### 3.9. Entity `WorkoutDay`
 
 ```java
 @Entity
@@ -954,7 +995,7 @@ public class WorkoutDay {
 }
 ```
 
-### 3.9. Entity `WorkoutPlanExercise`
+### 3.10. Entity `WorkoutPlanExercise`
 
 ```java
 @Entity
@@ -1044,7 +1085,7 @@ public class WorkoutPlanExercise {
 }
 ```
 
-### 3.10. Entity `WorkoutSession`
+### 3.11. Entity `WorkoutSession`
 
 ```java
 @Entity
@@ -1113,7 +1154,7 @@ public class WorkoutSession {
 }
 ```
 
-### 3.11. Entity `WorkoutLog`
+### 3.12. Entity `WorkoutLog`
 
 ```java
 @Entity
@@ -1216,7 +1257,7 @@ public class WorkoutLog {
 
 `WorkoutLog.workoutSession` là association duy nhất ghi ba cột của composite foreign key. Hai thuộc tính `member` và `logDate` là read-only view của các cột trùng, tránh lỗi Hibernate “repeated column in mapping”. Service xác minh `exercise.id == workoutPlanExercise.exercise.id` theo BR-28 trước khi persist.
 
-### 3.12. Entity `AiRecommendation`
+### 3.13. Entity `AiRecommendation`
 
 ```java
 @Entity
@@ -1301,7 +1342,7 @@ public class AiRecommendation {
 
 `calculatedTargets` chỉ nhận `JsonNode` do `CalculationService` tạo gồm `bmi`, `bmr`, `tdee`, `dailyCaloriesKcal`, `proteinGrams`, `carbGrams`, `fatGrams`. Trước khi gán `aiSuggestion`, `AiOutputValidationService` phải từ chối payload có các key định lượng chính thức như `dailyCalorieTarget`, `macroTargets`, `calories`, `proteinGrams`, `carbGrams`, `fatGrams`; đồng thời hậu kiểm whitelist và planned values theo BR-09A, BR-09C, BR-10. `WorkoutPlan` cùng toàn bộ ngày/bài tập được persist trước, sau đó `AiRecommendation` và các `NutritionMealSuggestion` được persist trong cùng transaction. Nếu bất kỳ bước nào thất bại, toàn bộ graph rollback và không lưu recommendation một phần.
 
-### 3.13. Entity `NutritionMealSuggestion`
+### 3.14. Entity `NutritionMealSuggestion`
 
 ```java
 @Entity
@@ -1379,7 +1420,7 @@ public class NutritionMealSuggestion {
 
 Các bảng Collection được ánh xạ bằng `@ElementCollection` để tránh phải tạo Entity trung gian dư thừa. Dữ liệu Collection có vòng đời hoàn toàn phụ thuộc vào Entity cha.
 
-Chín bảng collection vẫn có `created_at` và `updated_at` theo File 11, nhưng các cột này không phải thuộc tính của phần tử Collection. Flyway phải tạo chúng với `DEFAULT CURRENT_TIMESTAMP(6)` và `ON UPDATE CURRENT_TIMESTAMP(6)` để MySQL điền timestamp trong chính transaction insert/update của Hibernate. Không ánh xạ cùng một cột audit giả vào `Set` vì JPA không phát lifecycle callback cho từng phần tử cơ bản.
+Mười bảng collection vẫn có `created_at` và `updated_at` theo File 11, nhưng các cột này không phải thuộc tính của phần tử Collection. Flyway phải tạo chúng với `DEFAULT CURRENT_TIMESTAMP(6)` và `ON UPDATE CURRENT_TIMESTAMP(6)` để MySQL điền timestamp trong chính transaction insert/update của Hibernate. Không ánh xạ cùng một cột audit giả vào `Set` vì JPA không phát lifecycle callback cho từng phần tử cơ bản.
 
 ### 4.1. Profile Collection Tables (thuộc `MemberProfile`)
 
@@ -1411,7 +1452,7 @@ Bốn Collection của Exercise lần lượt dùng `Set<MuscleGroup>`, `Set<Equ
 ## 5. Cascade và Fetch Strategy
 
 Bảng dưới đây liệt kê toàn bộ quan hệ của baseline 25 bảng và phần mở rộng
-`member_fitness_goals`, tương ứng 26 bảng hiện hành, cùng chiến lược thiết kế
+`member_fitness_goals` và Entity `PtMemberAssignment`, tương ứng 27 bảng hiện hành, cùng chiến lược thiết kế
 JPA:
 
 | Thực thể gốc | Thực thể liên quan | Annotation JPA | Fetch Type | Cascade Type | Lý do lựa chọn thiết kế |
@@ -1437,6 +1478,7 @@ JPA:
 | `MemberSubscription` | `approvedBy`, `cancelledBy` User | `@ManyToOne` | LAZY | NONE | Chỉ lưu tham chiếu audit đến Admin; không cascade. |
 | `MemberSubscription` | `SubscriptionRenewalRequest` | `@OneToMany` | LAZY | NONE | RenewalRequest là dữ liệu lịch sử nghiệp vụ quan trọng. Không cascade. |
 | `SubscriptionRenewalRequest` | `User`, `MemberSubscription`, `MembershipPackage` | `@ManyToOne` | LAZY | NONE | Các thực thể liên quan tồn tại độc lập và được khóa/kiểm tra tại Service. |
+| `PtMemberAssignment` | `pt`, `member` (`User`) | `@ManyToOne` | LAZY | NONE | Ownership PT-Member không điều khiển lifecycle User; unassign dùng cờ `is_active`, không xóa cứng hoặc cascade. |
 | `Exercise` | `exercise_secondary_muscles` | `@ElementCollection` | LAZY | N/A (auto) | Siêu dữ liệu bài tập phụ thuộc hoàn toàn vào Exercise. Hibernate tự cascade. |
 | `Exercise` | `exercise_equipment` | `@ElementCollection` | LAZY | N/A (auto) | Tương tự. |
 | `Exercise` | `exercise_target_body_regions` | `@ElementCollection` | LAZY | N/A (auto) | Tương tự. |
@@ -2063,6 +2105,7 @@ public class MembershipPackage {
 | `MembershipPackage` | `membership_packages` | Soft delete; `uk_membership_packages_normalized_name` khai báo tường minh tại `@Table`. |
 | `MemberSubscription` | `member_subscriptions` | `@Version`; generated keys read-only; snapshot fields chống sai lệch giá khi Package thay đổi. |
 | `SubscriptionRenewalRequest` | `subscription_renewal_requests` | `@Version`; `pendingSubscriptionKey` read-only; khóa khi duyệt BR-24. |
+| `PtMemberAssignment` | `pt_member_assignments` | Hai quan hệ LAZY tới `User`; unique cặp PT-Member; service kiểm tra role, khóa khi activate/deactivate và soft-unassign bằng `is_active`. |
 | `Exercise` | `exercises` | Soft delete; `uk_exercises_normalized_name` khai báo tường minh tại `@Table`. |
 | `Exercise.secondaryMuscleGroups` | `exercise_secondary_muscles` | `@ElementCollection<MuscleGroup>`; timestamp do DB default quản lý. |
 | `Exercise.requiredEquipment` | `exercise_equipment` | `@ElementCollection<Equipment>`; timestamp do DB default quản lý. |
@@ -2083,9 +2126,9 @@ public class MembershipPackage {
 
 | Tiêu chí | Kết quả yêu cầu |
 | :--- | :--- |
-| Bảng vật lý | 26/26 bảng hiện hành được truy vết trong Mục 9, gồm `member_fitness_goals`. |
-| Entity JPA | 16 Entity: `User`, `Role`, `UserRole`, `MemberProfile`, `MembershipPackage`, `MemberSubscription`, `SubscriptionRenewalRequest`, `Exercise`, `WorkoutPlan`, `WorkoutDay`, `WorkoutPlanExercise`, `WorkoutSession`, `WorkoutLog`, `BodyProgress`, `AiRecommendation`, `NutritionMealSuggestion`. |
-| Collection table | 9/9 `@ElementCollection`, timestamp do MySQL quản lý bằng default/on-update. |
+| Bảng vật lý | 27/27 bảng hiện hành được truy vết trong Mục 9, gồm `member_fitness_goals` và `pt_member_assignments`. |
+| Entity JPA | Mô hình đích có 17 Entity: `User`, `Role`, `UserRole`, `MemberProfile`, `MembershipPackage`, `MemberSubscription`, `SubscriptionRenewalRequest`, `PtMemberAssignment`, `Exercise`, `WorkoutPlan`, `WorkoutDay`, `WorkoutPlanExercise`, `WorkoutSession`, `WorkoutLog`, `BodyProgress`, `AiRecommendation`, `NutritionMealSuggestion`. Source đến Ngày 19 đã có 9 Entity đầu mốc M1–M3; 8 Entity Exercise/Workout/AI được giữ ở trạng thái designed. |
+| Collection table | Mô hình đích có 10 `@ElementCollection`: 6 thuộc `MemberProfile`, 4 thuộc `Exercise`. Source đến Ngày 19 đã hiện thực 6 collection Profile; 4 collection Exercise thuộc mốc sau. Timestamp do MySQL quản lý bằng default/on-update. |
 | Fetch | Mọi `@ManyToOne`, `@OneToMany`, `@OneToOne` đều khai báo LAZY tường minh. |
 | Cascade sở hữu | `WorkoutPlan → WorkoutDay → WorkoutPlanExercise` và `AiRecommendation → NutritionMealSuggestion` dùng `ALL + orphanRemoval`. |
 | Cascade bị cấm | Không có REMOVE/ALL từ lịch sử hoặc chi tiết nghiệp vụ sang `Role`, `Exercise`, `MembershipPackage` hay `User`. |

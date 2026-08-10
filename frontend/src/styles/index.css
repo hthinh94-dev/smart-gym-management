@@ -2803,6 +2803,12 @@ a {
 .subscription-renewal-pending strong { font-size: 13px; }
 .subscription-renewal-pending span { color: #c6cfdb; font-size: 12px; line-height: 1.55; }
 .subscription-renewal-unavailable { margin: 20px 0 0; color: #ff9b9b; font-size: 12px; }
+.subscription-expiry-notice { display: grid; gap: 5px; margin-top: 20px; padding: 14px 16px; border-left: 3px solid; background: #172337; }
+.subscription-expiry-notice strong { color: #f3f6fb; font-size: 13px; }
+.subscription-expiry-notice span { color: #b5c1d1; font-size: 12px; line-height: 1.55; }
+.subscription-expiry-notice.early { border-color: #63a8ff; background: rgba(50, 111, 185, .14); }
+.subscription-expiry-notice.warning { border-color: #ffbd52; background: rgba(184, 119, 27, .14); }
+.subscription-expiry-notice.urgent { border-color: #ff6675; background: rgba(185, 47, 65, .16); }
 
 .admin-subscription-filters {
     display: flex;
@@ -2848,3 +2854,64 @@ a {
 .admin-dialog-actions button { min-height: 34px; padding: 0 14px; color: #c6d0de; font-size: 11px; font-weight: 800; background: #202c3f; border: 1px solid #46546b; border-radius: 4px; cursor: pointer; }
 .admin-dialog-actions .admin-primary-action { color: #062218; background: #4ee18a; border-color: #4ee18a; }
 .admin-dialog-actions .admin-danger-action { color: #fff; background: #9d3f35; border-color: #d45b4c; }
+
+.expiry-page { min-width: 0; }
+.expiry-policy-note { display: flex; align-items: center; gap: 18px; margin-bottom: 18px; padding: 13px 16px; color: #aebbd0; background: #172337; border-left: 3px solid #63a8ff; font-size: 11px; line-height: 1.5; }
+.expiry-policy-note strong { flex: 0 0 auto; color: #dce5f0; font-size: 11px; text-transform: uppercase; }
+.expiry-table { overflow-x: auto; background: #1c2738; border: 1px solid #334158; border-radius: 6px; }
+.expiry-table table { width: 100%; min-width: 940px; border-collapse: collapse; table-layout: fixed; }
+.expiry-table th { height: 42px; padding: 0 15px; color: #8291a8; background: #202c3f; border-bottom: 1px solid #39475e; font-size: 10px; font-weight: 800; text-align: left; text-transform: uppercase; }
+.expiry-table td { height: 62px; padding: 9px 15px; color: #bbc6d5; border-bottom: 1px solid #2b384d; font-size: 12px; vertical-align: middle; }
+.expiry-table tbody tr:last-child td { border-bottom: 0; }
+.expiry-table tbody tr:hover td { background: rgba(43, 57, 78, .46); }
+.expiry-table td:first-child { display: grid; gap: 4px; }
+.expiry-table td:first-child strong { color: #e8edf5; font-size: 13px; }
+.expiry-table td:first-child span { color: #7f90a9; font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.admin-expiry-table th:nth-child(1) { width: 25%; }
+.admin-expiry-table th:nth-child(2) { width: 19%; }
+.admin-expiry-table th:nth-child(3), .admin-expiry-table th:nth-child(4) { width: 14%; }
+.admin-expiry-table th:nth-child(5) { width: 12%; }
+.admin-expiry-table th:nth-child(6) { width: 16%; }
+.days-remaining { font-size: 12px; }
+.days-remaining.early { color: #8dc0ff; }
+.days-remaining.warning { color: #ffd17a; }
+.days-remaining.urgent { color: #ff99a3; }
+.expiry-badge { display: inline-block; padding: 5px 8px; border: 1px solid currentColor; border-radius: 3px; font-size: 9px; font-weight: 900; text-transform: uppercase; }
+.expiry-badge.early { color: #8dc0ff; background: rgba(50, 111, 185, .13); }
+.expiry-badge.warning { color: #ffd17a; background: rgba(184, 119, 27, .13); }
+.expiry-badge.urgent { color: #ff99a3; background: rgba(185, 47, 65, .14); }
+
+.pt-shell { min-height: 100vh; color: #dfe7f1; background: #101b2d; }
+.pt-topbar { position: sticky; z-index: 10; top: 0; display: grid; grid-template-columns: minmax(210px, .8fr) 1fr minmax(280px, .9fr); align-items: stretch; min-height: 76px; padding: 0 4vw; background: #172337; border-bottom: 1px solid #34455c; }
+.pt-brand, .pt-session, .pt-nav { display: flex; align-items: center; }
+.pt-brand { gap: 13px; }
+.pt-brand strong { color: #ff572f; font-size: 18px; }
+.pt-brand span { color: #8fa0b6; font-size: 10px; text-transform: uppercase; }
+.pt-nav { justify-content: center; }
+.pt-nav a { display: flex; align-items: center; align-self: stretch; padding: 0 18px; color: #aab8ca; border-bottom: 2px solid transparent; font-size: 11px; font-weight: 800; text-decoration: none; }
+.pt-nav a:hover, .pt-nav a.active { color: #fff; border-bottom-color: #ff572f; background: #1b2a3f; }
+.pt-session { justify-content: flex-end; gap: 15px; }
+.pt-session > div { display: grid; gap: 3px; text-align: right; }
+.pt-session strong { color: #e7edf5; font-size: 11px; }
+.pt-session span { color: #7f90a7; font-size: 10px; }
+.pt-session button { min-height: 32px; padding: 0 12px; color: #c7d2e0; background: transparent; border: 1px solid #465a74; border-radius: 3px; font: inherit; font-size: 10px; font-weight: 800; cursor: pointer; }
+.pt-session button:hover { color: #fff; border-color: #ff572f; }
+.pt-page { width: min(1180px, 92vw); margin: 0 auto; padding: 48px 0 64px; }
+.pt-page-heading { display: flex; align-items: flex-end; justify-content: space-between; gap: 30px; margin-bottom: 24px; padding-bottom: 28px; border-bottom: 1px solid #34455c; }
+.pt-page-heading h1 { margin: 0; color: #f6f8fb; font-size: 32px; }
+.pt-page-heading > div:first-child > p:last-child { margin: 11px 0 0; color: #91a2b8; font-size: 12px; }
+.pt-page-heading .page-eyebrow { margin: 0 0 8px; color: #ff6d48; font-size: 10px; font-weight: 900; text-transform: uppercase; }
+.pt-table-state { min-height: 220px; display: grid; place-content: center; padding: 30px; text-align: center; background: #1c2738; border: 1px solid #334158; border-radius: 6px; }
+.pt-table-state h2 { margin: 0; color: #dce4ef; font-size: 16px; }
+.pt-table-state p { margin: 8px 0 0; color: #8392a8; font-size: 12px; }
+.pt-notification-error { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 16px 18px; color: #ffaaaa; background: rgba(185, 47, 65, .14); border: 1px solid #b94858; border-radius: 5px; }
+.pt-notification-error strong { color: #ffd9dc; font-size: 12px; }
+.pt-notification-error p { margin: 5px 0 0; font-size: 11px; }
+.pt-notification-error button { min-height: 32px; padding: 0 12px; color: #fff; background: transparent; border: 1px solid #d45b5f; border-radius: 3px; cursor: pointer; }
+.pt-expiry-table th:nth-child(1) { width: 27%; }
+.pt-expiry-table th:nth-child(2) { width: 20%; }
+.pt-expiry-table th:nth-child(3) { width: 25%; }
+.pt-expiry-table th:nth-child(4) { width: 12%; }
+.pt-expiry-table th:nth-child(5) { width: 16%; }
+.pt-expiry-table td:nth-child(3) { display: flex; align-items: center; gap: 7px; }
+.pt-expiry-table td:nth-child(3) small { color: #687a93; }

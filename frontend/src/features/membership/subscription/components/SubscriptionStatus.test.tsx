@@ -41,4 +41,19 @@ describe("SubscriptionStatus", () => {
         expect(screen.getByText("30 ngày")).toBeInTheDocument();
         expect(screen.getByText(/chờ quản trị viên phê duyệt/i)).toBeInTheDocument();
     });
+
+    it.each([
+        [30, "Nhắc gia hạn sớm"],
+        [5, "Gói tập sắp hết hạn"],
+        [1, "Gói tập hết hạn sau 1 ngày"],
+    ])("hiển thị đúng nhắc hạn tại biên %i ngày", (daysRemaining, message) => {
+        render(<SubscriptionStatus current={{ ...current, daysRemaining }} />);
+        expect(screen.getByRole("status")).toHaveTextContent(message);
+    });
+
+    it("không hiển thị nhắc hạn khi còn 0 ngày", () => {
+        render(<SubscriptionStatus current={{ ...current, daysRemaining: 0 }} />);
+        expect(screen.queryByRole("status")).not.toBeInTheDocument();
+        expect(screen.getByText("Gói tập không còn hiệu lực để gia hạn")).toBeInTheDocument();
+    });
 });

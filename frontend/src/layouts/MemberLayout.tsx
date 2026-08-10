@@ -1,12 +1,5 @@
 import { NavLink, Outlet, useNavigate } from "react-router-dom";
 import { useAuth } from "../features/auth/hooks/useAuth";
-import type { RoleName } from "../features/auth/types/auth.types";
-
-function roleLabel(role: RoleName | undefined) {
-    if (role === "ROLE_PT") return "Huấn luyện viên";
-    if (role === "ROLE_ADMIN") return "Quản trị viên";
-    return "Hội viên";
-}
 
 export function MemberLayout() {
     const navigate = useNavigate();
@@ -37,27 +30,15 @@ export function MemberLayout() {
                     <NavLink end to="/member" className={({ isActive }) => isActive ? "active" : ""}>
                         Tổng quan
                     </NavLink>
-                    {user?.role === "ROLE_MEMBER" && (
-                        <NavLink to="/member/profile" className={({ isActive }) => isActive ? "active" : ""}>
-                            Hồ sơ
-                        </NavLink>
-                    )}
-                    {user?.role === "ROLE_MEMBER" && (
-                        <NavLink to="/member/progress" className={({ isActive }) => isActive ? "active" : ""}>
-                            Tiến độ
-                        </NavLink>
-                    )}
-                    {user?.role === "ROLE_MEMBER" && (
-                        <NavLink to="/member/subscription" className={({ isActive }) => isActive ? "active" : ""}>
-                            Gói tập
-                        </NavLink>
-                    )}
+                    <NavLink to="/member/profile" className={({ isActive }) => isActive ? "active" : ""}>Hồ sơ</NavLink>
+                    <NavLink to="/member/progress" className={({ isActive }) => isActive ? "active" : ""}>Tiến độ</NavLink>
+                    <NavLink to="/member/subscription" className={({ isActive }) => isActive ? "active" : ""}>Gói tập</NavLink>
                 </nav>
 
                 <div className="member-session">
                     <div>
                         <strong>{user?.fullName}</strong>
-                        <span>{roleLabel(user?.role)} · {user?.email}</span>
+                        <span>Hội viên · {user?.email}</span>
                     </div>
                     <button type="button" onClick={handleLogout}>Đăng xuất</button>
                 </div>

@@ -1,7 +1,7 @@
 -- schema-draft.sql
 -- Draft database schema for Smart Gym Management System
 -- MySQL 8
--- Consolidated design reference aligned with Flyway V1-V10.
+-- Consolidated design reference aligned with Flyway V1-V11.
 -- Do not execute this file against an existing Flyway-managed database.
 
 -- Mọi TIMESTAMP được ghi/đọc theo UTC; DATE nghiệp vụ được Backend quy đổi
@@ -165,7 +165,7 @@ CREATE TABLE member_excluded_foods (
 
 -- ==============================================================================
 -- 3. NHÓM MEMBERSHIP: membership_packages, member_subscriptions,
---                     subscription_renewal_requests
+--                     subscription_renewal_requests, pt_member_assignments
 -- ==============================================================================
 
 CREATE TABLE membership_packages (
@@ -305,6 +305,24 @@ CREATE TABLE subscription_renewal_requests (
             AND processed_at IS NOT NULL
         )
     )
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ----------------------------------------------------------------------------
+
+CREATE TABLE pt_member_assignments (
+    id              BIGINT       NOT NULL AUTO_INCREMENT,
+    pt_user_id      BIGINT       NOT NULL,
+    member_user_id  BIGINT       NOT NULL,
+    is_active       TINYINT(1)   NOT NULL DEFAULT 1,
+    assigned_at     TIMESTAMP(6) NOT NULL,
+    created_at      TIMESTAMP(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+    updated_at      TIMESTAMP(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),
+    CONSTRAINT pk_pt_member_assignments PRIMARY KEY (id),
+    CONSTRAINT fk_pt_member_assignments_pt FOREIGN KEY (pt_user_id) REFERENCES users (id) ON DELETE RESTRICT,
+    CONSTRAINT fk_pt_member_assignments_member FOREIGN KEY (member_user_id) REFERENCES users (id) ON DELETE RESTRICT,
+    CONSTRAINT uk_pt_member_assignments_pair UNIQUE (pt_user_id, member_user_id),
+    CONSTRAINT chk_pt_member_assignments_distinct_users CHECK (pt_user_id <> member_user_id),
+    CONSTRAINT chk_pt_member_assignments_active CHECK (is_active IN (0, 1))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ==============================================================================
@@ -599,6 +617,12 @@ CREATE INDEX idx_renewal_requests_member_status
 
 CREATE INDEX idx_renewal_requests_active_subscription_status
     ON subscription_renewal_requests (active_subscription_id, status);
+
+CREATE INDEX idx_pt_member_assignments_pt_active
+    ON pt_member_assignments (pt_user_id, is_active);
+
+CREATE INDEX idx_pt_member_assignments_member_active
+    ON pt_member_assignments (member_user_id, is_active);
 
 CREATE INDEX idx_exercises_active_difficulty
     ON exercises (is_active, difficulty_level);

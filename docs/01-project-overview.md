@@ -22,7 +22,7 @@ Nghiên cứu, thiết kế và xây dựng một hệ thống quản lý phòng
 ### 3.2. Mục tiêu cụ thể
 
 #### Nhóm 1: Hệ thống & Nghiệp vụ cốt lõi (Core System & Business Operations)
-- **Đăng nhập và Phân quyền:** Xây dựng cơ chế xác thực và RBAC hỗ trợ ba vai trò Administrator, Personal Trainer và Member. Vai trò PT chỉ được khai báo cấu trúc sẵn trong RBAC/database để sẵn sàng tích hợp về sau, còn toàn bộ API và giao diện nghiệp vụ chuyên biệt cho PT là chức năng mở rộng *(Should-have)*. Luồng MVP bắt buộc chỉ gồm Admin và Member; Member nhận đề xuất AI trực tiếp từ hệ thống mà không cần PT phê duyệt.
+- **Đăng nhập và Phân quyền:** Xây dựng cơ chế xác thực và RBAC hỗ trợ ba vai trò Administrator, Personal Trainer và Member. M3 hiện thực phạm vi PT tối thiểu: Admin phân công PT-Member và PT chỉ đọc cảnh báo hết hạn của Member được giao. Luồng MVP bắt buộc vẫn gồm Admin và Member; PT không phê duyệt subscription hoặc đề xuất AI.
 - **Quản lý Hội viên & Thể trạng:** Phát triển phân hệ quản lý thông tin hội viên, quản lý hồ sơ thể trạng định kỳ của từng cá nhân.
 - **Quản lý Gói tập:** Xây dựng chức năng quản lý, phân loại và gia hạn các gói dịch vụ/gói tập của phòng gym.
 - **Quản lý Thư viện bài tập:** Xây dựng phân hệ quản lý danh mục bài tập, hỗ trợ phân loại theo nhóm cơ và thiết lập các chương trình tập luyện mẫu.
@@ -35,4 +35,3 @@ Nghiên cứu, thiết kế và xây dựng một hệ thống quản lý phòng
 #### Nhóm 3: Triển khai & Vận hành (Deployment & Operations)
 - **Giao diện Demo:** Thiết kế và xây dựng giao diện người dùng (Frontend) trực quan, đáp ứng tốt trải nghiệm người dùng (UX) bằng framework React để phục vụ quá trình trình diễn và đánh giá hệ thống.
 - **Đóng gói hệ thống:** Đóng gói các thành phần phần mềm bao gồm Back-end (Spring Boot), Front-end (React) và Cơ sở dữ liệu (MySQL) bằng công nghệ Container hóa (Docker) nhằm tối ưu quy trình triển khai, bảo trì và đảm bảo tính nhất quán trên các môi trường vận hành khác nhau.
-

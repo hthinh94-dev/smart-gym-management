@@ -25,6 +25,14 @@ const admin: AuthUser = {
     role: "ROLE_ADMIN",
 };
 
+const pt: AuthUser = {
+    ...member,
+    id: 31,
+    fullName: "Huấn luyện viên Minh",
+    email: "pt@smartgym.com",
+    role: "ROLE_PT",
+};
+
 function renderRoutes(value: Partial<AuthContextValue>, initialEntry = "/admin/users") {
     const contextValue: AuthContextValue = {
         user: null,
@@ -44,8 +52,11 @@ function renderRoutes(value: Partial<AuthContextValue>, initialEntry = "/admin/u
                         <Route path="/register" element={<p>Trang đăng ký</p>} />
                     </Route>
                     <Route element={<ProtectedRoute />}>
-                        <Route element={<RoleRoute allowedRoles={["ROLE_MEMBER", "ROLE_PT"]} />}>
+                        <Route element={<RoleRoute allowedRoles={["ROLE_MEMBER"]} />}>
                             <Route path="/member" element={<p>Khu vực hội viên</p>} />
+                        </Route>
+                        <Route element={<RoleRoute allowedRoles={["ROLE_PT"]} />}>
+                            <Route path="/pt/subscriptions/expiring" element={<p>Gói tập PT theo dõi</p>} />
                         </Route>
                         <Route element={<RoleRoute allowedRoles={["ROLE_ADMIN"]} />}>
                             <Route path="/admin/users" element={<p>Quản lý tài khoản</p>} />
@@ -80,10 +91,26 @@ describe("ProtectedRoute và RoleRoute", () => {
         expect(screen.queryByText("Khu vực hội viên")).not.toBeInTheDocument();
     });
 
+    it("chuyển PT về đúng khu vực theo dõi khi mở route Member", () => {
+        renderRoutes({ user: pt, isAuthenticated: true }, "/member");
+        expect(screen.getByText("Gói tập PT theo dõi")).toBeInTheDocument();
+        expect(screen.queryByText("Khu vực hội viên")).not.toBeInTheDocument();
+    });
+
+    it("không cho Member hoặc Admin vào route PT", () => {
+        renderRoutes({ user: member, isAuthenticated: true }, "/pt/subscriptions/expiring");
+        expect(screen.getByText("Khu vực hội viên")).toBeInTheDocument();
+    });
+
     it("chuyển tài khoản đã có session ra khỏi Login", () => {
         renderRoutes({ user: member, isAuthenticated: true }, "/login");
         expect(screen.getByText("Khu vực hội viên")).toBeInTheDocument();
         expect(screen.queryByText("Trang đăng nhập")).not.toBeInTheDocument();
+    });
+
+    it("chuyển session PT từ Login sang danh sách sắp hết hạn", () => {
+        renderRoutes({ user: pt, isAuthenticated: true }, "/login");
+        expect(screen.getByText("Gói tập PT theo dõi")).toBeInTheDocument();
     });
 
     it("hiển thị loading ổn định khi đang restore session", () => {

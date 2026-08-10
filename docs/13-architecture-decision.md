@@ -4,7 +4,7 @@
 
 Tài liệu này chốt kiến trúc hiện thực cho MVP sau khi đối chiếu phạm vi, Business Rules, API Contract, thiết kế database/JPA và nền tảng Backend đã khởi tạo. Đây là tài liệu bổ sung cho các đặc tả hiện có; không thay thế các hợp đồng tại File 02–12.
 
-**Quyết định:** dự án sử dụng **Modular Layered Monolith**: một ứng dụng Spring Boot triển khai theo module nghiệp vụ, giao tiếp REST/JWT với React + TypeScript và lưu dữ liệu MySQL 8 qua JPA/Flyway. Đây là kiến trúc phù hợp với phạm vi 9 tuần, 32 API hợp đồng, baseline 25 bảng vật lý và phần mở rộng Profile hiện hành thành 26 bảng, cùng các luồng có transaction rõ ràng của MVP.
+**Quyết định:** dự án sử dụng **Modular Layered Monolith**: một ứng dụng Spring Boot triển khai theo module nghiệp vụ, giao tiếp REST/JWT với React + TypeScript và lưu dữ liệu MySQL 8 qua JPA/Flyway. Đây là kiến trúc phù hợp với phạm vi 9 tuần, 32 API hợp đồng, baseline 25 bảng vật lý cùng hai phần mở rộng `member_fitness_goals` và `pt_member_assignments` thành 27 bảng hiện hành, với các luồng transaction rõ ràng của MVP.
 
 Kiến trúc đề xuất ban đầu được giữ về hướng tổng thể, nhưng áp dụng các điều chỉnh bắt buộc sau:
 
@@ -85,7 +85,7 @@ flowchart LR
    `CustomUserDetailsService`, rồi xây `SecurityContext`. Filter không dùng
    `accountStatus` để chặn request và không gọi nghiệp vụ subscription/profile.
 2. `AccountStatusGuard` (qua Method Security/bean được gọi tại các endpoint đã xác thực) kiểm tra tài khoản hiện tại còn `ACTIVE`. `LOCKED` và `DISABLED` bị từ chối theo FR-AUTH-03 và FR-ADMIN-02.
-3. RBAC dùng `ROLE_ADMIN`, `ROLE_MEMBER`, `ROLE_PT`; MVP chỉ cung cấp luồng nghiệp vụ Admin/Member. Mọi tài nguyên cá nhân lấy `memberId` từ Principal, không từ request client.
+3. RBAC dùng `ROLE_ADMIN`, `ROLE_MEMBER`, `ROLE_PT`; luồng cốt lõi là Admin/Member, còn PT chỉ có expiry view read-only cho Member được phân công qua `pt_member_assignments`. PT ID và mọi tài nguyên cá nhân lấy từ Principal, không từ request client.
 4. `SubscriptionGuard` chỉ áp dụng cho tạo recommendation, kích hoạt plan và ghi workout log. Điều kiện là `ACTIVE`, `startDate <= today < endDate`; xem lịch sử vẫn được phép khi gói hết hạn.
 
 `@EnableMethodSecurity`, `@PreAuthorize` và service ownership check được dùng kết hợp: annotation chặn role/guard từ sớm, service vẫn kiểm tra chủ sở hữu trong câu truy vấn nghiệp vụ.

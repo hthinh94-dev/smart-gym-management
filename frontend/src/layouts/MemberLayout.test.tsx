@@ -52,13 +52,6 @@ describe("MemberLayout", () => {
         expect(screen.getByText("khang@smartgym.com", { exact: false })).toBeInTheDocument();
     });
 
-    it("ẩn navigation hồ sơ với ROLE_PT", () => {
-        renderLayout({ ...member, role: "ROLE_PT" }, "/member");
-
-        expect(screen.queryByRole("link", { name: "Hồ sơ" })).not.toBeInTheDocument();
-        expect(screen.getByText("Huấn luyện viên", { exact: false })).toBeInTheDocument();
-    });
-
     it("logout và điều hướng về Login", async () => {
         const logout = renderLayout(member, "/member");
         const user = userEvent.setup();

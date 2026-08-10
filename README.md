@@ -67,14 +67,27 @@ Source M2 hiện tại:
 - Frontend có Profile Form, calculated targets, Body Progress form/history/widget
   và luồng Profile thành công → Progress; lịch sử lấy bản ghi sớm nhất làm cân
   nặng ban đầu để hiển thị tăng/giảm theo baseline; lỗi Progress có retry độc lập.
-- Regression hiện tại có 274 Backend test và 80 Frontend test pass; Vite
-  production build thành công. OpenAPI hiện có 10 operation M1–M2.
-- Postman hiện có 29 request, gồm 21 request M1, 2 request Profile và 6 request
-  Body Progress; payload mẫu đã bao phủ mục tiêu kép, cân nặng đích, ghi chú
-  mobility và khối lượng cơ/mỡ tùy chọn.
+- Regression M2 đã xác nhận 274 Backend test và 80 Frontend test pass; Vite
+  production build thành công.
 
-Membership và AI API chưa được triển khai. Deploy staging chưa nằm trong phạm vi
-nghiệm thu local hiện tại. Thứ tự tiếp theo được quản lý tại
+Source M3 đến Ngày 19:
+
+- Guest xem Landing Page và danh mục package active; Member gửi đăng ký gói,
+  xem lịch sử, gửi gia hạn và nhận trạng thái xử lý từ Backend.
+- Admin quản lý package, duyệt/hủy đăng ký và xử lý gia hạn với pessimistic/
+  optimistic locking, snapshot dữ liệu và error contract thống nhất.
+- `SubscriptionGuard` kiểm tra động `ACTIVE`, `startDate <= businessDate < endDate`
+  theo timezone Việt Nam; scheduler hằng ngày đồng bộ bản ghi quá hạn sang
+  `EXPIRED` mà không khóa tài khoản.
+- Flyway V11 bổ sung ownership `pt_member_assignments`; Admin quản lý assignment,
+  PT chỉ đọc gói còn 1–30 ngày của đúng Member được phân công.
+- Frontend có khu vực Admin, Member và PT, route protection theo role, cảnh báo
+  hết hạn và đủ loading/error/empty/data state cho phạm vi Ngày 19.
+- Targeted gate Ngày 19 đạt 22 Backend test và 57 Frontend test. OpenAPI hiện có
+  26 operation; Postman có 47 request xuyên suốt M1–M3.
+
+Các API AI/Workout chưa được triển khai. Full regression M1–M3 và local QA được
+thực hiện ở Ngày 20; deploy staging chưa nằm trong phạm vi Ngày 19. Thứ tự tiếp theo được quản lý tại
 [Implementation Plan](./docs/14-implementation-plan.md).
 
 ## Công nghệ
@@ -118,15 +131,15 @@ smart-gym-management/
 |-- diagrams/
 |   `-- erd-gym-management.mmd
 |-- docs/                    # Đặc tả, API, dữ liệu, kiến trúc và tiến độ
-|-- frontend/                # React + TypeScript Auth, Admin và Member M1-M2
-|-- postman/                 # 29 request Auth/RBAC/Admin/Profile/Progress
+|-- frontend/                # React + TypeScript cho Guest, Admin, Member và PT
+|-- postman/                 # 47 request Auth/Profile/Progress/Membership/PT
 |-- .env.example             # Mẫu biến môi trường cấp repository
 `-- README.md
 ```
 
 Phân loại file:
 
-- `backend/src/**`, `backend/pom.xml`, Maven Wrapper và 10 migration là thành phần
+- `backend/src/**`, `backend/pom.xml`, Maven Wrapper và 11 migration là thành phần
   chạy thực tế của Backend.
 - `database/schema-draft.sql` là tài liệu DDL tổng hợp; Flyway migration vẫn là
   nguồn thực thi schema khi ứng dụng chạy.
@@ -134,7 +147,7 @@ Phân loại file:
   và truy vết bắt buộc của đồ án.
 - Hai file `.env.example` được giữ để hỗ trợ chạy từ project root hoặc thư mục
   `backend`; nội dung phải luôn đồng bộ.
-- `frontend/` là workspace React + TypeScript cho Auth, Member và Admin shell; `postman/` chứa collection
+- `frontend/` là workspace React + TypeScript cho Guest, Member, Admin và PT; `postman/` chứa collection
   kiểm thử API có thể chạy tuần tự trên local.
 - `.env`, `backend/target/`, log và cấu hình IDE là file cục bộ hoặc sinh tự động,
   không được commit.
@@ -191,7 +204,7 @@ cd backend
 .\mvnw.cmd clean test
 ```
 
-Regression backend hiện tại sau khi hoàn tất source Ngày 14:
+Regression backend M2 đã xác nhận sau khi hoàn tất source Ngày 14:
 
 ```text
 Tests run: 274, Failures: 0, Errors: 0, Skipped: 0
@@ -205,8 +218,8 @@ Chạy riêng test M2 trước khi chạy regression toàn bộ:
 .\mvnw.cmd clean test
 ```
 
-Toàn bộ test M1 tiếp tục pass. Flyway validate đủ 10 migration hiện hành và
-Hibernate khởi tạo `EntityManagerFactory` thành công trên MySQL 8.0.44.
+Targeted backend Ngày 19 chạy 22 test thành công. Flyway validate đủ 11 migration
+hiện hành và Hibernate khởi tạo `EntityManagerFactory` thành công trên MySQL 8.0.44.
 
 Frontend:
 
@@ -217,7 +230,8 @@ npm run test -- --run
 npm run build
 ```
 
-Kết quả xác nhận hiện tại: 80 test Vitest pass và Vite production build thành công.
+Targeted frontend Ngày 19 chạy 57 test thành công; Vite production build gần nhất
+thành công. Full regression M1–M3 thuộc quality gate Ngày 20.
 
 Gate M1 local ngày 01/08/2026 cũng xác nhận Frontend phục vụ được các route
 `/login`, `/register`, `/member`, `/admin/users`; API health `UP`, OpenAPI có đúng

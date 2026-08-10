@@ -2,6 +2,7 @@ import { Navigate, Route, Routes } from "react-router-dom";
 import { AdminUsersPage } from "../features/admin/pages/AdminUsersPage";
 import { AdminPackagesPage } from "../features/admin/packages/pages/AdminPackagesPage";
 import { AdminSubscriptionsPage } from "../features/admin/subscriptions/pages/AdminSubscriptionsPage";
+import { ExpiringSubscriptionsPage } from "../features/admin/subscriptions/pages/ExpiringSubscriptionsPage";
 import { LandingPage } from "../pages/LandingPage";
 import { LoginPage } from "../features/auth/pages/LoginPage";
 import { RegisterPage } from "../features/auth/pages/RegisterPage";
@@ -10,8 +11,10 @@ import { MemberHomePage } from "../features/member/pages/MemberHomePage";
 import { MemberProfilePage } from "../features/member/profile/pages/MemberProfilePage";
 import { MemberBodyProgressPage } from "../features/member/progress/pages/MemberBodyProgressPage";
 import { MemberSubscriptionPage } from "../features/membership/subscription/pages/MemberSubscriptionPage";
+import { PtExpiringSubscriptionsPage } from "../features/pt/subscriptions/pages/PtExpiringSubscriptionsPage";
 import { AdminLayout } from "../layouts/AdminLayout";
 import { MemberLayout } from "../layouts/MemberLayout";
+import { PtLayout } from "../layouts/PtLayout";
 import { AuthRouteLoading, ProtectedRoute } from "./routes/ProtectedRoute";
 import { PublicOnlyRoute } from "./routes/PublicOnlyRoute";
 import { RoleRoute } from "./routes/RoleRoute";
@@ -36,14 +39,18 @@ export function AppRouter() {
                 <Route path="/login" element={<LoginPage />} />
             </Route>
             <Route element={<ProtectedRoute />}>
-                <Route element={<RoleRoute allowedRoles={["ROLE_MEMBER", "ROLE_PT"]} />}>
+                <Route element={<RoleRoute allowedRoles={["ROLE_MEMBER"]} />}>
                     <Route path="/member" element={<MemberLayout />}>
                         <Route index element={<MemberHomePage />} />
-                        <Route element={<RoleRoute allowedRoles={["ROLE_MEMBER"]} fallbackPath="/member" />}>
                         <Route path="profile" element={<MemberProfilePage />} />
                         <Route path="progress" element={<MemberBodyProgressPage />} />
                         <Route path="subscription" element={<MemberSubscriptionPage />} />
-                        </Route>
+                    </Route>
+                </Route>
+                <Route element={<RoleRoute allowedRoles={["ROLE_PT"]} />}>
+                    <Route path="/pt" element={<PtLayout />}>
+                        <Route index element={<Navigate to="subscriptions/expiring" replace />} />
+                        <Route path="subscriptions/expiring" element={<PtExpiringSubscriptionsPage />} />
                     </Route>
                 </Route>
                 <Route element={<RoleRoute allowedRoles={["ROLE_ADMIN"]} />}>
@@ -52,6 +59,7 @@ export function AppRouter() {
                         <Route path="users" element={<AdminUsersPage />} />
                         <Route path="packages" element={<AdminPackagesPage />} />
                         <Route path="subscriptions" element={<AdminSubscriptionsPage />} />
+                        <Route path="subscriptions/expiring" element={<ExpiringSubscriptionsPage />} />
                     </Route>
                 </Route>
             </Route>

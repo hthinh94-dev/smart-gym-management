@@ -2340,3 +2340,20 @@ with a Renewal Request ID. Renewal approval returns `previousEndDate`,
 `newEndDate`, `renewalRequestId`, `renewalRequestStatus`, `approvedBy` and
 `approvedAt`. All responses use the standard `ApiResponse` envelope and never
 serialize Entity, password or password hash.
+
+### Bổ sung API Ngày 19 — SubscriptionGuard, PT Assignment và Expiry Reminder
+
+| Method | Endpoint | Request/Query | Success | Error chính |
+| :--- | :--- | :--- | :---: | :--- |
+| `POST` | `/api/v1/admin/pt-assignments` | `{ "ptUserId": 20, "memberUserId": 101 }` | 201 | `VAL-001`, `ACC-005`, `AUTH-002` |
+| `GET` | `/api/v1/admin/pt-assignments` | — | 200 | `ACC-005`, `AUTH-002` |
+| `DELETE` | `/api/v1/admin/pt-assignments/{id}` | — | 200 | `VAL-001`, `ACC-005`, `AUTH-002` |
+| `GET` | `/api/v1/admin/subscriptions/expiring` | `withinDays=1..30`, mặc định `30` | 200 | `VAL-001`, `ACC-005`, `AUTH-002` |
+| `GET` | `/api/v1/pt/subscriptions/expiring` | Không nhận `ptId` | 200 | `ACC-005`, `AUTH-002` |
+
+Expiry response gồm `subscriptionId`, `memberId`, `memberFullName`,
+`memberEmail`, `packageName`, `startDate`, `endDate`, `daysRemaining` và
+`expiryLevel`. Chỉ subscription `ACTIVE` thỏa `startDate <= businessDate` và
+`1 <= daysRemaining <= 30` được trả về. PT ID lấy từ JWT principal và query chỉ
+join assignment active. `SubscriptionGuard` trả HTTP 403, `SUB-001` khi chức
+năng cao cấp yêu cầu một subscription còn hiệu lực nhưng Member không có.

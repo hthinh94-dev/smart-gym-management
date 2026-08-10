@@ -34,6 +34,11 @@ public enum ErrorCode {
             HttpStatus.NOT_FOUND,
             "Hồ sơ thể trạng chưa được hoàn thiện."
     ),
+    ACTIVE_SUBSCRIPTION_REQUIRED(
+            "SUB-001",
+            HttpStatus.FORBIDDEN,
+            "Bạn cần có gói tập còn hiệu lực để sử dụng chức năng này."
+    ),
     MEMBERSHIP_PACKAGE_NOT_FOUND(
             "SUB-002",
             HttpStatus.NOT_FOUND,
