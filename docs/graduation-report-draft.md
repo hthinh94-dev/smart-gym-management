@@ -57,9 +57,9 @@ Mục tiêu của đề tài là xây dựng một hệ thống Web hỗ trợ q
 
 ### 1.2.3. Kết quả dự kiến
 
-Sau khi hoàn thành, đề tài dự kiến cung cấp một hệ thống Web có khả năng vận hành khép kín cho quản trị viên và hội viên. Quản trị viên có thể quản lý tài khoản, gói tập, subscription và thư viện bài tập. Hội viên có thể cập nhật hồ sơ, đăng ký hoặc gia hạn gói tập, nhận giáo án, ghi nhật ký và theo dõi tiến độ. Vai trò PT được chuẩn bị trong cơ chế phân quyền để phục vụ khả năng mở rộng sau giai đoạn MVP.
+Sau khi hoàn thành, đề tài dự kiến cung cấp một hệ thống Web có khả năng vận hành khép kín cho quản trị viên và hội viên. Quản trị viên có thể quản lý tài khoản, gói tập, subscription và thư viện bài tập. Hội viên có thể cập nhật hồ sơ, đăng ký hoặc gia hạn gói tập, nhận giáo án, ghi nhật ký và theo dõi tiến độ. Từ M3, vai trò PT có phạm vi tối thiểu để xem cảnh báo hết hạn của đúng Member được Admin phân công; các nghiệp vụ PT chuyên sâu vẫn là phần mở rộng sau MVP.
 
-Về kỹ thuật, hệ thống sử dụng React cho Frontend, Spring Boot 3.4.3 và Java 21 cho Backend, MySQL 8 cho cơ sở dữ liệu. Frontend và Backend trao đổi thông qua RESTful API dưới tiền tố `/api/v1`. Baseline thiết kế gồm 25 bảng vật lý; phần mở rộng Profile ở M2 bổ sung `member_fitness_goals`, đưa schema hiện hành lên 26 bảng được quản lý bằng Flyway và ánh xạ bằng JPA Hibernate.
+Về kỹ thuật, hệ thống sử dụng React cho Frontend, Spring Boot 3.4.3 và Java 21 cho Backend, MySQL 8 cho cơ sở dữ liệu. Frontend và Backend trao đổi thông qua RESTful API dưới tiền tố `/api/v1`. Baseline thiết kế gồm 25 bảng vật lý; M2 bổ sung `member_fitness_goals` và M3 bổ sung `pt_member_assignments`, đưa schema hiện hành lên 27 bảng được quản lý bằng Flyway và ánh xạ bằng JPA Hibernate.
 
 Hệ thống dự kiến triển khai xác thực JWT stateless, phân quyền theo vai trò và kiểm tra trạng thái tài khoản tại thời điểm xử lý request. Chức năng AI được xây dựng theo mô hình Hybrid, có kiểm tra JSON Schema, exercise whitelist, giới hạn nghiệp vụ và fallback. Sản phẩm cuối cùng dự kiến được đóng gói bằng Docker Compose, có tài liệu OpenAPI, dữ liệu mẫu và bộ kiểm thử cho các luồng nghiệp vụ quan trọng.
 
@@ -474,7 +474,7 @@ Controller tiếp nhận request, thực hiện validation đầu vào, lấy Pr
 
 Database sử dụng MySQL 8 với InnoDB, `utf8mb4` và `utf8mb4_unicode_ci`. Tên bảng, cột, constraint và index dùng `snake_case`; thuộc tính Java dùng `camelCase`. Bảng Entity nghiệp vụ dùng khóa chính `BIGINT AUTO_INCREMENT`; bảng liên kết và collection dùng khóa ghép có ý nghĩa nghiệp vụ.
 
-Enum được lưu bằng `VARCHAR` và ánh xạ bằng `EnumType.STRING`. Audit timestamp sử dụng `TIMESTAMP(6)` theo UTC; ngày nghiệp vụ dùng SQL `DATE` được xác định theo `Asia/Ho_Chi_Minh`. Cả 26 bảng hiện hành đều có `created_at` và `updated_at`.
+Enum được lưu bằng `VARCHAR` và ánh xạ bằng `EnumType.STRING`. Audit timestamp sử dụng `TIMESTAMP(6)` theo UTC; ngày nghiệp vụ dùng SQL `DATE` được xác định theo `Asia/Ho_Chi_Minh`. Cả 27 bảng hiện hành đều có `created_at` và `updated_at`.
 
 ### 3.2.2. Phân rã Flyway Migration
 
@@ -490,17 +490,18 @@ Enum được lưu bằng `VARCHAR` và ánh xạ bằng `EnumType.STRING`. Audi
 | V8 | Seed `ROLE_ADMIN`, `ROLE_MEMBER`, `ROLE_PT` | 0 |
 | V9 | Mục tiêu kép, cân nặng đích và thành phần cơ/mỡ | 1 |
 | V10 | Ghi chú hạn chế vận động tự nhập | 0 |
-| **Tổng cộng hiện hành** | | **26** |
+| V11 | Quan hệ phân công PT-Member tối thiểu | 1 |
+| **Tổng cộng hiện hành** | | **27** |
 
 Flyway là nguồn sở hữu DDL duy nhất. Migration đã áp dụng không được sửa; thay đổi schema phải tạo migration mới. Hibernate chỉ chạy `validate` để phát hiện sai lệch giữa Entity và schema.
 
-### 3.2.3. Danh sách 26 bảng vật lý hiện hành
+### 3.2.3. Danh sách 27 bảng vật lý hiện hành
 
 | Phân hệ | Bảng |
 |---|---|
 | Auth | `users`, `roles`, `user_roles` |
 | Profile | `member_profiles`, `member_fitness_goals`, `member_available_equipment`, `member_target_muscle_groups`, `member_injury_constraints`, `member_food_allergies`, `member_excluded_foods` |
-| Membership | `membership_packages`, `member_subscriptions`, `subscription_renewal_requests` |
+| Membership/PT | `membership_packages`, `member_subscriptions`, `subscription_renewal_requests`, `pt_member_assignments` |
 | Exercise | `exercises`, `exercise_secondary_muscles`, `exercise_equipment`, `exercise_target_body_regions`, `exercise_contraindication_tags` |
 | Workout Plan | `workout_plans`, `workout_days`, `workout_plan_exercises` |
 | Workout Log | `workout_sessions`, `workout_logs` |
@@ -517,6 +518,7 @@ Flyway là nguồn sở hữu DDL duy nhất. Migration đã áp dụng không �
 | `users`/`membership_packages` – `member_subscriptions` | `1 – 0..N` | Mỗi Subscription thuộc một Member và một Package; một Member có thể có nhiều bản ghi theo lịch sử nhưng chỉ một bản hợp lệ tại một thời điểm. |
 | `users` – `member_subscriptions` qua người duyệt/người hủy | `0..1 – 0..N` | Người duyệt hoặc hủy là Admin tùy chọn trên mỗi Subscription; một Admin có thể xử lý nhiều bản ghi. |
 | `member_subscriptions` – `subscription_renewal_requests` | `1 – 0..N` | Một Subscription có thể được gia hạn nhiều lần theo lịch sử nhưng chỉ có một Renewal Request `PENDING` tại một thời điểm. |
+| `users` – `pt_member_assignments` | `1 – 0..N` theo hai vai trò | Một PT hoặc Member có thể xuất hiện trong nhiều assignment; service kiểm tra đúng `ROLE_PT`/`ROLE_MEMBER`, còn FK bảo vệ tham chiếu User. |
 | `exercises` – bốn bảng metadata | `1 – 0..N` | Nhóm cơ phụ, thiết bị, vùng cơ thể và chống chỉ định là các tập giá trị phụ thuộc Exercise. |
 | `users` – `workout_plans` – `workout_days` | `1 – 0..N – 1..N` | Member có nhiều giáo án theo lịch sử; giáo án hợp lệ do AI hoặc fallback tạo phải có ít nhất một ngày tập. |
 | `workout_days` – `workout_plan_exercises` – `exercises` | `1 – 1..N – 1` | Mỗi ngày có ít nhất một chi tiết bài tập; mỗi chi tiết tham chiếu đúng một Exercise. |
@@ -538,7 +540,9 @@ Check constraint bảo vệ enum, trạng thái và giới hạn dữ liệu. C�
 
 Baseline V1–V8 đã được đối chiếu với metadata MySQL 8, ghi nhận 25 bảng, 54
 CHECK constraints, 34 khóa ngoại và 18 unique constraints. Sau V9–V10, gate M2
-xác nhận schema version 10 có 26 bảng; Flyway và Hibernate validate thành công.
+xác nhận schema version 10 có 26 bảng. Flyway V11 của M3 bổ sung
+`pt_member_assignments`, đưa schema hiện hành lên version 11 với 27 bảng; Flyway
+và Hibernate validate thành công.
 
 ### 3.2.6. Bảo toàn lịch sử (History Retention)
 
@@ -550,11 +554,11 @@ Thiết kế này giữ được subscription, workout plan, workout log, Body P
 
 ### 3.3.1. BaseEntity và JPA Auditing
 
-Thiết kế ORM xác định 16 bảng nghiệp vụ được ánh xạ thành Entity kế thừa `BaseEntity` để quản lý `createdAt` và `updatedAt`. `@CreatedDate` ghi thời điểm tạo; `@LastModifiedDate` ghi thời điểm cập nhật. Mười bảng collection hiện hành không có vòng đời độc lập được thiết kế bằng `@ElementCollection`; timestamp của các bảng này do MySQL điền trong cùng transaction.
+Thiết kế ORM đích xác định 17 bảng nghiệp vụ được ánh xạ thành Entity dùng `BaseEntity` hoặc JPA Auditing để quản lý `createdAt` và `updatedAt`. `@CreatedDate` ghi thời điểm tạo; `@LastModifiedDate` ghi thời điểm cập nhật. Mười bảng collection không có vòng đời độc lập được thiết kế bằng `@ElementCollection`; timestamp của các bảng này do MySQL điền trong cùng transaction. Đến Ngày 19, source đã hiện thực 9 Entity; 8 Entity Exercise/Workout/AI thuộc các mốc sau.
 
 ### 3.3.2. Danh sách Entity và Element Collection
 
-Danh sách thiết kế gồm 16 Entity: `User`, `Role`, `UserRole`, `MemberProfile`, `MembershipPackage`, `MemberSubscription`, `SubscriptionRenewalRequest`, `Exercise`, `WorkoutPlan`, `WorkoutDay`, `WorkoutPlanExercise`, `WorkoutSession`, `WorkoutLog`, `BodyProgress`, `AiRecommendation` và `NutritionMealSuggestion`.
+Danh sách thiết kế gồm 17 Entity: `User`, `Role`, `UserRole`, `MemberProfile`, `MembershipPackage`, `MemberSubscription`, `SubscriptionRenewalRequest`, `PtMemberAssignment`, `Exercise`, `WorkoutPlan`, `WorkoutDay`, `WorkoutPlanExercise`, `WorkoutSession`, `WorkoutLog`, `BodyProgress`, `AiRecommendation` và `NutritionMealSuggestion`.
 
 Mười collection tables gồm sáu bảng của Member Profile và bốn bảng metadata của Exercise. Cách ánh xạ này phù hợp với các tập giá trị không có vòng đời độc lập, đồng thời giữ schema chuẩn hóa để lọc theo mục tiêu, thiết bị, nhóm cơ và chống chỉ định.
 
@@ -670,13 +674,51 @@ Ngày 12 chỉ triển khai persistence và API đọc. Các chỉ số BMI, BMR
 
 Một User có tối đa một `MemberProfile`, được bảo vệ bằng unique constraint `uk_member_profiles_user(user_id)`. Quan hệ JPA dùng `@OneToOne(fetch = LAZY)` và không cascade remove User. Entity kế thừa `BaseEntity` để sử dụng timestamp auditing.
 
-Năm tập giá trị không có vòng đời độc lập được ánh xạ bằng `@ElementCollection`: `member_available_equipment`, `member_target_muscle_groups`, `member_injury_constraints`, `member_food_allergies` và `member_excluded_foods`. Các collection dùng `Set` để loại phần tử trùng; enum được lưu bằng chuỗi để giá trị Java khớp trực tiếp với CHECK constraint trong migration V2. Thiết kế này không thêm Entity không cần thiết và vẫn cho phép Database lọc theo thiết bị, nhóm cơ hoặc chống chỉ định.
+Sáu tập giá trị không có vòng đời độc lập được ánh xạ bằng `@ElementCollection`: `member_fitness_goals`, `member_available_equipment`, `member_target_muscle_groups`, `member_injury_constraints`, `member_food_allergies` và `member_excluded_foods`. Các collection dùng `Set` để loại phần tử trùng; enum được lưu bằng chuỗi để giá trị Java khớp trực tiếp với CHECK constraint trong migration. Thiết kế này không thêm Entity không cần thiết và vẫn cho phép Database lọc theo mục tiêu, thiết bị, nhóm cơ hoặc chống chỉ định.
 
 ### 3.8.3. Ownership dựa trên Principal
 
 Endpoint hồ sơ không nhận `memberId` từ path, query hoặc request body. `MemberProfileService` lấy User ID từ `AuthenticatedUserPrincipal` trong Security Context, gọi `AccountStatusGuard` trước nghiệp vụ rồi truy vấn profile bằng chính ID đó. Cách thực hiện này ngăn Client thay ID để đọc hồ sơ của người khác và giữ kiểm tra ownership tại Backend.
 
 `/api/v1/member/**` yêu cầu `ROLE_MEMBER`. Token thiếu, sai hoặc hết hạn trả `ACC-005`; tài khoản `LOCKED` hoặc `DISABLED` bị Guard chặn bằng `ACC-004` hoặc `ACC-006`; role không phù hợp trả `AUTH-002`. Khi profile chưa tồn tại, Backend trả HTTP 404 với `PROF-001` thay vì trả object rỗng hoặc tạo dữ liệu giả.
+
+## 3.9. Thiết kế SubscriptionGuard và đồng bộ hết hạn
+
+Hệ thống không dùng riêng cột `status` để quyết định quyền sử dụng dịch vụ.
+`SubscriptionGuard` truy vấn subscription của Member tại từng request yêu cầu
+quyền cao cấp và chỉ chấp nhận khi đồng thời thỏa `status = ACTIVE`,
+`startDate <= businessDate` và `businessDate < endDate`. Ngày nghiệp vụ được xác
+định bằng `Clock` theo `Asia/Ho_Chi_Minh`; vì `endDate` là exclusive, gói có
+`endDate = businessDate` đã hết hiệu lực. Khi không có gói hợp lệ, API trả HTTP
+403 với mã `SUB-001`. Guard không chặn đăng nhập hoặc đọc lịch sử và luôn phối
+hợp với `AccountStatusGuard` để giữ riêng trạng thái tài khoản và hiệu lực gói.
+
+Scheduled job chạy hằng ngày bằng cron cấu hình qua biến môi trường. Job bulk
+update các bản ghi `ACTIVE` có `endDate <= businessDate` sang `EXPIRED`, không
+xóa subscription và không thay đổi `users.account_status`. Điều kiện update chỉ
+nhắm `ACTIVE` giúp job idempotent; việc phân quyền vẫn do `SubscriptionGuard`
+quyết định nên không phụ thuộc thời điểm scheduler chạy.
+
+## 3.10. Quan hệ PT-Member và truy vấn cảnh báo
+
+Flyway V11 bổ sung `pt_member_assignments` gồm khóa ngoại tới User PT và Member,
+cờ `is_active`, thời điểm phân công và auditing. Hai khóa ngoại dùng
+`ON DELETE RESTRICT`; unique theo cặp PT-Member hỗ trợ soft-unassign và tái kích
+hoạt mà không tạo dữ liệu trùng. Service xác minh User tồn tại và có đúng
+`ROLE_PT` hoặc `ROLE_MEMBER` trước khi lưu. Va chạm unique do hai request đồng
+thời được ánh xạ thành lỗi `VAL-001`, không để lộ ngoại lệ persistence.
+
+Admin quản lý assignment qua ba API tạo, ngừng và xem danh sách. PT không truyền
+`ptId`; Backend lấy ID từ `AuthenticatedUserPrincipal` và join assignment active,
+do đó PT không thể xem Member của PT khác. Phạm vi PT hiện tại chỉ là read-only
+expiry view, không gồm chat, hồ sơ sức khỏe, duyệt/gia hạn subscription hoặc điều
+chỉnh giáo án.
+
+Danh sách cảnh báo chỉ chứa subscription `ACTIVE` có
+`1 <= daysRemaining <= 30`, với `daysRemaining = endDate - businessDate`, sắp
+xếp tăng dần. Mức cảnh báo gồm `URGENT` (1-5), `EXPIRING_SOON` (6-15) và
+`EARLY_WARNING` (16-30). Response dùng họ tên và email hiện có của Member, không
+tự tạo dữ liệu số điện thoại.
 
 # CHƯƠNG 4. TRIỂN KHAI HỆ THỐNG
 
@@ -691,7 +733,7 @@ Frontend sử dụng React, TypeScript, React Router, TanStack Query và Axios. 
 | Hạng mục | Trạng thái | Minh chứng hiện có |
 |---|---|---|
 | Đặc tả yêu cầu và API | Đã hoàn thành thiết kế | 44 FR, 14 NFR, 10 Use Case, 34 Acceptance Criteria và 32 API contract |
-| Cơ sở dữ liệu vật lý | Đã hiện thực | Mười Flyway Migration tạo 26 bảng, mở rộng Profile/Progress và seed ba role hệ thống |
+| Cơ sở dữ liệu vật lý | Đã hiện thực | Tại Ngày 5, tám Flyway Migration tạo baseline 25 bảng và seed ba role hệ thống |
 | ORM | Hiện thực một phần | `BaseEntity`, hai Enum, ba Entity Auth, một Embeddable ID và hai Repository |
 | Security/JWT | Đã hoàn thành phần nền | Security Filter Chain, JWT, UserDetails, Account Status Guard và phản hồi 401/403 |
 | RESTful API nghiệp vụ | Chưa hiện thực | Chưa có Register, Login, `/users/me` hoặc controller nghiệp vụ |
@@ -705,13 +747,13 @@ Bảng trạng thái trên được dùng để phân biệt kết quả đã c�
 
 Datasource nhận thông tin kết nối từ `DB_URL` hoặc các biến `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER` và `DB_PASSWORD`. Mật khẩu không có fallback trong source code. Kết nối đặt timezone UTC; Hibernate dùng `ddl-auto=validate` và `open-in-view=false`.
 
-Flyway được bật tại `classpath:db/migration`. Mười migration V1–V10 tạo 26 bảng vật lý, seed ba role hệ thống và mở rộng Profile/Body Progress. Các migration đã được chạy thành công trên MySQL 8.0.44; Hibernate khởi tạo `EntityManagerFactory` với schema version 10.
+Flyway được bật tại `classpath:db/migration`. Baseline Ngày 5 dùng V1–V8 với 25 bảng; V9–V10 mở rộng Profile/Body Progress và V11 bổ sung PT-Member ownership. Mười một migration hiện tạo 27 bảng vật lý và seed ba role hệ thống. Các migration đã chạy thành công trên MySQL 8.0.44; Hibernate khởi tạo `EntityManagerFactory` với schema version 11.
 
 ### 4.2.2. JPA Auditing và ORM Auth đã triển khai
 
 `JpaAuditingConfiguration` bật `@EnableJpaAuditing`. `BaseEntity` dùng `@MappedSuperclass`, `@CreatedDate` và `@LastModifiedDate` để quản lý timestamp cho các Entity.
 
-Mã nguồn hiện đã ánh xạ `User`, `Role`, `UserRole` và `UserRoleId`; đã có `UserRepository` và `RoleRepository`. Các Entity còn lại mới ở mức thiết kế và không được xem là đã triển khai trong giai đoạn này.
+Tại baseline Ngày 5, mã nguồn ánh xạ `User`, `Role`, `UserRole` và `UserRoleId`. Đến Ngày 19, source có thêm `MemberProfile`, `MembershipPackage`, `MemberSubscription`, `SubscriptionRenewalRequest`, `PtMemberAssignment` và `BodyProgress`, tương ứng 9 Entity đã hiện thực. Các Entity Exercise/Workout/AI còn lại mới ở mức thiết kế.
 
 `UserRole` dùng `@EmbeddedId` kết hợp `@MapsId`. Thiết kế này ánh xạ đúng khóa chính `(user_id, role_id)` và vẫn giữ auditing của bảng liên kết.
 
@@ -721,7 +763,7 @@ Mã nguồn hiện đã ánh xạ `User`, `Role`, `UserRole` và `UserRoleId`; �
 
 ### 4.2.4. Kiểm chứng schema
 
-Schema đã được thực thi từ cơ sở dữ liệu trống trên MySQL 8.0.44. Kết quả metadata xác nhận 25 bảng, 54 CHECK constraints, 34 khóa ngoại, 18 unique constraints và ba role được seed. Chín trường hợp kiểm thử âm tại tầng Database đều đạt, gồm chặn hai subscription `ACTIVE`, hai renewal request `PENDING`, hai Workout Plan `ACTIVE`, thông số planned hoặc actual vượt giới hạn, Workout Log sai chủ sở hữu Session, Body Progress trùng ngày, trạng thái AI Recommendation không hợp lệ và Gender ngoài Enum.
+Schema baseline đã được thực thi từ cơ sở dữ liệu trống trên MySQL 8.0.44. Kết quả metadata V1–V8 xác nhận 25 bảng, 54 CHECK constraints, 34 khóa ngoại, 18 unique constraints và ba role được seed. Sau V9–V11, schema hiện hành có 27 bảng; DDL tổng hợp và ERD đã được đồng bộ với `member_fitness_goals` cùng `pt_member_assignments`. Các kiểm thử âm tại tầng Database tiếp tục bảo vệ unique, FK, CHECK constraint và ownership quan trọng.
 
 Kết quả này cho thấy các ràng buộc quan trọng không chỉ tồn tại trong tài liệu thiết kế mà đã được MySQL thực thi. Tuy nhiên, kiểm thử optimistic locking và transaction nghiệp vụ đầy đủ vẫn cần được bổ sung khi các Entity và Service tương ứng được triển khai.
 
@@ -1262,3 +1304,36 @@ Admin Layout thêm route `/admin/subscriptions`. Trang Admin gọi đúng các A
 - Live local: backend health `UP`, frontend HTTP 200, OpenAPI hiển thị đủ bốn operation của Ngày 18.
 
 SubscriptionGuard và expiry reminder chưa được triển khai trong Ngày 18 vì được giữ lại theo kế hoạch các ngày sau; không mở rộng phạm vi sớm.
+
+## 4.13. Hiện thực M3 Ngày 19 - Guard, Expiry Reminder và PT Ownership
+
+Schema hiện hành có 27 bảng qua Flyway V1-V11. Mô hình ORM đích gồm 17 Entity,
+trong đó source đến Ngày 19 đã hiện thực 9 Entity thuộc Auth, Profile, Progress và
+Membership; các Entity Exercise/Workout/AI còn lại thuộc kế hoạch sau M3.
+
+Backend cung cấp `SubscriptionGuard`, scheduler đồng bộ trạng thái hết hạn,
+Flyway V11, API quản lý assignment, Admin expiry API và PT expiry API. OpenAPI mô
+tả Bearer authentication cùng response/error contract. Assignment service dùng
+locking và unique constraint để bảo vệ tính toàn vẹn, soft-unassign bằng
+`is_active = false` và ánh xạ va chạm đồng thời thành `VAL-001`.
+
+Frontend cung cấp route `/admin/subscriptions/expiring` và
+`/pt/subscriptions/expiring`, redirect theo role, bảng read-only và các trạng thái
+loading/error/empty/data. Member nhận nhắc hạn tại mốc 30/5/1 ngày; ngày 0 được
+xem là đã hết hiệu lực theo biên exclusive. PT chỉ nhận dữ liệu Member có
+assignment active và không có thao tác duyệt, hủy hoặc gia hạn.
+
+### 4.13.1. Kết quả kiểm thử Ngày 19
+
+- Backend targeted đạt **22/22 test**; Flyway validate 11 migration và Hibernate
+  khởi tạo thành công trên MySQL 8.0.44.
+- Test repository xác nhận mốc 1/30 được trả, mốc 0/31 bị loại, PT ownership đúng,
+  scheduler idempotent và account status không bị thay đổi.
+- Frontend targeted đạt **57/57 test** trên 13 test files; Vite production build
+  thành công. Cảnh báo bundle trên 500 kB không làm thay đổi nghiệp vụ.
+- OpenAPI có 26 operation; Postman có 47 request, trong đó folder Ngày 19 có 7
+  request bao phủ assignment, expiry và các trường hợp authorization âm.
+- DDL tổng hợp và Mermaid ERD cùng có 27 bảng; ERD thể hiện 37 quan hệ theo V1-V11.
+
+Full regression M1-M3, manual localhost và deploy thuộc Local QA Ngày 20 và
+Deploy Gate 1. Ngày 19 hoàn thành source M3, chưa deploy.

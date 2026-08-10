@@ -286,5 +286,5 @@ npm run dev
 - [Entity Relationship Mapping](./docs/12-entity-relationship-mapping.md)
 - [Architecture Decision](./docs/13-architecture-decision.md)
 - [Implementation Plan](./docs/14-implementation-plan.md)
-- [Graduation Report Diagram Specification](./docs/15-graduation-report-diagram-specification.md)
-- [Graduation Report Draft through Day 14](./docs/graduation-report-draft-through-day-14.md)
+- [Diagram Specification](./docs/15-diagram-specification.md)
+- [Graduation Report Draft](./docs/graduation-report-draft.md)
