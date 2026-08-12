@@ -8,7 +8,7 @@ import { AdminPackagesPage } from "./AdminPackagesPage";
 const item = {
     id: 7,
     name: "Starter 30",
-    durationDays: 30,
+    durationMonths: 1,
     price: 500000,
     description: "Thirty days.",
     isActive: true,
@@ -34,10 +34,10 @@ describe("AdminPackagesPage update and error states", () => {
         const user = userEvent.setup();
         renderPage();
 
-        await user.click(await screen.findByRole("button", { name: "Edit" }));
-        await user.clear(screen.getByLabelText("Package name *"));
-        await user.type(screen.getByLabelText("Package name *"), "Starter Plus");
-        await user.click(screen.getByRole("button", { name: "Save changes" }));
+        await user.click(await screen.findByRole("button", { name: "Cập nhật" }));
+        await user.clear(screen.getByLabelText("Tên gói *"));
+        await user.type(screen.getByLabelText("Tên gói *"), "Starter Plus");
+        await user.click(screen.getByRole("button", { name: "Lưu thay đổi" }));
 
         expect(await screen.findByRole("status")).toHaveTextContent("updated");
         expect(put).toHaveBeenCalledWith("/admin/packages/7", expect.objectContaining({
@@ -50,7 +50,7 @@ describe("AdminPackagesPage update and error states", () => {
         renderPage();
 
         expect(await screen.findByRole("alert")).toHaveTextContent("NETWORK-001");
-        expect(screen.queryByRole("heading", { name: "No packages found" })).not.toBeInTheDocument();
-        expect(screen.getByRole("button", { name: "Retry" })).toBeInTheDocument();
+        expect(screen.queryByRole("heading", { name: "Chưa có gói tập" })).not.toBeInTheDocument();
+        expect(screen.getByRole("button", { name: "Thử lại" })).toBeInTheDocument();
     });
 });

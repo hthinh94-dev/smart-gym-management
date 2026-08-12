@@ -219,8 +219,8 @@ Mười Use Case trên mô tả các luồng nghiệp vụ End-to-End quan trọ
   3. Hệ thống dùng `requestType` để tải đúng Subscription Request hoặc Renewal Request và kiểm tra trạng thái `PENDING`.
   4. Với đăng ký mới, hệ thống khóa các subscription của Member, chuyển mọi bản ghi còn mang `status = ACTIVE` nhưng đã có `endDate <= currentDate` sang `EXPIRED`, rồi kiểm tra lại điều kiện một Subscription ACTIVE trước khi chuyển yêu cầu `PENDING` thành `ACTIVE`; với gia hạn, hệ thống chuyển Renewal Request `PENDING` thành `PROCESSED`.
   5. Hệ thống tính toán thời hạn:
-     - Đăng ký mới: `startDate = ngày phê duyệt`, `endDate = startDate + durationDays` của gói.
-     - Gia hạn gói đang hoạt động: thời gian kết thúc mới được cộng nối tiếp `newEndDate = currentEndDate + durationDays`.
+     - Đăng ký mới: `startDate = ngày phê duyệt`, `endDate = startDate + durationMonths` của gói.
+     - Gia hạn gói đang hoạt động: thời gian kết thúc mới được cộng nối tiếp `newEndDate = currentEndDate.plusMonths(packageDurationMonthsSnapshot)`.
   6. Hệ thống hiển thị thông báo duyệt thành công.
 - **Luồng ngoại lệ (Alternative / Exception Flows):**
   - **[Ngoại lệ 05.a] - Gói tập của subscription bị ngưng bán đột ngột:**
@@ -239,12 +239,12 @@ Mười Use Case trên mô tả các luồng nghiệp vụ End-to-End quan trọ
 - **Acceptance Criteria (BDD):**
   - **AC-UC_05-01 (Xác nhận đăng ký mới thành công):**
     - **Given** Admin đã đăng nhập, và tồn tại yêu cầu đăng ký mới `PENDING` của hội viên chưa có gói active.
-    - **When** Admin nhấn phê duyệt yêu cầu vào ngày `15/07/2026` cho gói tập có thời hạn 30 ngày,
-    - **Then** trạng thái Subscription chuyển sang `ACTIVE`, với `startDate = 15/07/2026` và `endDate = 14/08/2026` dạng exclusive (30 ngày hiệu lực từ 15/07 đến hết 13/08).
+    - **When** Admin nhấn phê duyệt yêu cầu vào ngày `15/07/2026` cho gói tập có thời hạn `1 tháng`,
+    - **Then** trạng thái Subscription chuyển sang `ACTIVE`, với `startDate = 15/07/2026` và `endDate = 15/08/2026` dạng exclusive (1 tháng hiệu lực từ 15/07 đến hết 14/08).
   - **AC-UC_05-02 (Xác nhận gia hạn thành công):**
-    - **Given** hội viên đang có Subscription `ACTIVE` hạn đến ngày `30/07/2026` và đã gửi yêu cầu gia hạn `PENDING` cho cùng gói tập (30 ngày).
+    - **Given** hội viên đang có Subscription `ACTIVE` hạn đến ngày `30/07/2026` và đã gửi yêu cầu gia hạn `PENDING` cho cùng gói tập (1 tháng).
     - **When** Admin nhấn phê duyệt yêu cầu gia hạn đó,
-    - **Then** hệ thống không tạo thêm thực thể subscription `ACTIVE` song song mà cập nhật trực tiếp thời hạn gói hiện tại có `newEndDate = 29/08/2026` dạng exclusive (cộng thêm 30 ngày vào hạn cũ), đồng thời chuyển yêu cầu gia hạn từ `PENDING` sang `PROCESSED`.
+    - **Then** hệ thống không tạo thêm thực thể subscription `ACTIVE` song song mà cập nhật trực tiếp thời hạn gói hiện tại có `newEndDate = 30/08/2026` dạng exclusive (cộng thêm 1 tháng vào hạn cũ), đồng thời chuyển yêu cầu gia hạn từ `PENDING` sang `PROCESSED`.
   - **AC-UC_05-03 (Chuẩn hóa trạng thái ACTIVE đã hết hạn trước khi duyệt đăng ký mới):**
     - **Given** Member có một bản ghi còn mang `status = ACTIVE` nhưng `endDate <= currentDate` và có một yêu cầu đăng ký mới `PENDING`,
     - **When** Admin phê duyệt yêu cầu đăng ký mới,
@@ -510,3 +510,33 @@ Mười Use Case trên mô tả các luồng nghiệp vụ End-to-End quan trọ
 - **Bảo toàn dữ liệu:** Approval/cancel/renewal chạy trong transaction, dùng
   locking phù hợp, không tạo duplicate ACTIVE, không sửa snapshot lịch sử và
   rollback toàn bộ khi thao tác thất bại.
+## UC bổ sung sau M3 - Hủy yêu cầu gói tập
+
+- **Actor:** Member hoặc Admin đã xác thực và còn `ACTIVE`.
+- **Tiền điều kiện:** Request tồn tại, đúng ownership nếu là Member và còn
+  `PENDING`; Admin có thể hủy thêm subscription `ACTIVE`.
+- **Luồng:** JWT/RBAC -> AccountStatusGuard -> khóa bản ghi -> kiểm tra trạng thái
+  -> `CANCELLED` -> lưu actor/time -> trả DTO.
+- **Ngoại lệ:** `SUB-005`, `VAL-001`, `CON-001`, `ACC-004/005/006`, `AUTH-002`.
+- **Hậu điều kiện:** giữ snapshot; renewal giữ `endDate`; tài khoản giữ trạng thái.
+
+## [UC-12] Người dùng sử dụng Notification Center (thiết kế M6-M7)
+
+- **Actor:** Admin, Member, PT đã đăng nhập và có account ACTIVE.
+- **Tiền điều kiện:** JWT hợp lệ; route/layout đúng role.
+- **Luồng chính:** hệ thống poll unread count; người dùng mở chuông; Backend trả
+  notification gần nhất của principal; người dùng mở trang tất cả, mark-read
+  hoặc mark-all; click item mark-read rồi điều hướng tới internal target URL.
+- **Ngoại lệ:** thiếu/sai token `ACC-005`; LOCKED `ACC-004`; DISABLED
+  `ACC-006`; sai role `AUTH-002`; notification sai owner/không tồn tại
+  `NOT-001`; page/size sai `VAL-001`.
+- **Hậu điều kiện:** chỉ `readAt` của notification thuộc principal thay đổi;
+  route đích tiếp tục áp dụng RBAC/ownership và có thể từ chối nếu quyền đã đổi.
+
+## [UC-13] Hệ thống tạo Notification theo sự kiện (thiết kế M6-M7)
+
+- Membership/Renewal/PT assignment phát application event sau giao dịch thành
+  công; listener AFTER_COMMIT tạo notification. Rollback không sinh record.
+- Scheduled producer tạo mốc 30/5/1/expired bằng Business Clock và dedup key.
+- Polling/UI không phải producer. Listener lỗi không rollback nghiệp vụ đã
+  commit; giai đoạn đầu chỉ log an toàn, không có distributed retry queue.

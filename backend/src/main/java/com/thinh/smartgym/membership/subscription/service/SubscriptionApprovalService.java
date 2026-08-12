@@ -47,7 +47,7 @@ public class SubscriptionApprovalService {
     public PageResponse<AdminSubscriptionRequestResponse> listPending(
             AuthenticatedUserPrincipal principal, SubscriptionRequestType requestType,
             int page, int size) {
-        User admin = currentAdmin(principal);
+        User admin = currentAdminForRead(principal);
         List<AdminSubscriptionRequestResponse> items = new ArrayList<>();
         if (requestType == null || requestType == SubscriptionRequestType.NEW_SUBSCRIPTION) {
             memberSubscriptionRepository.findAllByStatusOrderByCreatedAtDesc(SubscriptionStatus.PENDING)
@@ -92,6 +92,9 @@ public class SubscriptionApprovalService {
         MemberSubscription subscription = memberSubscriptionRepository.findByIdForUpdate(id)
                 .orElseThrow(() -> new BusinessException(ErrorCode.SUBSCRIPTION_NOT_FOUND,
                         Map.of("subscriptionId", id)));
+        if (subscription.getStatus() == SubscriptionStatus.CANCELLED) {
+            throw conflict(id, SubscriptionRequestType.NEW_SUBSCRIPTION);
+        }
         if (subscription.getStatus() != SubscriptionStatus.PENDING
                 && subscription.getStatus() != SubscriptionStatus.ACTIVE) {
             throw new BusinessException(ErrorCode.VALIDATION_ERROR,
@@ -99,7 +102,42 @@ public class SubscriptionApprovalService {
         }
         subscription.cancel(admin, Instant.now(clock));
         memberSubscriptionRepository.saveAndFlush(subscription);
-        return new CancelSubscriptionResponse(subscription.getId(), subscription.getStatus(), subscription.getCancelledAt());
+        return new CancelSubscriptionResponse(
+                subscription.getId(), subscription.getStatus(), admin.getEmail(), subscription.getCancelledAt());
+    }
+
+    @Transactional
+    public CancelRenewalRequestResponse cancelRenewal(
+            AuthenticatedUserPrincipal principal, Long renewalRequestId) {
+        User admin = currentAdmin(principal);
+        SubscriptionRenewalRequest renewal = renewalRequestRepository.findByIdForUpdate(renewalRequestId)
+                .orElseThrow(() -> new BusinessException(
+                        ErrorCode.SUBSCRIPTION_NOT_FOUND, Map.of("renewalRequestId", renewalRequestId)));
+        if (renewal.getStatus() == RenewalRequestStatus.CANCELLED) {
+            throw conflict(renewalRequestId, SubscriptionRequestType.RENEWAL);
+        }
+        if (renewal.getStatus() != RenewalRequestStatus.PENDING) {
+            throw new BusinessException(ErrorCode.VALIDATION_ERROR,
+                    Map.of("renewalRequestId", renewalRequestId, "currentStatus", renewal.getStatus().name()));
+        }
+        renewal.cancel(admin, Instant.now(clock));
+        renewalRequestRepository.saveAndFlush(renewal);
+        return new CancelRenewalRequestResponse(
+                renewal.getId(), renewal.getStatus(), renewal.getActiveSubscription().getId(),
+                admin.getEmail(), renewal.getCancelledAt());
+    }
+
+    @Transactional(readOnly = true)
+    public PageResponse<AdminSubscriptionRequestResponse> listActive(
+            AuthenticatedUserPrincipal principal, int page, int size) {
+        currentAdminForRead(principal);
+        List<AdminSubscriptionRequestResponse> items = memberSubscriptionRepository
+                .findAllByStatusOrderByCreatedAtDesc(SubscriptionStatus.ACTIVE)
+                .stream().map(AdminSubscriptionRequestResponse::newSubscription).toList();
+        int from = Math.min(page * size, items.size());
+        int to = Math.min(from + size, items.size());
+        return new PageResponse<>(items.subList(from, to), items.size(),
+                items.isEmpty() ? 0 : (int) Math.ceil((double) items.size() / size), page, size);
     }
 
     private ApprovalResponse approveNew(User admin, Long id) {
@@ -146,7 +184,7 @@ public class SubscriptionApprovalService {
                 .orElseThrow(() -> new BusinessException(ErrorCode.SUBSCRIPTION_NOT_FOUND,
                         Map.of("renewalRequestId", id, "activeSubscriptionId", request.getActiveSubscription().getId())));
         LocalDate previousEnd = subscription.getEndDate();
-        LocalDate newEnd = previousEnd.plusDays(request.getPackageDurationDaysSnapshot());
+        LocalDate newEnd = previousEnd.plusMonths(request.getPackageDurationMonthsSnapshot());
         Instant now = Instant.now(clock);
         subscription.extendEndDate(newEnd);
         request.process(admin, previousEnd, newEnd, now);
@@ -165,6 +203,16 @@ public class SubscriptionApprovalService {
         }
         accountStatusGuard.validateAccountStatusByUserId(principal.getId());
         return userRepository.findByIdForUpdate(principal.getId())
+                .orElseThrow(() -> new BusinessException(ErrorCode.INTERNAL_CONFIGURATION_ERROR));
+    }
+
+    private User currentAdminForRead(AuthenticatedUserPrincipal principal) {
+        if (principal == null || principal.getId() == null || principal.getAuthorities().stream()
+                .noneMatch(a -> RoleName.ROLE_ADMIN.name().equals(a.getAuthority()))) {
+            throw new AccessDeniedException("ROLE_ADMIN is required");
+        }
+        accountStatusGuard.validateAccountStatusByUserId(principal.getId());
+        return userRepository.findById(principal.getId())
                 .orElseThrow(() -> new BusinessException(ErrorCode.INTERNAL_CONFIGURATION_ERROR));
     }
 

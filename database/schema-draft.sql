@@ -1,8 +1,10 @@
 -- schema-draft.sql
 -- Draft database schema for Smart Gym Management System
 -- MySQL 8
--- Consolidated design reference aligned with Flyway V1-V11.
+-- Consolidated design reference aligned with the current Flyway history.
 -- Do not execute this file against an existing Flyway-managed database.
+-- The notifications table below is a post-M3 target design only. It has no
+-- Flyway migration or source implementation at the time of this update.
 
 -- Mọi TIMESTAMP được ghi/đọc theo UTC; DATE nghiệp vụ được Backend quy đổi
 -- từ timezone Asia/Ho_Chi_Minh trước khi lưu.
@@ -174,6 +176,7 @@ CREATE TABLE membership_packages (
     normalized_name VARCHAR(100)    NOT NULL,
     description     VARCHAR(1000)   NULL,
     duration_days   SMALLINT        NOT NULL,
+    duration_months TINYINT         NOT NULL,
     price           DECIMAL(12,2)   NOT NULL,
     is_active       TINYINT(1)      NOT NULL DEFAULT 1,
     created_at      TIMESTAMP(6)    NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
@@ -181,6 +184,7 @@ CREATE TABLE membership_packages (
     CONSTRAINT pk_membership_packages                   PRIMARY KEY (id),
     CONSTRAINT uk_membership_packages_normalized_name   UNIQUE (normalized_name),
     CONSTRAINT chk_membership_packages_duration         CHECK (duration_days BETWEEN 1 AND 3650),
+    CONSTRAINT chk_membership_packages_duration_months  CHECK (duration_months BETWEEN 1 AND 36),
     CONSTRAINT chk_membership_packages_price            CHECK (price >= 0),
     CONSTRAINT chk_membership_packages_active           CHECK (is_active IN (0, 1))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
@@ -193,6 +197,7 @@ CREATE TABLE member_subscriptions (
     package_id                      BIGINT          NOT NULL,
     package_name_snapshot           VARCHAR(100)    NOT NULL,
     package_duration_days_snapshot  SMALLINT        NOT NULL,
+    package_duration_months_snapshot TINYINT        NOT NULL,
     package_price_snapshot          DECIMAL(12,2)   NOT NULL,
     status                          VARCHAR(20)     NOT NULL DEFAULT 'PENDING',
     start_date                      DATE            NULL,
@@ -219,6 +224,7 @@ CREATE TABLE member_subscriptions (
     CONSTRAINT uk_member_subscriptions_one_pending  UNIQUE (pending_member_key),
     CONSTRAINT chk_member_subscriptions_status      CHECK (status IN ('PENDING', 'ACTIVE', 'EXPIRED', 'CANCELLED')),
     CONSTRAINT chk_member_subscriptions_duration    CHECK (package_duration_days_snapshot BETWEEN 1 AND 3650),
+    CONSTRAINT chk_member_subscriptions_duration_months CHECK (package_duration_months_snapshot BETWEEN 1 AND 36),
     CONSTRAINT chk_member_subscriptions_price       CHECK (package_price_snapshot >= 0),
     CONSTRAINT ck_member_subscriptions_dates CHECK (
         (start_date IS NULL AND end_date IS NULL)
@@ -245,6 +251,7 @@ CREATE TABLE member_subscriptions (
         (
             status = 'CANCELLED'
             AND cancelled_at IS NOT NULL
+            AND cancelled_by_user_id IS NOT NULL
             AND (
                 (
                     start_date IS NULL
@@ -270,11 +277,14 @@ CREATE TABLE subscription_renewal_requests (
     active_subscription_id          BIGINT      NOT NULL,
     package_id                      BIGINT      NOT NULL,
     package_duration_days_snapshot  SMALLINT    NOT NULL,
+    package_duration_months_snapshot TINYINT    NOT NULL,
     status                          VARCHAR(20) NOT NULL DEFAULT 'PENDING',
     previous_end_date               DATE        NULL,
     new_end_date                    DATE        NULL,
     processed_by_user_id            BIGINT      NULL,
     processed_at                    TIMESTAMP(6) NULL,
+    cancelled_by_user_id            BIGINT      NULL,
+    cancelled_at                    TIMESTAMP(6) NULL,
     version                         BIGINT      NOT NULL DEFAULT 0,
     pending_subscription_key        BIGINT GENERATED ALWAYS AS (
         CASE WHEN status = 'PENDING' THEN active_subscription_id ELSE NULL END
@@ -286,15 +296,18 @@ CREATE TABLE subscription_renewal_requests (
     CONSTRAINT fk_subscription_renewal_requests_subscription    FOREIGN KEY (active_subscription_id) REFERENCES member_subscriptions (id)  ON DELETE RESTRICT,
     CONSTRAINT fk_subscription_renewal_requests_package         FOREIGN KEY (package_id)             REFERENCES membership_packages (id)   ON DELETE RESTRICT,
     CONSTRAINT fk_subscription_renewal_requests_processor       FOREIGN KEY (processed_by_user_id)   REFERENCES users (id)                 ON DELETE RESTRICT,
+    CONSTRAINT fk_subscription_renewal_requests_canceller       FOREIGN KEY (cancelled_by_user_id)   REFERENCES users (id)                 ON DELETE RESTRICT,
     CONSTRAINT uk_renewal_requests_one_pending                  UNIQUE (pending_subscription_key),
-    CONSTRAINT chk_subscription_renewal_requests_status         CHECK (status IN ('PENDING', 'PROCESSED')),
+    CONSTRAINT chk_subscription_renewal_requests_status         CHECK (status IN ('PENDING', 'PROCESSED', 'CANCELLED')),
     CONSTRAINT chk_subscription_renewal_requests_duration       CHECK (package_duration_days_snapshot BETWEEN 1 AND 3650),
+    CONSTRAINT chk_subscription_renewal_requests_duration_months CHECK (package_duration_months_snapshot BETWEEN 1 AND 36),
     CONSTRAINT ck_subscription_renewal_requests_state CHECK (
         (
             status = 'PENDING'
             AND previous_end_date IS NULL
             AND new_end_date IS NULL
             AND processed_at IS NULL
+            AND cancelled_at IS NULL
         )
         OR
         (
@@ -303,6 +316,16 @@ CREATE TABLE subscription_renewal_requests (
             AND new_end_date IS NOT NULL
             AND new_end_date > previous_end_date
             AND processed_at IS NOT NULL
+            AND cancelled_at IS NULL
+        )
+        OR
+        (
+            status = 'CANCELLED'
+            AND previous_end_date IS NULL
+            AND new_end_date IS NULL
+            AND processed_at IS NULL
+            AND cancelled_by_user_id IS NOT NULL
+            AND cancelled_at IS NOT NULL
         )
     )
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
@@ -647,6 +670,44 @@ CREATE INDEX idx_workout_logs_exercise_date
 
 CREATE INDEX idx_ai_recommendations_member_created
     ON ai_recommendations (member_id, created_at);
+
+-- ==============================================================================
+-- 9A. NOTIFICATION CENTER TARGET DESIGN (PLANNED / NOT IMPLEMENTED)
+-- ==============================================================================
+
+CREATE TABLE notifications (
+    id                    BIGINT         NOT NULL AUTO_INCREMENT,
+    recipient_user_id     BIGINT         NOT NULL,
+    type                  VARCHAR(50)    NOT NULL,
+    title                 VARCHAR(150)   NOT NULL,
+    message               VARCHAR(500)   NOT NULL,
+    target_url            VARCHAR(255)   NOT NULL,
+    reference_type        VARCHAR(50)    NOT NULL,
+    reference_id          BIGINT         NULL,
+    deduplication_key     VARCHAR(190)   NOT NULL,
+    read_at               TIMESTAMP(6)   NULL,
+    created_at            TIMESTAMP(6)   NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+    updated_at            TIMESTAMP(6)   NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),
+    CONSTRAINT pk_notifications PRIMARY KEY (id),
+    CONSTRAINT fk_notifications_recipient FOREIGN KEY (recipient_user_id)
+        REFERENCES users (id) ON DELETE RESTRICT,
+    CONSTRAINT uk_notifications_deduplication_key UNIQUE (deduplication_key),
+    CONSTRAINT chk_notifications_type CHECK (type IN (
+        'SUBSCRIPTION_REQUESTED', 'SUBSCRIPTION_APPROVED',
+        'SUBSCRIPTION_CANCELLED', 'RENEWAL_REQUESTED', 'RENEWAL_APPROVED',
+        'RENEWAL_CANCELLED', 'SUBSCRIPTION_EXPIRING',
+        'SUBSCRIPTION_EXPIRED', 'PT_ASSIGNED', 'PT_UNASSIGNED'
+    )),
+    CONSTRAINT chk_notifications_title CHECK (CHAR_LENGTH(TRIM(title)) BETWEEN 1 AND 150),
+    CONSTRAINT chk_notifications_message CHECK (CHAR_LENGTH(TRIM(message)) BETWEEN 1 AND 500),
+    CONSTRAINT chk_notifications_target_url CHECK (target_url LIKE '/%')
+);
+
+CREATE INDEX idx_notifications_recipient_read_created
+    ON notifications (recipient_user_id, read_at, created_at DESC, id DESC);
+
+CREATE INDEX idx_notifications_recipient_created
+    ON notifications (recipient_user_id, created_at DESC, id DESC);
 
 -- ==============================================================================
 -- 10. DỮ LIỆU HẠT GIỐNG (SEED DATA — CHỈ SEED ROLES TĨNH)

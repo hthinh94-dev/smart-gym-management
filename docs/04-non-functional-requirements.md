@@ -96,3 +96,26 @@ Tài liệu này xác lập các tiêu chí đo lường chất lượng hệ th
   - JWT Secret Key hoặc AI API Key.
   - Toàn bộ hồ sơ y tế / thể chất chi tiết (body profile, injury constraints).
 - **Hiện thực hóa kỹ thuật:** Sử dụng Logback `PatternLayout` custom loại bỏ các field nhạy cảm. Đánh dấu các đối tượng DTO nhạy cảm bằng `@JsonIgnore` hoặc tạo `toString()` có che phiếm. Không sử dụng `DEBUG` log toàn bộ request/response body trong môi trường Production.
+## Bổ sung NFR sau M3
+
+- Giao diện desktop/laptop dùng body text tối thiểu 15px tại package/subscription;
+  button hành động tối thiểu 44px và icon button 40px.
+- Button có hover, focus-visible, disabled/loading và kích thước ổn định.
+- Cancellation dùng transaction, row lock và audit actor/time; không hard delete.
+- Migration đã áp dụng là bất biến; thay đổi tiếp theo dùng version mới.
+
+## NFR bổ sung cho Notification Center được thiết kế
+
+- `GET /notifications/unread-count` và trang đầu danh sách có mục tiêu p95 dưới
+  300 ms ở dữ liệu demo; truy vấn phải dùng index recipient/read/created.
+- Polling mặc định 45 giây, không thấp hơn 30 giây; refetch on focus và cleanup
+  khi logout/unmount để tránh request lặp vô hạn.
+- Title tối đa 150 ký tự, message 500 ký tự, target URL 255 ký tự; plain text,
+  không `dangerouslySetInnerHTML`, không lưu token, password, dữ liệu sức khỏe
+  chi tiết, API key hoặc stack trace.
+- Dropdown phải nằm trong viewport desktop/laptop, icon button tối thiểu 40x40,
+  focus-visible rõ, đóng bằng Escape/click ngoài và badge dùng `99+`.
+- Event producer, scheduled producer và mark-all phải idempotent; không N+1;
+  notification không được làm transaction nghiệp vụ chính thất bại.
+- Database + REST polling là phạm vi MVP mở rộng; real-time transport và broker
+  phân tán vẫn ngoài phạm vi.

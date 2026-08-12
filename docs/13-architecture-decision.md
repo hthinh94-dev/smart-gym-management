@@ -186,3 +186,21 @@ Ngoài phạm vi: refresh token, OAuth2 login, Redis, cache phân tán, payment 
 | JPA, soft delete, locking, Flyway | File 11 và File 12 |
 
 Một module được xem là hoàn thành khi: controller chỉ dùng DTO; service tuân thủ ownership/transaction/state policy; repository không chứa business decision; migration/Entity khớp File 11–12; test bao phủ rule chính và OpenAPI/API Draft không mâu thuẫn.
+
+## ADR bổ sung - Notification Center bằng database và REST polling
+
+**Trạng thái:** Accepted for future M6/M7; chưa hiện thực.
+
+- Giữ Modular Layered Monolith; module `notification` gồm controller, service,
+  repository, entity, DTO, event listener và scheduled producer.
+- Frontend dùng TanStack Query, poll unread count mỗi 45 giây, refetch on focus,
+  cleanup khi logout/unmount. Chuông không phụ thuộc duy nhất vào cache local.
+- Producer giao dịch dùng application event + AFTER_COMMIT; scheduled expiry
+  producer dùng Clock Việt Nam và deduplication key. Không có broker ngoài.
+- Shared UI gồm `NotificationBell`, `NotificationBadge`,
+  `NotificationDropdown`, `NotificationList`, `NotificationItem`,
+  `NotificationsPage` và được gắn vào Admin/Member/PT layout.
+- Target URL chỉ là internal route qua allowlist. Backend không lưu HTML; frontend
+  không dùng `dangerouslySetInnerHTML` và route đích vẫn áp dụng security.
+- WebSocket/SSE, Redis Pub/Sub, Kafka/RabbitMQ, push/email/SMS, real-time đa
+  thiết bị và notification microservice tiếp tục nằm ngoài MVP.

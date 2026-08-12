@@ -436,21 +436,21 @@ exception parser hoặc tên class Java.
     {
       "id": 1,
       "name": "Gói Cơ Bản 1 Tháng",
-      "durationDays": 30,
+      "durationMonths": 1,
       "price": 500000,
-      "description": "Tập luyện không giới hạn thời gian trong 30 ngày."
+      "description": "Tập luyện không giới hạn trong thời hạn 1 tháng."
     },
     {
       "id": 2,
       "name": "Gói Tiêu Chuẩn 3 Tháng",
-      "durationDays": 90,
+      "durationMonths": 3,
       "price": 1200000,
       "description": "Tiết kiệm 20% so với mua gói 1 tháng liên tiếp."
     },
     {
       "id": 3,
       "name": "Gói Cao Cấp 6 Tháng",
-      "durationDays": 180,
+      "durationMonths": 6,
       "price": 2000000,
       "description": "Ưu tiên giờ tập cao điểm và sử dụng phòng tập cá nhân."
     }
@@ -471,7 +471,7 @@ exception parser hoặc tên class Java.
 ```json
 {
   "name": "Gói VIP 12 Tháng",
-  "durationDays": 365,
+  "durationMonths": 12,
   "price": 3500000,
   "description": "Gói thành viên VIP cao cấp nhất, ưu tiên tất cả dịch vụ phòng tập."
 }
@@ -485,7 +485,7 @@ exception parser hoặc tên class Java.
   "data": {
     "id": 4,
     "name": "Gói VIP 12 Tháng",
-    "durationDays": 365,
+    "durationMonths": 12,
     "price": 3500000,
     "description": "Gói thành viên VIP cao cấp nhất, ưu tiên tất cả dịch vụ phòng tập.",
     "isActive": true,
@@ -501,9 +501,9 @@ exception parser hoặc tên class Java.
   "errorCode": "VAL-001",
   "message": "Dữ liệu gói tập không hợp lệ.",
   "details": {
-    "field": "durationDays",
+    "field": "durationMonths",
     "rejectedValue": 0,
-    "constraint": "durationDays phải là số nguyên lớn hơn 0."
+    "constraint": "durationMonths phải là số nguyên lớn hơn 0."
   }
 }
 ```
@@ -536,7 +536,7 @@ exception parser hoặc tên class Java.
 ```json
 {
   "name": "Gói VIP 12 Tháng - Phiên bản 2",
-  "durationDays": 365,
+  "durationMonths": 12,
   "price": 3800000,
   "description": "Gói thành viên VIP cao cấp, đã cập nhật giá theo chính sách mới."
 }
@@ -550,7 +550,7 @@ exception parser hoặc tên class Java.
   "data": {
     "id": 4,
     "name": "Gói VIP 12 Tháng - Phiên bản 2",
-    "durationDays": 365,
+    "durationMonths": 12,
     "price": 3800000,
     "description": "Gói thành viên VIP cao cấp, đã cập nhật giá theo chính sách mới.",
     "isActive": true,
@@ -831,7 +831,7 @@ exception parser hoặc tên class Java.
 ---
 
 ### POST /api/v1/admin/subscriptions/{id}/approve
-**Mô tả:** Admin phê duyệt một yêu cầu đang ở trạng thái `PENDING`. Client bắt buộc gửi `requestType` để Backend tải đúng loại bản ghi, tránh xung đột ID giữa Subscription Request và Renewal Request. Với đăng ký mới, Backend khóa các subscription của Member và chuyển bản ghi còn mang `status = ACTIVE` nhưng `endDate <= currentDate` sang `EXPIRED` trong cùng transaction trước khi kiểm tra một ACTIVE. Nếu là gia hạn, hệ thống cộng dồn thời hạn theo BR-24: `newEndDate = currentEndDate + durationDays`; không tạo thêm bản ghi ACTIVE thứ hai.
+**Mô tả:** Admin phê duyệt một yêu cầu đang ở trạng thái `PENDING`. Client bắt buộc gửi `requestType` để Backend tải đúng loại bản ghi, tránh xung đột ID giữa Subscription Request và Renewal Request. Với đăng ký mới, Backend khóa các subscription của Member và chuyển bản ghi còn mang `status = ACTIVE` nhưng `endDate <= currentDate` sang `EXPIRED` trong cùng transaction trước khi kiểm tra một ACTIVE. Nếu là gia hạn, hệ thống cộng dồn thời hạn theo BR-24: `newEndDate = currentEndDate.plusMonths(packageDurationMonthsSnapshot)`; không tạo thêm bản ghi ACTIVE thứ hai.
 
 **Headers:**
 - `Authorization: Bearer <token>` (Role: ADMIN)
@@ -2357,3 +2357,55 @@ Expiry response gồm `subscriptionId`, `memberId`, `memberFullName`,
 `1 <= daysRemaining <= 30` được trả về. PT ID lấy từ JWT principal và query chỉ
 join assignment active. `SubscriptionGuard` trả HTTP 403, `SUB-001` khi chức
 năng cao cấp yêu cầu một subscription còn hiệu lực nhưng Member không có.
+## Contract hiện hành sau M3
+
+Các ví dụ package trong tài liệu đã được chuẩn hóa theo `durationMonths`:
+
+```json
+{
+  "name": "Gói Tiêu Chuẩn",
+  "durationMonths": 3,
+  "price": 1200000,
+  "description": "Lịch tập cơ bản"
+}
+```
+
+`durationMonths` là số nguyên `1-36`. Response package công khai/Admin không trả
+field ngày legacy.
+
+| Method | Path | Role | Success | Ghi chú |
+|---|---|---|---|---|
+| POST | `/api/v1/member/subscriptions/{id}/cancel-request` | MEMBER | 200 | Hủy đăng ký `PENDING` chính chủ |
+| POST | `/api/v1/member/renewal-requests/{id}/cancel` | MEMBER | 200 | Hủy renewal `PENDING`, giữ `endDate` |
+| GET | `/api/v1/admin/subscriptions?status=ACTIVE&page=0&size=20` | ADMIN | 200 | Danh sách subscription hoạt động |
+| POST | `/api/v1/admin/subscriptions/{id}/cancel` | ADMIN | 200 | Body `{"requestType":"NEW_SUBSCRIPTION"}` |
+| POST | `/api/v1/admin/renewal-requests/{id}/cancel` | ADMIN | 200 | Hủy renewal `PENDING` |
+
+Cancellation response chứa ID resource, `status=CANCELLED`, `cancelledBy` và
+`cancelledAt`. Error contract dùng `SUB-005`, `VAL-001`, `CON-001`, `ACC-004`,
+`ACC-005`, `ACC-006`, `AUTH-002`.
+
+## Notification Center API - thiết kế cho M6-M7, chưa hiện thực
+
+Tất cả endpoint yêu cầu JWT, lấy recipient từ principal và gọi
+`AccountStatusGuard` trước Repository. Không endpoint nào nhận recipient ID.
+
+| Method | Path | Query/Body | Success |
+|---|---|---|---|
+| GET | `/api/v1/notifications` | `page=0`, `size=20` (1-100), `unreadOnly=false` | `PageResponse<NotificationResponse>` |
+| GET | `/api/v1/notifications/unread-count` | Không | `UnreadCountResponse` |
+| PATCH | `/api/v1/notifications/{id}/read` | Không | Notification đã đọc |
+| PATCH | `/api/v1/notifications/read-all` | Không | Số notification vừa cập nhật |
+
+`NotificationResponse` gồm `id`, `type`, `title`, `message`, `targetUrl`,
+`isRead`, `readAt`, `createdAt`. Page data gồm `content`, `totalElements`,
+`totalPages`, `currentPage`, `pageSize`. Unread response:
+
+```json
+{"success":true,"message":"Lấy số thông báo chưa đọc thành công","data":{"unreadCount":3}}
+```
+
+Mark-read và mark-all idempotent. Notification không tồn tại hoặc không thuộc
+principal trả HTTP 404/`NOT-001`; page/size sai trả `VAL-001`; thiếu token,
+LOCKED, DISABLED và sai role dùng `ACC-005`, `ACC-004`, `ACC-006`, `AUTH-002`.
+Response không trả recipient, Entity, HTML hoặc dữ liệu nhạy cảm.

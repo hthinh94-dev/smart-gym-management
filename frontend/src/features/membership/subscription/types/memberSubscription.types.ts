@@ -16,11 +16,19 @@ export type PendingMemberSubscription = {
 
 export type RenewalRequestResponse = {
     renewalRequestId: number;
-    renewalRequestStatus: "PENDING" | "PROCESSED";
+    renewalRequestStatus: "PENDING" | "PROCESSED" | "CANCELLED";
     activeSubscriptionId: number;
     memberId: number;
     packageId: number;
     requestedAt: string;
+};
+
+export type CancellationResponse = {
+    subscriptionId?: number;
+    renewalRequestId?: number;
+    status: "CANCELLED";
+    cancelledBy: string;
+    cancelledAt: string;
 };
 
 export type PendingRenewalState = {

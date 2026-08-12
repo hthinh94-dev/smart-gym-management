@@ -1,4 +1,4 @@
-import { NavLink, Outlet, useNavigate } from "react-router-dom";
+import { Link, NavLink, Outlet, useNavigate } from "react-router-dom";
 import { useAuth } from "../features/auth/hooks/useAuth";
 
 export function PtLayout() {
@@ -13,10 +13,14 @@ export function PtLayout() {
     return <div className="pt-shell">
         <a className="skip-link" href="#main-content">Chuyển đến nội dung chính</a>
         <header className="pt-topbar">
-            <div className="pt-brand">
-                <strong>SMART GYM</strong>
-                <span>Khu vực huấn luyện viên</span>
-            </div>
+            <Link className="pt-brand" to="/" aria-label="Về trang chủ Smart Gym">
+                <div className="brand-badge pt-brand-badge" aria-hidden="true">
+                    <div className="brand-mark-bar"><span /></div>
+                    <strong>SMART GYM</strong>
+                    <small>FITNESS SYSTEM</small>
+                </div>
+                <div><strong>SMART GYM</strong><span>Khu vực huấn luyện viên</span></div>
+            </Link>
             <nav className="pt-nav" aria-label="Điều hướng khu vực huấn luyện viên">
                 <NavLink to="/pt/subscriptions/expiring" className={({ isActive }) => isActive ? "active" : ""}>Gói tập sắp hết hạn</NavLink>
             </nav>

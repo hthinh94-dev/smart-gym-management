@@ -4,6 +4,7 @@ import {
     AdminSubscriptionsApiError,
     approveSubscription,
     cancelSubscription,
+    cancelRenewalRequest,
     getAdminSubscriptions,
 } from "../api/adminSubscriptionsApi";
 import { ApproveSubscriptionDialog } from "../components/ApproveSubscriptionDialog";
@@ -13,8 +14,8 @@ import type { AdminSubscriptionRequest, SubscriptionRequestType } from "../types
 
 const PAGE_SIZE = 20;
 
-export function adminSubscriptionsQueryKey(page: number, requestType: SubscriptionRequestType | "") {
-    return ["admin-subscriptions", "PENDING", requestType || "ALL", page, PAGE_SIZE] as const;
+export function adminSubscriptionsQueryKey(page: number, requestType: SubscriptionRequestType | "", status: "PENDING" | "ACTIVE") {
+    return ["admin-subscriptions", status, requestType || "ALL", page, PAGE_SIZE] as const;
 }
 
 function requestKey(item: AdminSubscriptionRequest) {
@@ -46,14 +47,15 @@ export function AdminSubscriptionsPage() {
     const queryClient = useQueryClient();
     const [page, setPage] = useState(0);
     const [requestType, setRequestType] = useState<SubscriptionRequestType | "">("");
+    const [status, setStatus] = useState<"PENDING" | "ACTIVE">("PENDING");
     const [selected, setSelected] = useState<AdminSubscriptionRequest>();
     const [dialog, setDialog] = useState<"approve" | "cancel">();
     const [notice, setNotice] = useState("");
-    const queryKey = useMemo(() => adminSubscriptionsQueryKey(page, requestType), [page, requestType]);
+    const queryKey = useMemo(() => adminSubscriptionsQueryKey(page, requestType, status), [page, requestType, status]);
     const query = useQuery({
         queryKey,
         queryFn: () => getAdminSubscriptions({
-            status: "PENDING",
+            status,
             requestType: requestType || undefined,
             page,
             size: PAGE_SIZE,
@@ -62,11 +64,18 @@ export function AdminSubscriptionsPage() {
     });
     const mutation = useMutation({
         mutationFn: ({ action, item }: { action: "approve" | "cancel"; item: AdminSubscriptionRequest }) => {
-            if (action === "cancel") return cancelSubscription(item.requestId);
+            if (action === "cancel") return item.requestType === "RENEWAL" ? cancelRenewalRequest(item.requestId) : cancelSubscription(item.requestId);
             return approveSubscription(item.requestId, item.requestType);
         },
         onSuccess: (_, variables) => {
-            setNotice(variables.action === "approve" ? "Đã duyệt yêu cầu gói tập" : "Đã hủy yêu cầu đăng ký");
+            const successMessage = variables.action === "approve"
+                ? "Đã duyệt yêu cầu gói tập"
+                : variables.item.requestType === "RENEWAL"
+                    ? "Đã hủy yêu cầu gia hạn"
+                    : variables.item.status === "ACTIVE"
+                        ? "Đã hủy gói đang hoạt động"
+                        : "Đã hủy yêu cầu đăng ký";
+            setNotice(successMessage);
             setSelected(undefined);
             setDialog(undefined);
             void queryClient.invalidateQueries({ queryKey: ["admin-subscriptions"] });
@@ -77,7 +86,6 @@ export function AdminSubscriptionsPage() {
     const mutationError = mutation.isError ? adminSubscriptionErrorMessage(mutation.error) : undefined;
 
     function openDialog(item: AdminSubscriptionRequest, nextDialog: "approve" | "cancel") {
-        if (nextDialog === "cancel" && item.requestType !== "NEW_SUBSCRIPTION") return;
         mutation.reset();
         setNotice("");
         setSelected(item);
@@ -98,15 +106,20 @@ export function AdminSubscriptionsPage() {
                 <h1>Duyệt yêu cầu gói tập</h1>
                 <p>Kiểm tra đăng ký mới và gia hạn trước khi cập nhật quyền lợi của hội viên</p>
             </div>
-            <div className="result-count" aria-live="polite"><strong>{pageData?.totalElements ?? 0}</strong><span>Yêu cầu chờ xử lý</span></div>
+            <div className="result-count" aria-live="polite"><strong>{pageData?.totalElements ?? 0}</strong><span>{status === "ACTIVE" ? "Gói đang hoạt động" : "Yêu cầu chờ xử lý"}</span></div>
         </header>
 
         {notice && <div className="admin-notification admin-notification-success" role="status"><p>{notice}</p><button type="button" aria-label="Đóng thông báo" onClick={() => setNotice("")}>X</button></div>}
         {query.isError && <div className="admin-notification admin-notification-error" role="alert"><div><strong>Không tải được danh sách yêu cầu</strong><p>{adminSubscriptionErrorMessage(query.error)}</p></div><button type="button" onClick={() => void query.refetch()}>Thử lại</button></div>}
 
         <div className="admin-subscription-filters">
-            <label htmlFor="subscriptionRequestType">Loại yêu cầu</label>
-            <select id="subscriptionRequestType" value={requestType} onChange={(event) => {
+            <div className="admin-subscription-filter-group"><label htmlFor="subscriptionStatus">Trạng thái</label><select id="subscriptionStatus" value={status} onChange={(event) => {
+                const nextStatus = event.target.value as "PENDING" | "ACTIVE";
+                setStatus(nextStatus);
+                if (nextStatus === "ACTIVE") setRequestType("");
+                setPage(0);
+            }}><option value="PENDING">Đang chờ xử lý</option><option value="ACTIVE">Đang hoạt động</option></select></div>
+            <div className="admin-subscription-filter-group"><label htmlFor="subscriptionRequestType">Loại yêu cầu</label><select id="subscriptionRequestType" value={requestType} disabled={status === "ACTIVE"} onChange={(event) => {
                 setRequestType(event.target.value as SubscriptionRequestType | "");
                 setPage(0);
                 setNotice("");
@@ -114,7 +127,7 @@ export function AdminSubscriptionsPage() {
                 <option value="">Tất cả yêu cầu</option>
                 <option value="NEW_SUBSCRIPTION">Đăng ký mới</option>
                 <option value="RENEWAL">Gia hạn</option>
-            </select>
+            </select></div>
         </div>
 
         {!query.isError && <SubscriptionRequestTable

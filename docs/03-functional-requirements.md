@@ -353,3 +353,35 @@ List<Exercise> whitelist = exerciseRepo.findAll().stream()
         && Collections.disjoint(ex.getContraindicationTags(), memberRestrictions))
     .collect(Collectors.toList());
 ```
+## Yêu cầu chức năng bổ sung sau M3
+
+- Package tạo/cập nhật bằng số tháng 1-36; approval/renewal cộng theo tháng lịch.
+- Member hủy được subscription/renewal `PENDING` thuộc chính mình.
+- Admin xem subscription `ACTIVE`, hủy subscription `PENDING/ACTIVE` và renewal
+  `PENDING`; mọi thao tác giữ snapshot và audit.
+- Hủy renewal không đổi `endDate`; hủy subscription không đổi `accountStatus`.
+
+## Thiết kế chức năng Notification Center sau M3
+
+### Ma trận sự kiện và người nhận
+
+| Sự kiện đã commit | Recipient | NotificationType | Route nội bộ |
+|---|---|---|---|
+| Member gửi đăng ký mới | Admin | `SUBSCRIPTION_REQUESTED` | `/admin/subscriptions` |
+| Admin duyệt/hủy đăng ký | Member | `SUBSCRIPTION_APPROVED` / `SUBSCRIPTION_CANCELLED` | `/member/subscription` |
+| Member gửi renewal | Admin | `RENEWAL_REQUESTED` | `/admin/subscriptions` |
+| Member hủy đăng ký/renewal PENDING | Admin | `SUBSCRIPTION_CANCELLED` / `RENEWAL_CANCELLED` | `/admin/subscriptions` |
+| Admin duyệt/hủy renewal | Member | `RENEWAL_APPROVED` / `RENEWAL_CANCELLED` | `/member/subscription` |
+| Gói còn 30, 5 hoặc 1 ngày | Admin | `SUBSCRIPTION_EXPIRING` | `/admin/subscriptions/expiring` |
+| Gói còn 30, 5 hoặc 1 ngày | Member | `SUBSCRIPTION_EXPIRING` | `/member/subscription` |
+| Gói còn 30, 5 hoặc 1 ngày | PT đang phụ trách | `SUBSCRIPTION_EXPIRING` | `/pt/subscriptions/expiring` |
+| Gói hết hạn | Member | `SUBSCRIPTION_EXPIRED` | `/member/subscription` |
+| Gói hết hạn | PT đang phụ trách | `SUBSCRIPTION_EXPIRED` | `/pt/subscriptions/expiring` |
+| Admin tạo/ngừng assignment | Admin | `PT_ASSIGNED` / `PT_UNASSIGNED` | `/admin/pt-assignments` |
+| Admin tạo/ngừng assignment | PT liên quan | `PT_ASSIGNED` / `PT_UNASSIGNED` | `/pt/members` (planned cùng producer) |
+| Admin tạo/ngừng assignment | Member liên quan | `PT_ASSIGNED` / `PT_UNASSIGNED` | `/member/pt` (planned read-only) |
+
+Notification list hỗ trợ page/size/unreadOnly, mặc định mới nhất trước. Chuông
+poll unread count mỗi 45 giây, refetch khi focus và cleanup khi logout/unmount.
+Polling hoặc mở trang không được tạo notification. Nội dung là plain text,
+không render HTML và chỉ điều hướng tới route nội bộ thuộc allowlist.

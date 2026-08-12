@@ -57,11 +57,11 @@ class PtMemberAssignmentRepositoryTest {
         MembershipPackage package30 = packageRepository.saveAndFlush(new MembershipPackage(
                 "Boundary 30 " + suffix, "boundary-30-" + suffix, null, (short) 30, new BigDecimal("300000")));
         MembershipPackage package31 = packageRepository.saveAndFlush(new MembershipPackage(
-                "Boundary 31 " + suffix, "boundary-31-" + suffix, null, (short) 31, new BigDecimal("310000")));
-        MemberSubscription subscriptionDay1 = saveActive(day1, package30, pt, today.minusDays(29));
-        MemberSubscription subscriptionDay30 = saveActive(day30, package30, pt, today);
+                "Boundary 31 " + suffix, "boundary-31-" + suffix, null, (short) 60, new BigDecimal("310000")));
+        MemberSubscription subscriptionDay1 = saveActive(day1, package30, pt, today.minusDays(30));
+        MemberSubscription subscriptionDay30 = saveActive(day30, package30, pt, today.minusDays(1));
         MemberSubscription subscriptionDay31 = saveActive(day31, package31, pt, today);
-        MemberSubscription subscriptionDay0 = saveActive(day0, package30, pt, today.minusDays(30));
+        MemberSubscription subscriptionDay0 = saveActive(day0, package30, pt, today.minusDays(31));
         repository.saveAndFlush(new PtMemberAssignment(pt, day1, Instant.parse("2026-08-10T01:00:00Z")));
         repository.saveAndFlush(new PtMemberAssignment(otherPt, day30, Instant.parse("2026-08-10T01:00:00Z")));
 

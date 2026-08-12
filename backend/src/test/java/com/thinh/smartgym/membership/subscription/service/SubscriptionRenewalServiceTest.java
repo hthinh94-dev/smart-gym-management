@@ -148,6 +148,36 @@ class SubscriptionRenewalServiceTest {
                 ErrorCode.PENDING_SUBSCRIPTION_ALREADY_EXISTS);
     }
 
+    @Test
+    void cancelPendingRenewal_ShouldCancelOwnedRequestAndKeepSubscriptionUnchanged() {
+        SubscriptionRenewalRequest renewal = new SubscriptionRenewalRequest(member, active, packageEntity);
+        ReflectionTestUtils.setField(renewal, "id", 88L);
+        ReflectionTestUtils.setField(renewal, "createdAt", NOW);
+        when(userRepository.findById(101L)).thenReturn(Optional.of(member));
+        when(renewalRepository.findOwnedByIdForUpdate(88L, 101L)).thenReturn(Optional.of(renewal));
+        when(renewalRepository.saveAndFlush(any(SubscriptionRenewalRequest.class)))
+                .thenAnswer(invocation -> invocation.getArgument(0));
+
+        var response = service.cancelPendingRenewal(principal, 88L);
+
+        assertThat(response.status()).isEqualTo(RenewalRequestStatus.CANCELLED);
+        assertThat(response.activeSubscriptionId()).isEqualTo(48L);
+        assertThat(active.getEndDate()).isEqualTo(LocalDate.of(2026, 9, 1));
+        assertThat(renewal.getCancelledBy()).isSameAs(member);
+        assertThat(renewal.getCancelledAt()).isEqualTo(NOW);
+    }
+
+    @Test
+    void cancelPendingRenewal_WhenAlreadyProcessed_ShouldReturnVal001() {
+        SubscriptionRenewalRequest renewal = new SubscriptionRenewalRequest(member, active, packageEntity);
+        ReflectionTestUtils.setField(renewal, "id", 88L);
+        ReflectionTestUtils.setField(renewal, "status", RenewalRequestStatus.PROCESSED);
+        when(userRepository.findById(101L)).thenReturn(Optional.of(member));
+        when(renewalRepository.findOwnedByIdForUpdate(88L, 101L)).thenReturn(Optional.of(renewal));
+
+        assertError(() -> service.cancelPendingRenewal(principal, 88L), ErrorCode.VALIDATION_ERROR);
+    }
+
     private void assertError(Runnable action, ErrorCode expected) {
         assertThatThrownBy(action::run).isInstanceOfSatisfying(BusinessException.class,
                 e -> assertThat(e.getErrorCode()).isEqualTo(expected));

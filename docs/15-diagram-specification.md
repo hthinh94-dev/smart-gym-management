@@ -130,7 +130,7 @@ Không tách các FR hỗ trợ thành Use Case mới trong hình này. `GET /us
 3. Tạo `subscription_renewal_requests` ở trạng thái `PENDING`.
 4. Admin duyệt bằng `requestType = RENEWAL`.
 5. Service khóa Renewal Request và Subscription đích.
-6. Cập nhật `newEndDate = currentEndDate + packageDurationDays`.
+6. Cập nhật `newEndDate = currentEndDate.plusMonths(packageDurationMonthsSnapshot)`.
 7. Chuyển Renewal Request sang `PROCESSED`; không tạo Subscription `ACTIVE` mới.
 
 **Nhánh hủy:** Admin có thể chuyển Subscription `PENDING` hoặc `ACTIVE` sang `CANCELLED` theo API contract.
@@ -408,4 +408,27 @@ Gia hạn cập nhật `endDate` của Subscription hiện hành, không tạo S
 - Sơ đồ trạng thái không thêm enum ngoài Flyway.
 - Hình đọc được ở kích thước xuất PDF; connector không che chữ hoặc cắt qua node.
 - Nội dung thiết kế và nội dung đã hiện thực có chú thích khác nhau.
+- Baseline đã hiện thực vẫn là 27 bảng; DG-15 ghi rõ `notifications` là bảng
+  mục tiêu thứ 28, chưa có migration/source và không được tính vào kết quả test.
 - Đoạn văn sau mỗi hình giải thích quyết định, ưu điểm, giới hạn và liên hệ với yêu cầu; không chỉ lặp lại nhãn trong hình.
+## Addendum sơ đồ sau M3
+
+Lifecycle cần có `PENDING -> CANCELLED` bởi Member/Admin và `ACTIVE -> CANCELLED`
+bởi Admin. Renewal là `PENDING -> PROCESSED | CANCELLED`; nhánh hủy lưu actor/time
+và không cập nhật `endDate`. Tất cả phép tính thời hạn dùng snapshot tháng.
+
+## Addendum Notification Center - sơ đồ thiết kế, chưa phải kết quả
+
+| ID | Sơ đồ | Nội dung bắt buộc |
+|---|---|---|
+| DG-15 | ERD Notification | `users 1-N notifications`, cột, FK, indexes và unique dedup key; chú thích bảng mục tiêu thứ 28 chưa migration |
+| DG-16 | Renewal request -> Admin | Transaction commit -> event -> AFTER_COMMIT listener -> Admin notification |
+| DG-17 | Renewal approval -> Member | Approval commit -> listener -> Member notification -> bell polling |
+| DG-18 | PT assignment | Admin assign commit -> PT và Member notifications, đúng ownership |
+| DG-19 | Expiry producer | Business Clock -> mốc 30/5/1/expired -> recipient matrix -> dedup insert/no-op |
+| DG-20 | Component diagram | NotificationController/Service/Repository, event listener, scheduled producer, shared frontend components |
+
+Mỗi sequence phải có nhánh rollback không tạo notification và nhánh duplicate
+no-op. Component diagram ghi REST polling 45 giây, không vẽ WebSocket, broker,
+email/SMS hoặc microservice. Chỉ chuyển nhãn “planned” sang “implemented” sau
+khi source, migration và test của ngày 34/37 tồn tại.

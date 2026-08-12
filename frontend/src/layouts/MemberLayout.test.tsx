@@ -34,6 +34,7 @@ function renderLayout(user: AuthUser, initialEntry = "/member/profile", logout =
                         <Route path="profile" element={<p id="main-content">Trang hồ sơ</p>} />
                     </Route>
                     <Route path="/login" element={<p>Trang đăng nhập</p>} />
+                    <Route path="/" element={<p>Landing Page</p>} />
                 </Routes>
             </MemoryRouter>
         </AuthContext.Provider>,
@@ -60,5 +61,14 @@ describe("MemberLayout", () => {
 
         expect(logout).toHaveBeenCalledOnce();
         expect(screen.getByText("Trang đăng nhập")).toBeInTheDocument();
+    });
+
+    it("đưa Member về Landing Page khi nhấn brand", async () => {
+        renderLayout(member, "/member");
+        const user = userEvent.setup();
+
+        await user.click(screen.getByRole("link", { name: "Về trang chủ Smart Gym" }));
+
+        expect(screen.getByText("Landing Page")).toBeInTheDocument();
     });
 });

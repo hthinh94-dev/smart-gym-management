@@ -6,6 +6,8 @@ import {
     createMemberSubscription,
     createRenewalRequest,
     getCurrentMemberSubscription,
+    cancelPendingSubscription,
+    cancelPendingRenewal,
 } from "../api/memberSubscriptionApi";
 import { PackageSelectList } from "../components/PackageSelectList";
 import { SubscriptionStatus } from "../components/SubscriptionStatus";
@@ -56,7 +58,9 @@ function isPendingRenewalConflict(error: unknown) {
 export function MemberSubscriptionPage() {
     const client = useQueryClient();
     const [selectedPackageId, setSelectedPackageId] = useState<number>();
-    const [pendingDurationDays, setPendingDurationDays] = useState<number>();
+    const [pendingDurationMonths, setPendingDurationMonths] = useState<number>();
+    const [pendingRegistrationId, setPendingRegistrationId] = useState<number>();
+    const [cancelTarget, setCancelTarget] = useState<"registration" | "renewal">();
     const [registrationError, setRegistrationError] = useState<string>();
     const [hasPendingRegistration, setHasPendingRegistration] = useState(false);
     const currentQuery = useQuery({
@@ -81,13 +85,18 @@ export function MemberSubscriptionPage() {
         mutationFn: (packageId: number) => createMemberSubscription(packageId),
         onSuccess: (value) => {
             client.setQueryData(PENDING_SUBSCRIPTION_KEY, value);
-            setPendingDurationDays(packageQuery.data?.find((item) => item.id === value.packageId)?.durationDays);
+            setPendingDurationMonths(packageQuery.data?.find((item) => item.id === value.packageId)?.durationMonths);
+            setPendingRegistrationId(value.subscriptionId);
             setRegistrationError(undefined);
             setHasPendingRegistration(false);
         },
         onError: (error: unknown) => {
             setRegistrationError(memberSubscriptionErrorMessage(error));
             setHasPendingRegistration(error instanceof MemberSubscriptionApiError && error.errorCode === "SUB-006");
+            if (error instanceof MemberSubscriptionApiError && error.errorCode === "SUB-006") {
+                const pendingId = error.details.pendingRequestId;
+                if (typeof pendingId === "number") setPendingRegistrationId(pendingId);
+            }
             if (error instanceof MemberSubscriptionApiError && error.errorCode === "SUB-004") {
                 void currentQuery.refetch();
             }
@@ -111,6 +120,26 @@ export function MemberSubscriptionPage() {
                 activeSubscriptionId: activeSubscription.subscriptionId,
                 renewalRequestId: typeof requestId === "number" ? requestId : undefined,
             });
+        },
+    });
+    const cancellationMutation = useMutation({
+        mutationFn: () => cancelTarget === "registration"
+            ? pendingRegistrationId
+                ? cancelPendingSubscription(pendingRegistrationId)
+                : Promise.reject(new Error("Thiếu mã yêu cầu đăng ký"))
+            : pendingRenewal?.renewalRequestId
+                ? cancelPendingRenewal(pendingRenewal.renewalRequestId)
+                : Promise.reject(new Error("Thiếu mã yêu cầu gia hạn")),
+        onSuccess: () => {
+            if (cancelTarget === "registration") {
+                client.removeQueries({ queryKey: PENDING_SUBSCRIPTION_KEY });
+                setHasPendingRegistration(false);
+                setPendingRegistrationId(undefined);
+            } else {
+                client.removeQueries({ queryKey: PENDING_RENEWAL_KEY });
+            }
+            setCancelTarget(undefined);
+            void currentQuery.refetch();
         },
     });
 
@@ -143,9 +172,11 @@ export function MemberSubscriptionPage() {
             onRenew={() => renewalMutation.mutate()}
             isRenewing={renewalMutation.isPending}
             error={renewalError}
+            onCancelPending={pendingRenewal ? () => setCancelTarget("renewal") : undefined}
+            isCancelling={cancellationMutation.isPending && cancelTarget === "renewal"}
         />}
-        {!currentQuery.isLoading && pendingSubscription && <SubscriptionStatus pending={pendingSubscription} pendingDurationDays={pendingDurationDays} />}
-        {!currentQuery.isLoading && hasPendingRegistration && <section className="subscription-status subscription-status-pending" aria-labelledby="pendingConflictTitle"><div className="subscription-status-heading"><div><p className="page-eyebrow">Yêu cầu đăng ký</p><h2 id="pendingConflictTitle">Yêu cầu đang chờ duyệt</h2></div><span className="subscription-badge pending">PENDING</span></div><p className="subscription-status-note">Bạn đã có một yêu cầu đăng ký gói mới đang chờ xử lý, không thể tạo yêu cầu thứ hai</p></section>}
+        {!currentQuery.isLoading && pendingSubscription && <SubscriptionStatus pending={pendingSubscription} pendingDurationMonths={pendingDurationMonths} onCancelPending={() => setCancelTarget("registration")} isCancelling={cancellationMutation.isPending && cancelTarget === "registration"} />}
+        {!currentQuery.isLoading && hasPendingRegistration && <section className="subscription-status subscription-status-pending" aria-labelledby="pendingConflictTitle"><div className="subscription-status-heading"><div><p className="page-eyebrow">Yêu cầu đăng ký</p><h2 id="pendingConflictTitle">Yêu cầu đang chờ duyệt</h2></div><span className="subscription-badge pending">PENDING</span></div><p className="subscription-status-note">Bạn đã có một yêu cầu đăng ký gói mới đang chờ xử lý, không thể tạo yêu cầu thứ hai</p><button className="danger-action subscription-cancel-button" type="button" onClick={() => setCancelTarget("registration")} disabled={cancellationMutation.isPending}>{cancellationMutation.isPending && cancelTarget === "registration" ? "Đang hủy yêu cầu" : "Hủy yêu cầu đăng ký"}</button></section>}
         {canChoosePackage && packageQuery.isLoading && <div className="subscription-loading" role="status">Đang tải danh sách gói tập</div>}
         {canChoosePackage && packageQuery.isError && <div className="subscription-api-error subscription-page-error" role="alert"><span>Không thể tải danh sách gói tập đang hoạt động</span><button type="button" onClick={() => void packageQuery.refetch()}>Thử lại</button></div>}
         {canChoosePackage && packageQuery.data?.length === 0 && <section className="subscription-empty"><h2>Chưa có gói tập đang hoạt động</h2><p>Hiện chưa có gói nào đang mở đăng ký, vui lòng quay lại sau</p></section>}
@@ -157,5 +188,6 @@ export function MemberSubscriptionPage() {
             isSubmitting={createMutation.isPending}
             error={registrationError}
         />}
+        {cancelTarget && <div className="subscription-confirm-dialog" role="dialog" aria-modal="true" aria-labelledby="cancelSubscriptionTitle"><div className="subscription-confirm-panel"><h2 id="cancelSubscriptionTitle">Xác nhận hủy yêu cầu</h2><p>Yêu cầu sẽ chuyển sang CANCELLED và snapshot gói tập vẫn được giữ lại.</p><div><button type="button" className="secondary-action" onClick={() => setCancelTarget(undefined)} disabled={cancellationMutation.isPending}>Đóng</button><button type="button" className="danger-action" onClick={() => cancellationMutation.mutate()} disabled={cancellationMutation.isPending}>{cancellationMutation.isPending ? "Đang hủy" : "Xác nhận hủy"}</button></div>{cancellationMutation.isError && <p role="alert">Không thể hủy yêu cầu. Vui lòng tải lại trạng thái.</p>}</div></div>}
     </main>;
 }

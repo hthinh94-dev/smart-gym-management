@@ -21,6 +21,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Clock;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.temporal.ChronoUnit;
@@ -103,6 +104,31 @@ public class MemberSubscriptionService {
                         Map.of("memberId", memberId)
                 ));
         return toResponse(subscription, businessDate);
+    }
+
+    @Transactional
+    public com.thinh.smartgym.membership.subscription.dto.CancelSubscriptionResponse cancelPendingRequest(
+            AuthenticatedUserPrincipal principal, Long subscriptionId) {
+        Long memberId = validateMember(principal);
+        accountStatusGuard.validateAccountStatusByUserId(memberId);
+        User member = userRepository.findById(memberId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.INTERNAL_CONFIGURATION_ERROR));
+        MemberSubscription subscription = memberSubscriptionRepository.findByIdForUpdate(subscriptionId)
+                .filter(item -> item.getMember().getId().equals(memberId))
+                .orElseThrow(() -> new BusinessException(
+                        ErrorCode.SUBSCRIPTION_NOT_FOUND, Map.of("subscriptionId", subscriptionId)));
+        if (subscription.getStatus() == SubscriptionStatus.CANCELLED) {
+            throw new BusinessException(ErrorCode.CONCURRENT_UPDATE,
+                    Map.of("subscriptionId", subscriptionId, "retryAfterReload", true));
+        }
+        if (subscription.getStatus() != SubscriptionStatus.PENDING) {
+            throw new BusinessException(ErrorCode.VALIDATION_ERROR,
+                    Map.of("subscriptionId", subscriptionId, "currentStatus", subscription.getStatus().name()));
+        }
+        subscription.cancel(member, Instant.now(clock));
+        memberSubscriptionRepository.saveAndFlush(subscription);
+        return new com.thinh.smartgym.membership.subscription.dto.CancelSubscriptionResponse(
+                subscription.getId(), subscription.getStatus(), member.getEmail(), subscription.getCancelledAt());
     }
 
     private Long validateMember(AuthenticatedUserPrincipal principal) {

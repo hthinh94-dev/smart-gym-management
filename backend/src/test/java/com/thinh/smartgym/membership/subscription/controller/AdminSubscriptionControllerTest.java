@@ -6,6 +6,7 @@ import com.thinh.smartgym.auth.entity.UserRole;
 import com.thinh.smartgym.common.enums.AccountStatus;
 import com.thinh.smartgym.common.enums.RoleName;
 import com.thinh.smartgym.membership.subscription.dto.*;
+import com.thinh.smartgym.membership.subscription.entity.RenewalRequestStatus;
 import com.thinh.smartgym.membership.subscription.service.SubscriptionApprovalService;
 import com.thinh.smartgym.security.AuthenticatedUserPrincipal;
 import org.junit.jupiter.api.Test;
@@ -67,6 +68,19 @@ class AdminSubscriptionControllerTest {
         mockMvc.perform(get("/api/v1/admin/subscriptions")
                         .with(authentication(TestPrincipals.memberAuthentication())))
                 .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void cancelRenewal_ShouldReturnCancelledResponse() throws Exception {
+        when(approvalService.cancelRenewal(any(AuthenticatedUserPrincipal.class), eq(88L)))
+                .thenReturn(new CancelRenewalRequestResponse(88L, RenewalRequestStatus.CANCELLED, 48L,
+                        "admin@smartgym.test", java.time.Instant.parse("2026-08-09T04:00:00Z")));
+
+        mockMvc.perform(post("/api/v1/admin/renewal-requests/88/cancel")
+                        .with(authentication(TestPrincipals.adminAuthentication())))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.status").value("CANCELLED"))
+                .andExpect(jsonPath("$.data.renewalRequestId").value(88));
     }
 
     private static final class TestPrincipals {

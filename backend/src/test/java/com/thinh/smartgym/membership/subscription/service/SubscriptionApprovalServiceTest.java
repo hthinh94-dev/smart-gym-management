@@ -80,7 +80,7 @@ class SubscriptionApprovalServiceTest {
 
         assertThat(response.status()).isEqualTo("ACTIVE");
         assertThat(response.startDate()).isEqualTo(LocalDate.of(2026, 8, 9));
-        assertThat(response.endDate()).isEqualTo(LocalDate.of(2026, 11, 7));
+        assertThat(response.endDate()).isEqualTo(LocalDate.of(2026, 11, 9));
         assertThat(pending.getStatus()).isEqualTo(SubscriptionStatus.ACTIVE);
     }
 
@@ -127,8 +127,31 @@ class SubscriptionApprovalServiceTest {
 
         assertThat(response.renewalRequestStatus()).isEqualTo("PROCESSED");
         assertThat(response.previousEndDate()).isEqualTo(LocalDate.of(2026, 10, 1));
-        assertThat(response.newEndDate()).isEqualTo(LocalDate.of(2026, 12, 30));
-        assertThat(active.getEndDate()).isEqualTo(LocalDate.of(2026, 12, 30));
+        assertThat(response.newEndDate()).isEqualTo(LocalDate.of(2027, 1, 1));
+        assertThat(active.getEndDate()).isEqualTo(LocalDate.of(2027, 1, 1));
+    }
+
+    @Test
+    void cancelPendingRenewal_AsAdmin_ShouldKeepActiveSubscriptionUnchanged() {
+        SubscriptionRenewalRequest request = new SubscriptionRenewalRequest(member, pending, packageEntity);
+        ReflectionTestUtils.setField(request, "id", 88L);
+        MemberSubscription active = new MemberSubscription(member, packageEntity);
+        ReflectionTestUtils.setField(active, "id", 48L);
+        ReflectionTestUtils.setField(active, "status", SubscriptionStatus.ACTIVE);
+        ReflectionTestUtils.setField(active, "startDate", LocalDate.of(2026, 8, 1));
+        ReflectionTestUtils.setField(active, "endDate", LocalDate.of(2026, 10, 1));
+        ReflectionTestUtils.setField(request, "activeSubscription", active);
+        when(userRepository.findByIdForUpdate(202L)).thenReturn(Optional.of(admin));
+        when(renewalRepository.findByIdForUpdate(88L)).thenReturn(Optional.of(request));
+        when(renewalRepository.saveAndFlush(any(SubscriptionRenewalRequest.class)))
+                .thenAnswer(invocation -> invocation.getArgument(0));
+
+        var response = service.cancelRenewal(principal, 88L);
+
+        assertThat(response.status()).isEqualTo(RenewalRequestStatus.CANCELLED);
+        assertThat(response.cancelledBy()).isEqualTo(admin.getEmail());
+        assertThat(active.getStatus()).isEqualTo(SubscriptionStatus.ACTIVE);
+        assertThat(active.getEndDate()).isEqualTo(LocalDate.of(2026, 10, 1));
     }
 
     @Test
@@ -143,6 +166,19 @@ class SubscriptionApprovalServiceTest {
         assertThat(response.status()).isEqualTo(SubscriptionStatus.CANCELLED);
         assertThat(pending.getCancelledBy()).isSameAs(admin);
         assertThat(pending.getCancelledAt()).isEqualTo(NOW);
+    }
+
+    @Test
+    void cancelAlreadyCancelledSubscription_ShouldReturnConflict() {
+        ReflectionTestUtils.setField(pending, "status", SubscriptionStatus.CANCELLED);
+        when(userRepository.findByIdForUpdate(202L)).thenReturn(Optional.of(admin));
+        when(subscriptionRepository.findByIdForUpdate(55L)).thenReturn(Optional.of(pending));
+
+        assertThatThrownBy(() -> service.cancel(principal, 55L,
+                new CancelSubscriptionRequest(SubscriptionRequestType.NEW_SUBSCRIPTION)))
+                .isInstanceOfSatisfying(BusinessException.class,
+                        exception -> assertThat(exception.getErrorCode())
+                                .isEqualTo(ErrorCode.CONCURRENT_UPDATE));
     }
 
     @Test

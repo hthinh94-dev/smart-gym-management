@@ -46,6 +46,7 @@ export type ApproveSubscriptionResponse = {
 export type CancelSubscriptionResponse = {
     subscriptionId: number;
     status: "CANCELLED";
+    cancelledBy: string;
     cancelledAt: string;
 };
 

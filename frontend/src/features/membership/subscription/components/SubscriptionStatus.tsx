@@ -14,19 +14,23 @@ function formatDate(value: string) {
 export function SubscriptionStatus({
     current,
     pending,
-    pendingDurationDays,
+    pendingDurationMonths,
     pendingRenewal,
     onRenew,
     isRenewing,
     error,
+    onCancelPending,
+    isCancelling,
 }: {
     current?: CurrentMemberSubscription;
     pending?: PendingMemberSubscription;
-    pendingDurationDays?: number;
+    pendingDurationMonths?: number;
     pendingRenewal?: PendingRenewalState;
     onRenew?: () => void;
     isRenewing?: boolean;
     error?: string;
+    onCancelPending?: () => void;
+    isCancelling?: boolean;
 }) {
     if (current) {
         const canRenew = current.daysRemaining > 0;
@@ -56,7 +60,7 @@ export function SubscriptionStatus({
             <p className="subscription-status-note">Gia hạn sẽ cộng thêm thời lượng vào ngày kết thúc hiện tại và không tạo gói ACTIVE thứ hai</p>
             {error && <div className="subscription-api-error" role="alert">{error}</div>}
             {pendingRenewal
-                ? <div className="subscription-renewal-pending" role="status"><strong>Yêu cầu gia hạn đang PENDING</strong><span>Thông tin gói hiện hành vẫn được giữ nguyên trong khi chờ quản trị viên phê duyệt</span></div>
+                ? <div className="subscription-renewal-pending" role="status"><strong>Yêu cầu gia hạn đang PENDING</strong><span>Thông tin gói hiện hành vẫn được giữ nguyên trong khi chờ quản trị viên phê duyệt</span>{onCancelPending && <button className="danger-action" type="button" onClick={onCancelPending} disabled={isCancelling}>{isCancelling ? "Đang hủy yêu cầu" : "Hủy yêu cầu gia hạn"}</button>}</div>
                 : canRenew && <button className="primary-action subscription-renew-button" type="button" onClick={onRenew} disabled={isRenewing}>{isRenewing ? "Đang gửi yêu cầu gia hạn" : "Gửi yêu cầu gia hạn"}</button>}
             {!canRenew && <p className="subscription-renewal-unavailable">Gói tập không còn hiệu lực để gia hạn</p>}
         </section>;
@@ -71,9 +75,10 @@ export function SubscriptionStatus({
         <dl className="subscription-details">
             <div><dt>Gói tập</dt><dd>{pending.packageName}</dd></div>
             <div><dt>Giá tại thời điểm đăng ký</dt><dd>{money.format(pending.price)}</dd></div>
-            {pendingDurationDays && <div><dt>Thời hạn snapshot</dt><dd>{pendingDurationDays} ngày</dd></div>}
+            {pendingDurationMonths && <div><dt>Thời hạn snapshot</dt><dd>{pendingDurationMonths} tháng</dd></div>}
             <div><dt>Thời điểm gửi</dt><dd>{formatDate(pending.requestedAt)}</dd></div>
         </dl>
         <p className="subscription-status-note">Yêu cầu đã được ghi nhận, vui lòng chờ quản trị viên phê duyệt</p>
+        {onCancelPending && <button className="danger-action subscription-cancel-button" type="button" onClick={onCancelPending} disabled={isCancelling}>{isCancelling ? "Đang hủy yêu cầu" : "Hủy yêu cầu đăng ký"}</button>}
     </section>;
 }

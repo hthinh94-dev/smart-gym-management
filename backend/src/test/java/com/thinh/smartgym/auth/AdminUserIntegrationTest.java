@@ -303,9 +303,9 @@ class AdminUserIntegrationTest {
         String normalizedName = packageName.toLowerCase();
         entityManager.createNativeQuery("""
                 INSERT INTO membership_packages (
-                    name, normalized_name, description, duration_days, price, is_active,
+                    name, normalized_name, description, duration_days, duration_months, price, is_active,
                     created_at, updated_at
-                ) VALUES (:name, :normalizedName, 'Integration test package', 30, :price, 1,
+                ) VALUES (:name, :normalizedName, 'Integration test package', 30, 1, :price, 1,
                           CURRENT_TIMESTAMP(6), CURRENT_TIMESTAMP(6))
                 """)
                 .setParameter("name", packageName)
@@ -321,11 +321,11 @@ class AdminUserIntegrationTest {
         entityManager.createNativeQuery("""
                 INSERT INTO member_subscriptions (
                     member_id, package_id, package_name_snapshot,
-                    package_duration_days_snapshot, package_price_snapshot,
+                    package_duration_days_snapshot, package_duration_months_snapshot, package_price_snapshot,
                     status, start_date, end_date, approved_by_user_id, approved_at,
                     version, created_at, updated_at
                 ) VALUES (
-                    :memberId, :packageId, :packageName, 30, :price,
+                    :memberId, :packageId, :packageName, 30, 1, :price,
                     'ACTIVE', :startDate, :endDate, :adminId, :approvedAt,
                     0, CURRENT_TIMESTAMP(6), CURRENT_TIMESTAMP(6)
                 )

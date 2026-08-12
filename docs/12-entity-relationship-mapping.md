@@ -552,8 +552,8 @@ public class MemberSubscription {
     @Column(name = "package_name_snapshot", nullable = false, length = 100)
     private String packageNameSnapshot;
 
-    @Column(name = "package_duration_days_snapshot", nullable = false)
-    private Integer packageDurationDaysSnapshot;
+    @Column(name = "package_duration_months_snapshot", nullable = false)
+    private Byte packageDurationMonthsSnapshot;
 
     @Column(name = "package_price_snapshot", nullable = false, precision = 12, scale = 2)
     private BigDecimal packagePriceSnapshot;
@@ -665,8 +665,8 @@ public class SubscriptionRenewalRequest {
                 foreignKey = @ForeignKey(name = "fk_srr_package"))
     private MembershipPackage renewalPackage;
 
-    @Column(name = "package_duration_days_snapshot", nullable = false)
-    private Integer packageDurationDaysSnapshot;
+    @Column(name = "package_duration_months_snapshot", nullable = false)
+    private Byte packageDurationMonthsSnapshot;
 
     @Enumerated(EnumType.STRING)
     @Column(name = "status", nullable = false, length = 20,
@@ -1560,7 +1560,7 @@ public class SubscriptionService {
         }
 
         LocalDate endDate = businessDate
-            .plusDays(subscription.getPackageDurationDaysSnapshot());
+            .plusMonths(subscription.getPackageDurationMonthsSnapshot());
         User admin = userRepository.getReferenceById(adminUserId);
         subscription.setStatus(SubscriptionStatus.ACTIVE);
         subscription.setStartDate(businessDate);
@@ -1666,7 +1666,7 @@ public SubscriptionRenewalRequestDto approveRenewalRequest(Long renewalRequestId
 
     LocalDate previousEndDate = activeSubscription.getEndDate();
     LocalDate newEndDate = previousEndDate
-        .plusDays(renewalRequest.getPackageDurationDaysSnapshot());
+        .plusMonths(renewalRequest.getPackageDurationMonthsSnapshot());
 
     activeSubscription.setEndDate(newEndDate);
 
@@ -2025,10 +2025,10 @@ public class MembershipPackage {
     @Column(name = "description", length = 1000)
     private String description;
 
-    @Column(name = "duration_days", nullable = false)
+    @Column(name = "duration_months", nullable = false)
     @Min(1)
-    @Max(3650)
-    private Integer durationDays;
+    @Max(36)
+    private Byte durationMonths;
 
     @Column(name = "price", nullable = false, precision = 12, scale = 2)
     @DecimalMin("0.0")
@@ -2139,3 +2139,28 @@ public class MembershipPackage {
 | DDL ownership | Flyway quản lý schema; Hibernate `ddl-auto=validate`; Open Session in View bị tắt. |
 
 File 12 chỉ được xem là hoàn thành khi các quy ước trên được phản ánh nguyên vẹn trong mã nguồn Entity, Repository và Service thực tế, đồng thời migration SQL vượt qua kiểm thử khởi tạo từ database rỗng.
+## Mapping cập nhật sau M3
+
+- `MembershipPackage.durationMonths` -> `duration_months`.
+- Subscription/renewal giữ `packageDurationMonthsSnapshot` và dùng `plusMonths`.
+- Renewal có `cancelledBy`, `cancelledAt`, status `CANCELLED`.
+- Người hủy tham chiếu `users(id)` bằng `ON DELETE RESTRICT`; không xóa lịch sử.
+- Các mapping ngày legacy trong phần lịch sử đã bị contract tháng hiện hành thay thế.
+
+## Thiết kế ORM Notification sau M3 - chưa có source
+
+`Notification` dự kiến kế thừa `BaseEntity`, có `@ManyToOne(fetch = LAZY)` tới
+`User recipient`, không ánh xạ collection ngược trên `User`, không cascade và
+không hard delete. `NotificationType` dùng `EnumType.STRING`; `readAt` nullable.
+Repository cung cấp page query theo recipient, unread count, owner-scoped
+mark-read và bulk mark-all; Controller không trả Entity.
+
+`NotificationService` sở hữu transaction đọc/cập nhật. Producer Membership/PT
+phát application event; listener `@TransactionalEventListener(AFTER_COMMIT)`
+gọi transaction mới để lưu. Trade-off: cùng transaction cho atomic tuyệt đối
+nhưng tăng coupling và có thể rollback nghiệp vụ; AFTER_COMMIT giữ nghiệp vụ
+chính độc lập nhưng cần dedup/log khi listener lỗi. MVP chọn AFTER_COMMIT và
+không có distributed retry queue. Scheduled producer dùng cùng dedup unique key.
+
+Quan hệ mục tiêu: `users 1 -> N notifications`. Tổng thiết kế tăng từ 27 lên 28
+bảng khi triển khai; schema/source hiện hành vẫn 27 bảng/không có Entity này.

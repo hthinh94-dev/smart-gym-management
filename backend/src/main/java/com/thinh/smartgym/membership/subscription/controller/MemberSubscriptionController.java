@@ -136,4 +136,11 @@ public class MemberSubscriptionController {
                 "Yêu cầu gia hạn gói tập đã được gửi và đang chờ phê duyệt.",
                 subscriptionRenewalService.createRenewal(principal, activeSubscriptionId, request)));
     }
+    @PostMapping(value = "/{subscriptionId}/cancel-request", produces = MediaType.APPLICATION_JSON_VALUE)
+    public ApiResponse<com.thinh.smartgym.membership.subscription.dto.CancelSubscriptionResponse> cancelRequest(
+            @AuthenticationPrincipal AuthenticatedUserPrincipal principal,
+            @PathVariable Long subscriptionId) {
+        return ApiResponse.success("Đã hủy yêu cầu đăng ký gói tập",
+                memberSubscriptionService.cancelPendingRequest(principal, subscriptionId));
+    }
 }

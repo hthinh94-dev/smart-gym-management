@@ -105,7 +105,7 @@ Tài liệu này thực hiện phân rã các nhóm chức năng trong phạm vi
 **Mức ưu tiên:** Must-have
 **Actor:** Admin
 **Mô tả:** Quản trị viên khởi tạo các gói dịch vụ/gói tập mới của phòng gym để cung cấp ra công chúng.
-**Input chính:** `name`, `durationDays`, `price`, `description`
+**Input chính:** `name`, `durationMonths`, `price`, `description`
 **Output:** Gói tập mới được lưu vào database với trạng thái mặc định là `isActive = true`.
 **Business Rules liên quan:** BR-03 (Chỉ Admin có quyền), BR-27 (Kiểm duyệt danh mục gói tập).
 **Ghi chú kỹ thuật:** Tên gói được trim và kiểm tra duy nhất không phân biệt hoa/thường. Trùng tên trả `SUB-007`; dữ liệu vượt giới hạn trả `VAL-001`.
@@ -114,7 +114,7 @@ Tài liệu này thực hiện phân rã các nhóm chức năng trong phạm vi
 **Mức ưu tiên:** Must-have
 **Actor:** Admin
 **Mô tả:** Quản trị viên cập nhật lại thông tin của một gói tập hiện có trên hệ thống (giá tiền, mô tả...).
-**Input chính:** `id` (path variable), `name`, `durationDays`, `price`, `description`
+**Input chính:** `id` (path variable), `name`, `durationMonths`, `price`, `description`
 **Output:** Cập nhật thông tin gói tập tương ứng trong database.
 **Business Rules liên quan:** BR-03 (Chỉ Admin có quyền), BR-27 (Kiểm duyệt danh mục gói tập).
 **Ghi chú kỹ thuật:** Kiểm tra trùng tên nhưng loại trừ chính package đang sửa. Request update chỉ thay đổi metadata, không thay đổi `isActive`; gói đã vô hiệu hóa vẫn giữ `isActive = false`. Việc kích hoạt lại không thuộc API MVP.
@@ -151,7 +151,7 @@ Tài liệu này thực hiện phân rã các nhóm chức năng trong phạm vi
 **Actor:** Admin
 **Mô tả:** Quản trị viên phê duyệt yêu cầu đăng ký mua gói tập của hội viên (thay thế cổng thanh toán thực tế).
 **Input chính:** `requestId` (path variable), `requestType` (Enum trong request body: `NEW_SUBSCRIPTION` hoặc `RENEWAL`)
-**Output:** Với đăng ký mới, Subscription chuyển thành `ACTIVE`, `startDate = ngày phê duyệt`, `endDate = startDate + durationDays`. Với gia hạn, Renewal Request chuyển thành `PROCESSED` và Subscription `ACTIVE` hiện tại được cộng dồn `endDate` mà không tạo bản ghi ACTIVE mới.
+**Output:** Với đăng ký mới, Subscription chuyển thành `ACTIVE`, `startDate = ngày phê duyệt`, `endDate = startDate + durationMonths`. Với gia hạn, Renewal Request chuyển thành `PROCESSED` và Subscription `ACTIVE` hiện tại được cộng dồn `endDate` mà không tạo bản ghi ACTIVE mới.
 **Business Rules liên quan:** BR-03 (Quyền Admin), BR-04 (Một Subscription ACTIVE), BR-24 (Gia hạn cộng dồn), BR-25 (Hiệu lực động của Subscription).
 **Ghi chú kỹ thuật:** `requestType` loại bỏ sự mơ hồ khi ID của Subscription Request và Renewal Request thuộc hai tập dữ liệu khác nhau. Thực hiện toàn bộ thay đổi trong một transaction. Với đăng ký mới, khóa các subscription của Member, chuyển bản ghi còn mang `status = ACTIVE` nhưng có `endDate <= currentDate` sang `EXPIRED`, sau đó kiểm tra lại điều kiện một ACTIVE trước khi chuyển yêu cầu `PENDING` thành `ACTIVE`. Với yêu cầu gia hạn, khóa và kiểm tra lại Subscription đích còn hiệu lực, chuyển Renewal Request `PENDING` thành `PROCESSED`, chỉ cập nhật `endDate` của Subscription `ACTIVE` liên kết và ghi nhận `approvedBy`. `MemberSubscription`, `SubscriptionRenewalRequest` dùng `@Version`; lỗi khóa hoặc version conflict trả `CON-001` (HTTP 409), không dùng `SUB-006`.
 
@@ -169,7 +169,7 @@ Tài liệu này thực hiện phân rã các nhóm chức năng trong phạm vi
 **Actor:** Member (Gửi yêu cầu), Admin (Duyệt)
 **Mô tả:** Hội viên gia hạn gói tập cùng loại đang sử dụng. Khi Admin duyệt, thời hạn mới sẽ được cộng dồn tiếp nối vào ngày kết thúc cũ thay vì tính từ ngày duyệt.
 **Input chính:** `activeSubscriptionId` (path variable), `packageId` (request body, bắt buộc khớp với package của Subscription đang ACTIVE)
-**Output:** Bản ghi Renewal Request mới ở trạng thái `PENDING` được tạo, liên kết với Subscription `ACTIVE`. Khi Admin duyệt, Renewal Request chuyển `PROCESSED` và trường `endDate` của Subscription đang ACTIVE được cập nhật: `newEndDate = currentEndDate + durationDays`.
+**Output:** Bản ghi Renewal Request mới ở trạng thái `PENDING` được tạo, liên kết với Subscription `ACTIVE`. Khi Admin duyệt, Renewal Request chuyển `PROCESSED` và trường `endDate` của Subscription đang ACTIVE được cập nhật: `newEndDate = currentEndDate.plusMonths(packageDurationMonthsSnapshot)`.
 **Business Rules liên quan:** BR-04 (Chặn đăng ký mới khi đã có gói ACTIVE), BR-05 (Gói tập phải ACTIVE), BR-24 (Quy trình gia hạn gói dịch vụ), BR-25 (Subscription hiện tại phải còn hiệu lực).
 **Ghi chú kỹ thuật:** Endpoint gia hạn tách biệt với endpoint đăng ký mới: `POST /api/v1/member/subscriptions/{activeSubscriptionId}/renewal-requests`. Backend kiểm tra ownership và hiệu lực theo BR-25; không tìm thấy hoặc không thuộc Member trả `SUB-005` (HTTP 404). `packageId` không khớp package hiện hành trả `VAL-001` (HTTP 400). Đã có Renewal Request `PENDING` cho cùng Subscription trả `SUB-006` (HTTP 409). Không tạo Subscription `ACTIVE` song song.
 
@@ -461,3 +461,46 @@ Toàn bộ kết quả BMI, BMR, TDEE, Calories và Macronutrients được làm
 - Các thao tác nhạy cảm lấy User ID từ principal, kiểm tra AccountStatusGuard,
   ownership và trạng thái trong transaction. Xung đột optimistic/unique được
   trả `CON-001`; duplicate renewal pending trả `SUB-006`.
+## Addendum sau M3 - Package tháng và cancellation
+
+Contract `durationMonths` trong các phần lịch sử phía trên được thay thế bằng
+`durationMonths` (`1-36`). Duyệt/gia hạn dùng phép cộng tháng theo lịch.
+
+Các chức năng bổ sung:
+
+| Chức năng | Endpoint | Điều kiện chính | Kết quả |
+|---|---|---|---|
+| Member hủy đăng ký | `POST /api/v1/member/subscriptions/{id}/cancel-request` | Chính chủ, `PENDING` | Subscription `CANCELLED` |
+| Member hủy renewal | `POST /api/v1/member/renewal-requests/{id}/cancel` | Chính chủ, `PENDING` | Renewal `CANCELLED`, giữ `endDate` |
+| Admin hủy subscription | `POST /api/v1/admin/subscriptions/{id}/cancel` | Admin `ACTIVE`, target `PENDING/ACTIVE` | Subscription `CANCELLED` |
+| Admin hủy renewal | `POST /api/v1/admin/renewal-requests/{id}/cancel` | Admin `ACTIVE`, renewal `PENDING` | Renewal `CANCELLED` |
+
+Danh sách Admin hỗ trợ `status=PENDING|ACTIVE`. Không endpoint nào khóa tài khoản
+Member hoặc xóa package snapshot.
+
+## FR Notification Center được thiết kế cho M6-M7
+
+### [FR-NOTIFICATION-01] Xem danh sách và số chưa đọc
+Admin, Member và PT lấy danh sách phân trang của chính mình, lọc `unreadOnly`
+và lấy unread count độc lập. Backend dùng principal, AccountStatusGuard và sort
+`createdAt DESC, id DESC`; không serialize Entity.
+
+### [FR-NOTIFICATION-02] Đánh dấu đã đọc
+Người dùng mark một notification hoặc toàn bộ notification của chính mình.
+Các thao tác idempotent; sai owner được che bằng `NOT-001`/404.
+
+### [FR-NOTIFICATION-03] Chuông và trang tất cả thông báo
+Ba layout dùng component chung gồm bell, badge, dropdown gần nhất và trang phân
+trang. Badge ẩn ở 0, hiển thị 1-99 hoặc `99+`; có loading, empty, error, retry,
+unread state, Escape/click-outside và route nội bộ an toàn.
+
+### [FR-NOTIFICATION-04] Tạo thông báo theo sự kiện nghiệp vụ
+Producer tạo notification sau khi Membership/Renewal/PT assignment commit.
+Approve/cancel tạo kết quả cho Member; request tạo thông báo cho Admin; assign/
+unassign tạo thông báo cho PT và Member. Rollback không được sinh notification.
+
+### [FR-NOTIFICATION-05] Cảnh báo hạn gói chống trùng
+Scheduled producer dùng Clock Việt Nam, phát mốc 30/5/1 và expired cho đúng
+recipient, dùng deduplication key và không tạo lại khi job chạy nhiều lần.
+
+**Ngoài phạm vi:** WebSocket, SSE, broker, push, email/SMS và distributed retry.

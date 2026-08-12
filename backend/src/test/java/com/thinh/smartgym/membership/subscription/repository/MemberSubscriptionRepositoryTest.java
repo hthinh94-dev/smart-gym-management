@@ -28,6 +28,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @SpringBootTest
 class MemberSubscriptionRepositoryTest {
@@ -121,10 +122,131 @@ class MemberSubscriptionRepositoryTest {
         }
     }
 
+    @Test
+    @DisplayName("Hai transaction hủy đồng thời chỉ một transaction thay đổi trạng thái")
+    void cancelPendingConcurrently_ShouldAllowOnlyOneStateTransition() throws Exception {
+        TransactionTemplate transaction = requiresNewTransaction();
+        Long[] ids = new Long[4];
+        transaction.executeWithoutResult(status -> {
+            ids[0] = saveMember("cancel-race-member").getId();
+            ids[1] = saveMember("cancel-race-admin").getId();
+            ids[2] = savePackage().getId();
+            User member = userRepository.findById(ids[0]).orElseThrow();
+            MembershipPackage membershipPackage = membershipPackageRepository.findById(ids[2]).orElseThrow();
+            ids[3] = memberSubscriptionRepository
+                    .saveAndFlush(new MemberSubscription(member, membershipPackage)).getId();
+        });
+
+        AtomicInteger successes = new AtomicInteger();
+        AtomicInteger conflicts = new AtomicInteger();
+        CountDownLatch start = new CountDownLatch(1);
+        var executor = Executors.newFixedThreadPool(2);
+        try {
+            var task = (java.util.concurrent.Callable<Void>) () -> {
+                start.await(5, TimeUnit.SECONDS);
+                transaction.executeWithoutResult(status -> {
+                    MemberSubscription subscription = memberSubscriptionRepository
+                            .findByIdForUpdate(ids[3]).orElseThrow();
+                    if (subscription.getStatus() == SubscriptionStatus.CANCELLED) {
+                        conflicts.incrementAndGet();
+                        return;
+                    }
+                    User actor = userRepository.findById(ids[1]).orElseThrow();
+                    subscription.cancel(actor, Instant.parse("2026-08-11T07:00:00Z"));
+                    memberSubscriptionRepository.saveAndFlush(subscription);
+                    successes.incrementAndGet();
+                });
+                return null;
+            };
+            var first = executor.submit(task);
+            var second = executor.submit(task);
+            start.countDown();
+            first.get(15, TimeUnit.SECONDS);
+            second.get(15, TimeUnit.SECONDS);
+
+            assertThat(successes).hasValue(1);
+            assertThat(conflicts).hasValue(1);
+            assertThat(memberSubscriptionRepository.findById(ids[3]))
+                    .get().extracting(MemberSubscription::getStatus)
+                    .isEqualTo(SubscriptionStatus.CANCELLED);
+        } finally {
+            executor.shutdownNow();
+            deleteCancellationFixture(transaction, ids);
+        }
+    }
+
+    @Test
+    @DisplayName("Hủy subscription rollback trong database khi transaction thất bại")
+    void cancelPending_WhenTransactionFails_ShouldRollbackDatabaseState() {
+        TransactionTemplate transaction = requiresNewTransaction();
+        Long[] ids = new Long[4];
+        transaction.executeWithoutResult(status -> {
+            ids[0] = saveMember("cancel-rollback-member").getId();
+            ids[1] = saveMember("cancel-rollback-admin").getId();
+            ids[2] = savePackage().getId();
+            User member = userRepository.findById(ids[0]).orElseThrow();
+            MembershipPackage membershipPackage = membershipPackageRepository.findById(ids[2]).orElseThrow();
+            ids[3] = memberSubscriptionRepository
+                    .saveAndFlush(new MemberSubscription(member, membershipPackage)).getId();
+        });
+
+        try {
+            assertThatThrownBy(() -> transaction.executeWithoutResult(status -> {
+                MemberSubscription subscription = memberSubscriptionRepository
+                        .findByIdForUpdate(ids[3]).orElseThrow();
+                User actor = userRepository.findById(ids[1]).orElseThrow();
+                subscription.cancel(actor, Instant.parse("2026-08-11T07:00:00Z"));
+                memberSubscriptionRepository.saveAndFlush(subscription);
+                throw new IllegalStateException("force rollback after cancellation flush");
+            })).isInstanceOf(IllegalStateException.class);
+
+            transaction.executeWithoutResult(status -> {
+                MemberSubscription persisted = memberSubscriptionRepository.findById(ids[3]).orElseThrow();
+                assertThat(persisted.getStatus()).isEqualTo(SubscriptionStatus.PENDING);
+                assertThat(persisted.getCancelledAt()).isNull();
+                assertThat(persisted.getCancelledBy()).isNull();
+            });
+        } finally {
+            deleteCancellationFixture(transaction, ids);
+        }
+    }
+
+    @Test
+    @DisplayName("Subscription CANCELLED không chặn yêu cầu PENDING mới")
+    void cancelledSubscription_ShouldAllowNewPendingRequest() {
+        User member = saveMember("cancelled-retry-member");
+        User actor = saveMember("cancelled-retry-admin");
+        MembershipPackage membershipPackage = savePackage();
+        MemberSubscription cancelled = new MemberSubscription(member, membershipPackage);
+        cancelled.cancel(actor, Instant.parse("2026-08-11T07:00:00Z"));
+        memberSubscriptionRepository.saveAndFlush(cancelled);
+
+        MemberSubscription nextRequest = memberSubscriptionRepository
+                .saveAndFlush(new MemberSubscription(member, membershipPackage));
+
+        assertThat(nextRequest.getStatus()).isEqualTo(SubscriptionStatus.PENDING);
+        memberSubscriptionRepository.delete(nextRequest);
+        memberSubscriptionRepository.delete(cancelled);
+        memberSubscriptionRepository.flush();
+        membershipPackageRepository.delete(membershipPackage);
+        userRepository.deleteById(member.getId());
+        userRepository.deleteById(actor.getId());
+    }
+
     private TransactionTemplate requiresNewTransaction() {
         TransactionTemplate transaction = new TransactionTemplate(transactionManager);
         transaction.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
         return transaction;
+    }
+
+    private void deleteCancellationFixture(TransactionTemplate transaction, Long[] ids) {
+        transaction.executeWithoutResult(status -> {
+            if (ids[3] != null) memberSubscriptionRepository.deleteById(ids[3]);
+            memberSubscriptionRepository.flush();
+            if (ids[2] != null) membershipPackageRepository.deleteById(ids[2]);
+            if (ids[0] != null) userRepository.deleteById(ids[0]);
+            if (ids[1] != null) userRepository.deleteById(ids[1]);
+        });
     }
 
     private User saveMember(String prefix) {

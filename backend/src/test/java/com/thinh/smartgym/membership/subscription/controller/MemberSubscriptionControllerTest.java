@@ -6,6 +6,8 @@ import com.thinh.smartgym.auth.entity.UserRole;
 import com.thinh.smartgym.common.enums.AccountStatus;
 import com.thinh.smartgym.common.enums.RoleName;
 import com.thinh.smartgym.membership.subscription.dto.CreateSubscriptionRequest;
+import com.thinh.smartgym.membership.subscription.dto.CancelRenewalRequestResponse;
+import com.thinh.smartgym.membership.subscription.dto.CancelSubscriptionResponse;
 import com.thinh.smartgym.membership.subscription.dto.SubscriptionResponse;
 import com.thinh.smartgym.membership.subscription.entity.SubscriptionStatus;
 import com.thinh.smartgym.membership.subscription.service.MemberSubscriptionService;
@@ -157,6 +159,34 @@ class MemberSubscriptionControllerTest {
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.data.renewalRequestId").value(88))
                 .andExpect(jsonPath("$.data.renewalRequestStatus").value("PENDING"))
+                .andExpect(jsonPath("$.data.activeSubscriptionId").value(48));
+    }
+
+    @Test
+    void cancelRequest_AsMember_ShouldReturnCancelled() throws Exception {
+        AuthenticatedUserPrincipal member = principal(RoleName.ROLE_MEMBER);
+        when(memberSubscriptionService.cancelPendingRequest(member, 55L))
+                .thenReturn(new CancelSubscriptionResponse(55L, SubscriptionStatus.CANCELLED,
+                        member.getEmail(), Instant.parse("2026-08-09T04:00:00Z")));
+
+        mockMvc.perform(post("/api/v1/member/subscriptions/55/cancel-request")
+                        .with(authentication(authenticationToken(member))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.status").value("CANCELLED"))
+                .andExpect(jsonPath("$.data.cancelledBy").value(member.getEmail()));
+    }
+
+    @Test
+    void cancelRenewal_AsMember_ShouldReturnCancelled() throws Exception {
+        AuthenticatedUserPrincipal member = principal(RoleName.ROLE_MEMBER);
+        when(subscriptionRenewalService.cancelPendingRenewal(member, 88L))
+                .thenReturn(new CancelRenewalRequestResponse(88L, RenewalRequestStatus.CANCELLED, 48L,
+                        member.getEmail(), Instant.parse("2026-08-09T04:00:00Z")));
+
+        mockMvc.perform(post("/api/v1/member/renewal-requests/88/cancel")
+                        .with(authentication(authenticationToken(member))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.status").value("CANCELLED"))
                 .andExpect(jsonPath("$.data.activeSubscriptionId").value(48));
     }
 

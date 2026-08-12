@@ -8,6 +8,7 @@ import com.thinh.smartgym.common.exception.ErrorCode;
 import com.thinh.smartgym.membership.entity.MembershipPackage;
 import com.thinh.smartgym.membership.repository.MembershipPackageRepository;
 import com.thinh.smartgym.membership.subscription.dto.CreateRenewalRequest;
+import com.thinh.smartgym.membership.subscription.dto.CancelRenewalRequestResponse;
 import com.thinh.smartgym.membership.subscription.dto.RenewalRequestResponse;
 import com.thinh.smartgym.membership.subscription.entity.MemberSubscription;
 import com.thinh.smartgym.membership.subscription.entity.RenewalRequestStatus;
@@ -23,6 +24,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Clock;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.Map;
@@ -86,6 +88,32 @@ public class SubscriptionRenewalService {
         } catch (DataIntegrityViolationException exception) {
             throw pendingConflict(null, activeSubscriptionId);
         }
+    }
+
+    @Transactional
+    public CancelRenewalRequestResponse cancelPendingRenewal(
+            AuthenticatedUserPrincipal principal, Long renewalRequestId) {
+        Long memberId = validateMember(principal);
+        accountStatusGuard.validateAccountStatusByUserId(memberId);
+        User member = userRepository.findById(memberId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.INTERNAL_CONFIGURATION_ERROR));
+        SubscriptionRenewalRequest renewal = renewalRequestRepository
+                .findOwnedByIdForUpdate(renewalRequestId, memberId)
+                .orElseThrow(() -> new BusinessException(
+                        ErrorCode.SUBSCRIPTION_NOT_FOUND, Map.of("renewalRequestId", renewalRequestId)));
+        if (renewal.getStatus() == RenewalRequestStatus.CANCELLED) {
+            throw new BusinessException(ErrorCode.CONCURRENT_UPDATE,
+                    Map.of("renewalRequestId", renewalRequestId, "retryAfterReload", true));
+        }
+        if (renewal.getStatus() != RenewalRequestStatus.PENDING) {
+            throw new BusinessException(ErrorCode.VALIDATION_ERROR,
+                    Map.of("renewalRequestId", renewalRequestId, "currentStatus", renewal.getStatus().name()));
+        }
+        renewal.cancel(member, Instant.now(clock));
+        renewalRequestRepository.saveAndFlush(renewal);
+        return new CancelRenewalRequestResponse(
+                renewal.getId(), renewal.getStatus(), renewal.getActiveSubscription().getId(),
+                member.getEmail(), renewal.getCancelledAt());
     }
 
     private Long validateMember(AuthenticatedUserPrincipal principal) {

@@ -34,11 +34,11 @@ describe("SubscriptionStatus", () => {
     });
 
     it("hiển thị snapshot của yêu cầu đăng ký PENDING", () => {
-        render(<SubscriptionStatus pending={{ subscriptionId: 1, memberId: 2, packageId: 3, packageName: "Gói 30 ngày", price: 300000, status: "PENDING", requestedAt: "2026-08-08T09:00:00Z" }} pendingDurationDays={30} />);
+        render(<SubscriptionStatus pending={{ subscriptionId: 1, memberId: 2, packageId: 3, packageName: "Gói 30 ngày", price: 300000, status: "PENDING", requestedAt: "2026-08-08T09:00:00Z" }} pendingDurationMonths={1} />);
 
         expect(screen.getByText("PENDING")).toBeInTheDocument();
         expect(screen.getByText("Gói 30 ngày")).toBeInTheDocument();
-        expect(screen.getByText("30 ngày")).toBeInTheDocument();
+        expect(screen.getByText("1 tháng")).toBeInTheDocument();
         expect(screen.getByText(/chờ quản trị viên phê duyệt/i)).toBeInTheDocument();
     });
 

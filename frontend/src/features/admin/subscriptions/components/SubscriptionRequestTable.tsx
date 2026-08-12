@@ -40,6 +40,7 @@ export function SubscriptionRequestTable({
             <thead><tr><th>Hội viên</th><th>Loại yêu cầu</th><th>Gói tập</th><th>Thời điểm gửi</th><th>Thời hạn</th><th>Thao tác</th></tr></thead>
             <tbody>{items.map((item) => {
                 const isPending = pendingKey === requestKey(item);
+                const canCancel = item.requestType === "RENEWAL" || item.status === "PENDING" || item.status === "ACTIVE";
                 return <tr key={requestKey(item)}>
                     <td><strong>{item.memberName}</strong><span>{item.memberEmail}</span></td>
                     <td><span className={`request-type request-type-${item.requestType.toLowerCase()}`}>{item.requestType === "NEW_SUBSCRIPTION" ? "Đăng ký mới" : "Gia hạn"}</span></td>
@@ -49,8 +50,8 @@ export function SubscriptionRequestTable({
                         ? `${formatDate(item.previousEndDate ?? item.endDate)} đến ${formatDate(item.newEndDate)}`
                         : `${formatDate(item.startDate)} đến ${formatDate(item.endDate)}`}</td>
                     <td><div className="admin-row-actions">
-                        <button className="admin-approve-action" type="button" onClick={() => onApprove(item)} disabled={isPending}>Duyệt</button>
-                        {item.requestType === "NEW_SUBSCRIPTION" && <button className="admin-cancel-action" type="button" onClick={() => onCancel(item)} disabled={isPending}>Hủy</button>}
+                        {item.status === "PENDING" && <button className="admin-approve-action" type="button" onClick={() => onApprove(item)} disabled={isPending}>Duyệt</button>}
+                        {canCancel && <button className="danger-action admin-cancel-action" type="button" onClick={() => onCancel(item)} disabled={isPending}>Hủy</button>}
                     </div></td>
                 </tr>;
             })}</tbody>

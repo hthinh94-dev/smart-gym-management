@@ -244,3 +244,70 @@ Sau full automation, khởi động Backend/Frontend và kiểm thử thủ côn
 - [x] Member hiển thị nhắc hạn tại mốc 30/5/1; mốc 0 không còn thuộc current/expiry do `endDate` exclusive.
 - [x] Targeted backend/frontend và production build pass; full regression giữ cho Ngày 20.
 - Feature Freeze bắt buộc từ ngày 30/08; ngày 31/08 chỉ dành cho final deploy, smoke test và đóng gói.
+## Trạng thái Ngày 20 và backlog sau M3
+
+- [x] Package theo tháng và migration V12-V13.
+- [x] Member/Admin cancellation, ownership, guard, lock và error contract.
+- [x] Frontend kết nối API mới, confirm/cache refresh, Việt hóa và desktop polish.
+- [x] Backend 382 test, Frontend 165 test, Vite build pass.
+- [x] Chạy nghiệm thu thủ công Postman và UI desktop theo
+  `docs/post-m3-manual-test-guide.md` trước khi commit backlog sau M3.
+- [x] Tài liệu và Postman được đồng bộ.
+- [x] Manual Postman + localhost QA trước commit/tag kế tiếp.
+- [x] Flyway validate 13 migration; schema local version 13.
+- [x] OpenAPI source có 28 operation; Postman collection có 55 request.
+
+**Kết luận Ngày 20:** Full local QA M1-M3 và phần hardening cancellation đã
+pass trên Backend, Frontend, Swagger, Postman và localhost. Không thêm feature
+trong ngày QA. Deploy Gate 1 chuyển sang Ngày 21; chỉ sau deploy và smoke test
+pass mới bắt đầu M4.
+
+## Kế hoạch bổ sung Notification Center sau M3
+
+Không sửa trạng thái M1-M3. Notification phụ thuộc Auth/RBAC M1, Profile M2 và
+Membership/Renewal/expiry/PT assignment M3; nền được đặt sau M4-M5 để tránh
+producer tham chiếu các luồng Workout/AI chưa ổn định.
+
+### Phân bổ ngày đã phê duyệt
+
+| Ngày | Milestone | Phạm vi Notification | File source dự kiến | Test và gate |
+|---|---|---|---|---|
+| **Ngày 34 - 25/08** | M6 Dashboard/integration | Thiết kế runtime nền: migration mới sau version hiện hành, `Notification`/repository/service/controller, list/count/read/read-all; bell/dropdown/page dùng chung cho 3 layout; REST polling 45s | `backend/.../notification/**`, `frontend/src/features/notifications/**`, Admin/Member/PT layouts | Ownership, page/size/sort, count, mark idempotent, AccountStatusGuard; bell/badge/dropdown/cache/route tests. Chưa tích hợp toàn bộ producer |
+| **Ngày 35 - 26/08** | M6 Local QA | Không code feature mới; full M1-M6 regression gồm notification foundation | Chỉ file bug/test thực sự cần sửa | Local bell/API QA; không tag M6 nếu có P0/P1 |
+| **Ngày 37 - 28/08** | M7 Docker + integration | Producer Membership/Renewal/PT assignment, expiry 30/5/1/expired, AFTER_COMMIT, dedup; seed notification demo và Docker config | listener/producer/scheduler integration, seed và docs | Integration rollback/no-duplicate/recipient/Clock; Docker polling smoke test |
+| **Ngày 38 - 29/08** | M7 tài liệu | Screenshot, OpenAPI/Postman, diagram, báo cáo; không mở rộng feature | docs/evidence | Contract và evidence đầy đủ |
+| **Ngày 39 - 30/08** | Final QA | Full regression/E2E/Docker; kiểm tra polling cleanup, XSS, N+1, viewport | Chỉ fix P0/P1 | Feature Freeze; notification gate bắt buộc |
+
+### Điều kiện nghiệm thu
+
+- Chuông ở Admin/Member/PT, badge 0/1-99/99+, dropdown gần nhất và trang tất cả.
+- List/count/read/read-all owner-scoped, AccountStatusGuard, transaction rõ,
+  internal route allowlist và plain text.
+- Event matrix File 03 đầy đủ; rollback không tạo record; expiry không duplicate.
+- Không WebSocket/SSE/broker/push/email/SMS. Real-time chỉ ở backlog sau MVP.
+- M6/M7 chỉ được đánh dấu hoàn thành sau test thực tế; tài liệu hiện tại chỉ ghi
+  kế hoạch, không tuyên bố Notification đã hoạt động.
+
+### File và test dự kiến
+
+Backend dự kiến thêm `notification/entity/Notification.java`,
+`NotificationType.java`, repository, DTO, `NotificationService`,
+`NotificationController`, event records/listeners và expiry producer; migration
+mới lấy version kế tiếp tại thời điểm coding, không ghi cứng trong kế hoạch.
+Frontend dự kiến thêm `features/notifications/{api,types,components,pages}` với
+`NotificationBell`, `NotificationBadge`, `NotificationDropdown`,
+`NotificationList`, `NotificationItem`, `NotificationsPage`, rồi gắn vào ba
+layout mà không thay đổi route protection.
+
+Backend test bắt buộc: principal ownership; không đọc user khác; unread count;
+mark-read/mark-all idempotent và owner-scoped; pagination/sort/size 1-100;
+AccountStatusGuard và 401/403/404; không N+1; event approve/cancel/request/
+renewal/assignment đúng recipient; rollback không tạo record; expiry 30/5/1/
+expired dùng Business Clock và không duplicate.
+
+Frontend test bắt buộc: badge 0/1-99/99+; dropdown open/close, Escape và click
+ngoài; loading/error/empty/unread; mark cache; mark-all; click mark rồi navigate;
+allowlist route; không render HTML; polling cleanup và không loop; role routes;
+không overflow tại 1366x768, 1440x900 và 1920x1080. Integration phải chạy các
+luồng approve -> Member, renewal request -> Admin, renewal result -> Member,
+assignment -> PT/Member và expiry job -> đúng recipient/no duplicate.

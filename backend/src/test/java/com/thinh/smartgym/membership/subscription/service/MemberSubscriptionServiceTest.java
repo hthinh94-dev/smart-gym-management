@@ -182,6 +182,43 @@ class MemberSubscriptionServiceTest {
     }
 
     @Test
+    @DisplayName("Member tu huy request PENDING thanh CANCELLED va giu snapshot")
+    void cancelPendingRequest_ShouldCancelOwnedPendingSubscription() {
+        MemberSubscription pending = persisted(new MemberSubscription(member, membershipPackage), 55L);
+        when(userRepository.findById(101L)).thenReturn(Optional.of(member));
+        when(memberSubscriptionRepository.findByIdForUpdate(55L)).thenReturn(Optional.of(pending));
+        when(memberSubscriptionRepository.saveAndFlush(any(MemberSubscription.class)))
+                .thenAnswer(invocation -> invocation.getArgument(0));
+
+        var response = service.cancelPendingRequest(principal, 55L);
+
+        assertThat(response.status()).isEqualTo(SubscriptionStatus.CANCELLED);
+        assertThat(pending.getPackageNameSnapshot()).isEqualTo("Gói 90 ngày");
+        assertThat(pending.getCancelledBy()).isSameAs(member);
+        assertThat(pending.getCancelledAt()).isEqualTo(NOW);
+    }
+
+    @Test
+    @DisplayName("Member khong duoc huy subscription cua nguoi khac")
+    void cancelPendingRequest_WhenNotOwned_ShouldReturnSub005() {
+        when(userRepository.findById(101L)).thenReturn(Optional.of(member));
+        when(memberSubscriptionRepository.findByIdForUpdate(55L)).thenReturn(Optional.empty());
+
+        assertError(() -> service.cancelPendingRequest(principal, 55L), ErrorCode.SUBSCRIPTION_NOT_FOUND);
+    }
+
+    @Test
+    @DisplayName("Member huy lai request CANCELLED tra CON-001")
+    void cancelPendingRequest_WhenAlreadyCancelled_ShouldReturnConflict() {
+        MemberSubscription cancelled = persisted(new MemberSubscription(member, membershipPackage), 55L);
+        ReflectionTestUtils.setField(cancelled, "status", SubscriptionStatus.CANCELLED);
+        when(userRepository.findById(101L)).thenReturn(Optional.of(member));
+        when(memberSubscriptionRepository.findByIdForUpdate(55L)).thenReturn(Optional.of(cancelled));
+
+        assertError(() -> service.cancelPendingRequest(principal, 55L), ErrorCode.CONCURRENT_UPDATE);
+    }
+
+    @Test
     @DisplayName("Admin khong duoc goi Member Subscription Service")
     void createNewSubscription_WhenPrincipalIsAdmin_ShouldDeny() {
         AuthenticatedUserPrincipal admin = AuthenticatedUserPrincipal.from(user(202L, RoleName.ROLE_ADMIN));

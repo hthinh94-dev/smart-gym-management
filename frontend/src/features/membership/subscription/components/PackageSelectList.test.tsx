@@ -4,8 +4,8 @@ import { describe, expect, it, vi } from "vitest";
 import { PackageSelectList } from "./PackageSelectList";
 
 const packages = [
-    { id: 2, name: "Gói Tiêu Chuẩn", durationDays: 90, price: 1200000, description: "Lịch tập cơ bản." },
-    { id: 3, name: "Gói Nâng Cao", durationDays: 180, price: 2000000, description: "Theo dõi nâng cao." },
+    { id: 2, name: "Gói Tiêu Chuẩn", durationMonths: 3, price: 1200000, description: "Lịch tập cơ bản." },
+    { id: 3, name: "Gói Nâng Cao", durationMonths: 6, price: 2000000, description: "Theo dõi nâng cao." },
 ];
 
 describe("PackageSelectList", () => {

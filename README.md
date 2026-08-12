@@ -84,10 +84,31 @@ Source M3 đến Ngày 19:
 - Frontend có khu vực Admin, Member và PT, route protection theo role, cảnh báo
   hết hạn và đủ loading/error/empty/data state cho phạm vi Ngày 19.
 - Targeted gate Ngày 19 đạt 22 Backend test và 57 Frontend test. OpenAPI hiện có
-  26 operation; Postman có 47 request xuyên suốt M1–M3.
+  28 operation; Postman có 55 request xuyên suốt M1–M3 và phần hardening sau M3.
 
-Các API AI/Workout chưa được triển khai. Full regression M1–M3 và local QA được
-thực hiện ở Ngày 20; deploy staging chưa nằm trong phạm vi Ngày 19. Thứ tự tiếp theo được quản lý tại
+Backlog sau M3 đã được hiện thực local:
+
+- Thời hạn gói tập dùng `durationMonths` từ 1 đến 36; ngày kết thúc được tính
+  bằng `plusMonths`, không nhân cố định 30 ngày. Cột ngày cũ được giữ tương thích
+  dữ liệu, còn API và source hiện hành dùng tháng.
+- Flyway V12-V13 bổ sung snapshot tháng, trạng thái `CANCELLED` và audit người/
+  thời điểm hủy renewal; migration đã áp dụng không bị sửa checksum.
+- Member có thể hủy đăng ký mới hoặc renewal còn `PENDING`; Admin có thể xem
+  subscription `ACTIVE`, hủy subscription đang hoạt động và hủy renewal còn chờ.
+  Mọi thao tác dùng Principal ownership, account guard, row lock và giữ snapshot.
+- Trang Admin Packages đã Việt hóa; trang Member/Admin Subscription có dialog
+  xác nhận, danger action, loading/disabled state và typography desktop rõ hơn.
+- Regression hiện hành: **382 Backend test**, **165 Frontend test**, Flyway
+  validate **13 migration**, Vite production build pass. Postman có **55 request**.
+- Kịch bản thủ công Postman và UI cho backlog sau M3 nằm tại
+  `docs/post-m3-manual-test-guide.md`.
+
+Ngày 20 đã hoàn tất full local QA M1–M3 trên Backend, Frontend, Swagger,
+Postman và localhost. Backend đạt 382/382 test, Frontend đạt 165/165 test,
+Flyway validate 13 migration và Vite production build pass. Deploy Gate 1
+được chuyển sang Ngày 21; chưa có deploy staging trong snapshot local này.
+
+Các API AI/Workout chưa được triển khai. Thứ tự tiếp theo được quản lý tại
 [Implementation Plan](./docs/14-implementation-plan.md).
 
 ## Công nghệ
@@ -132,14 +153,14 @@ smart-gym-management/
 |   `-- erd-gym-management.mmd
 |-- docs/                    # Đặc tả, API, dữ liệu, kiến trúc và tiến độ
 |-- frontend/                # React + TypeScript cho Guest, Admin, Member và PT
-|-- postman/                 # 47 request Auth/Profile/Progress/Membership/PT
+|-- postman/                 # 55 request Auth/Profile/Progress/Membership/PT/Cancellation
 |-- .env.example             # Mẫu biến môi trường cấp repository
 `-- README.md
 ```
 
 Phân loại file:
 
-- `backend/src/**`, `backend/pom.xml`, Maven Wrapper và 11 migration là thành phần
+- `backend/src/**`, `backend/pom.xml`, Maven Wrapper và 13 migration là thành phần
   chạy thực tế của Backend.
 - `database/schema-draft.sql` là tài liệu DDL tổng hợp; Flyway migration vẫn là
   nguồn thực thi schema khi ứng dụng chạy.
@@ -288,3 +309,16 @@ npm run dev
 - [Implementation Plan](./docs/14-implementation-plan.md)
 - [Diagram Specification](./docs/15-diagram-specification.md)
 - [Graduation Report Draft](./docs/graduation-report-draft.md)
+
+## Notification Center - thiết kế cho milestone sau M3
+
+Notification Center đã được phê duyệt ở mức **thiết kế**, chưa có source hoặc
+Flyway migration. Nền database, REST API và chuông dùng chung được xếp vào Ngày
+34 của M6; producer Membership/PT/expiry và hardening được xếp vào Ngày 37 của
+M7. Ngày 35 và 39 vẫn là ngày QA, không dùng để phát triển feature.
+
+Phạm vi đầu dùng bảng `notifications`, REST polling mỗi 45 giây và refetch khi
+cửa sổ lấy lại focus. Admin, Member và PT có chuông, badge chưa đọc, dropdown,
+trang tất cả thông báo, mark-read và mark-all-read. WebSocket, SSE, Redis
+Pub/Sub, Kafka/RabbitMQ, push mobile, email/SMS và notification microservice
+vẫn ngoài MVP. File 05, 10-14 chứa hợp đồng thiết kế chi tiết.

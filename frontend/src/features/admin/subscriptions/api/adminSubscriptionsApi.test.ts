@@ -45,7 +45,7 @@ describe("adminSubscriptionsApi", () => {
     it("hủy subscription luôn gửi loại NEW_SUBSCRIPTION", async () => {
         vi.spyOn(httpClient, "post").mockResolvedValue({
             status: 200,
-            data: { success: true, message: "ok", data: { subscriptionId: 1, status: "CANCELLED", cancelledAt: "2026-08-09T08:00:00Z" } },
+            data: { success: true, message: "ok", data: { subscriptionId: 1, status: "CANCELLED", cancelledBy: "admin@smartgym.com", cancelledAt: "2026-08-09T08:00:00Z" } },
         });
 
         await cancelSubscription(1);

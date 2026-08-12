@@ -21,6 +21,12 @@ public interface SubscriptionRenewalRequestRepository extends JpaRepository<Subs
     Optional<SubscriptionRenewalRequest> findByActiveSubscriptionIdAndStatus(
             Long activeSubscriptionId, RenewalRequestStatus status);
 
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT request FROM SubscriptionRenewalRequest request " +
+            "WHERE request.id = :id AND request.member.id = :memberId")
+    Optional<SubscriptionRenewalRequest> findOwnedByIdForUpdate(
+            @Param("id") Long id, @Param("memberId") Long memberId);
+
     @EntityGraph(attributePaths = {"member", "membershipPackage", "activeSubscription"})
     List<SubscriptionRenewalRequest> findAllByStatusOrderByCreatedAtDesc(RenewalRequestStatus status);
 }

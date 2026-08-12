@@ -17,7 +17,7 @@ export function PackageSelectList({ packages, selectedPackageId, onSelect, onSub
             {packages.map((item) => <label className={`subscription-package-option ${selectedPackageId === item.id ? "selected" : ""}`} key={item.id}>
                 <input type="radio" name="membership-package" value={item.id} checked={selectedPackageId === item.id} onChange={() => onSelect(item.id)} disabled={isSubmitting} />
                 <span className="subscription-package-copy"><strong>{item.name}</strong><span>{item.description}</span></span>
-                <span className="subscription-package-meta"><strong>{money.format(item.price)}</strong><span>{item.durationDays} ngày</span></span>
+                <span className="subscription-package-meta"><strong>{money.format(item.price)}</strong><span>{item.durationMonths} tháng</span></span>
             </label>)}
         </div>
         <button className="primary-action subscription-submit" type="button" onClick={onSubmit} disabled={isSubmitting || selectedPackageId === undefined}>

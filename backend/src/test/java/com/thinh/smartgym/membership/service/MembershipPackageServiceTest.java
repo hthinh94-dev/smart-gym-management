@@ -59,7 +59,7 @@ class MembershipPackageServiceTest {
     @DisplayName("Public list chi map contract cong khai, khong lo active va audit")
     void getPublicPackages_ShouldReturnPublicContract() {
         MembershipPackage entity = packageEntity(1L, "Goi 30 ngay", "goi 30 ngay", true);
-        when(membershipPackageRepository.findByActiveTrueOrderByDurationDaysAscIdAsc())
+        when(membershipPackageRepository.findByActiveTrueOrderByDurationMonthsAscIdAsc())
                 .thenReturn(List.of(entity));
 
         var response = membershipPackageService.getPublicPackages();
@@ -73,7 +73,7 @@ class MembershipPackageServiceTest {
     @Test
     @DisplayName("Public list rong la response hop le")
     void getPublicPackages_WhenEmpty_ShouldReturnEmptyList() {
-        when(membershipPackageRepository.findByActiveTrueOrderByDurationDaysAscIdAsc())
+        when(membershipPackageRepository.findByActiveTrueOrderByDurationMonthsAscIdAsc())
                 .thenReturn(List.of());
 
         assertThat(membershipPackageService.getPublicPackages()).isEmpty();
@@ -158,7 +158,7 @@ class MembershipPackageServiceTest {
         when(membershipPackageRepository.saveAndFlush(entity)).thenReturn(entity);
 
         var response = membershipPackageService.updatePackage(
-                admin, 9L, request("New Package", 90, "500000.00")
+                admin, 9L, request("New Package", 3, "500000.00")
         );
 
         assertThat(response.name()).isEqualTo("New Package");
@@ -175,7 +175,7 @@ class MembershipPackageServiceTest {
                 .thenThrow(new DataIntegrityViolationException("unique"));
 
         assertErrorCode(
-                () -> membershipPackageService.updatePackage(admin, 9L, request("New", 90, "1.00")),
+                () -> membershipPackageService.updatePackage(admin, 9L, request("New", 3, "1.00")),
                 ErrorCode.MEMBERSHIP_PACKAGE_NAME_ALREADY_EXISTS
         );
     }
@@ -199,18 +199,18 @@ class MembershipPackageServiceTest {
         when(membershipPackageRepository.findById(999L)).thenReturn(Optional.empty());
 
         assertErrorCode(
-                () -> membershipPackageService.updatePackage(admin, 999L, request("Package", 30, "1.00")),
+                () -> membershipPackageService.updatePackage(admin, 999L, request("Package", 1, "1.00")),
                 ErrorCode.MEMBERSHIP_PACKAGE_NOT_FOUND
         );
     }
 
     @ParameterizedTest
-    @ValueSource(ints = {0, 3651})
-    @DisplayName("Duration ngoai 1-3650 tra VAL-001")
-    void createPackage_WithInvalidDuration_ShouldReject(int durationDays) {
+    @ValueSource(ints = {0, 37})
+    @DisplayName("Duration ngoai 1-36 thang tra VAL-001")
+    void createPackage_WithInvalidDuration_ShouldReject(int durationMonths) {
         assertErrorCode(
                 () -> membershipPackageService.createPackage(
-                        admin, request("Package", durationDays, "100.00")
+                        admin, request("Package", durationMonths, "100.00")
                 ),
                 ErrorCode.VALIDATION_ERROR
         );
@@ -222,16 +222,16 @@ class MembershipPackageServiceTest {
     void createPackage_WithNegativePrice_ShouldReject() {
         assertErrorCode(
                 () -> membershipPackageService.createPackage(
-                        admin, request("Package", 30, "-0.01")
+                        admin, request("Package", 1, "-0.01")
                 ),
                 ErrorCode.VALIDATION_ERROR
         );
     }
 
-    private MembershipPackageUpsertRequest request(String name, int durationDays, String price) {
+    private MembershipPackageUpsertRequest request(String name, int durationMonths, String price) {
         return new MembershipPackageUpsertRequest(
                 name,
-                durationDays,
+                durationMonths,
                 new BigDecimal(price),
                 "Mo ta package"
         );

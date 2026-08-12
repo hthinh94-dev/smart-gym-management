@@ -56,7 +56,7 @@ class MembershipPackageControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true))
                 .andExpect(jsonPath("$.data[0].id").value(1))
-                .andExpect(jsonPath("$.data[0].name").value("Goi 30 ngay"))
+                .andExpect(jsonPath("$.data[0].name").value("Goi 1 thang"))
                 .andExpect(jsonPath("$.data[0].isActive").doesNotExist())
                 .andExpect(jsonPath("$.data[0].createdAt").doesNotExist())
                 .andExpect(jsonPath("$.data[0].normalizedName").doesNotExist());
@@ -140,7 +140,7 @@ class MembershipPackageControllerTest {
         String invalidRequest = """
                 {
                   "name": "  ",
-                  "durationDays": 30,
+                  "durationMonths": 1,
                   "price": 1000.00,
                   "description": "%s"
                 }
@@ -187,22 +187,22 @@ class MembershipPackageControllerTest {
 
     private MembershipPackageResponse publicResponse() {
         return new MembershipPackageResponse(
-                1L, "Goi 30 ngay", 30, new BigDecimal("299000.00"), "Mo ta", null, null, null
+                1L, "Goi 1 thang", 1, new BigDecimal("299000.00"), "Mo ta", null, null, null
         );
     }
 
     private MembershipPackageResponse adminResponse(boolean active) {
         Instant now = Instant.parse("2026-08-07T08:00:00Z");
         return new MembershipPackageResponse(
-                1L, "Goi 30 ngay", 30, new BigDecimal("299000.00"), "Mo ta", active, now, now
+                1L, "Goi 1 thang", 1, new BigDecimal("299000.00"), "Mo ta", active, now, now
         );
     }
 
     private String validRequest() {
         return """
                 {
-                  "name": "Goi 30 ngay",
-                  "durationDays": 30,
+                  "name": "Goi 1 thang",
+                  "durationMonths": 1,
                   "price": 299000.00,
                   "description": "Mo ta goi tap"
                 }

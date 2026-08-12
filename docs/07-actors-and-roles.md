@@ -110,3 +110,17 @@ Bước PT review là **tùy chọn**, không phải điều kiện bắt buộc
    - Admin quản lý assignment PT-Member; PT ID luôn lấy từ principal, không nhận từ client.
    - PT chỉ đọc danh sách expiry của Member có assignment active. Các module hồ sơ, giáo án, nhật ký và chat chưa được mở rộng.
    - Luồng Admin-Member và luồng AI trực tiếp của Member không phụ thuộc PT.
+
+## Quyền Notification Center được thiết kế
+
+| Hành vi | Admin | Member | PT |
+|---|:---:|:---:|:---:|
+| Xem chuông, unread count, danh sách của chính mình | Có | Có | Có |
+| Mark-read/mark-all notification của chính mình | Có | Có | Có |
+| Đọc hoặc cập nhật notification người khác | Không | Không | Không |
+| Nhận request subscription/renewal | Có | Không | Không |
+| Nhận kết quả approval/cancel và expiry cá nhân | Không | Có | Không |
+| Nhận assignment/expiry Member được giao | Không | Không | Có |
+
+Recipient luôn lấy từ principal. PT chỉ nhận sự kiện của assignment hợp lệ;
+notification không mở rộng quyền đọc hồ sơ, workout hoặc subscription của PT.

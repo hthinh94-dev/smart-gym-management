@@ -27,15 +27,15 @@ public class MembershipPackageService {
     private static final int MIN_NAME_LENGTH = 3;
     private static final int MAX_NAME_LENGTH = 100;
     private static final int MAX_DESCRIPTION_LENGTH = 1000;
-    private static final int MIN_DURATION_DAYS = 1;
-    private static final int MAX_DURATION_DAYS = 3650;
+    private static final int MIN_DURATION_MONTHS = 1;
+    private static final int MAX_DURATION_MONTHS = 36;
 
     private final MembershipPackageRepository membershipPackageRepository;
     private final AccountStatusGuard accountStatusGuard;
 
     @Transactional(readOnly = true)
     public List<MembershipPackageResponse> getPublicPackages() {
-        return membershipPackageRepository.findByActiveTrueOrderByDurationDaysAscIdAsc()
+        return membershipPackageRepository.findByActiveTrueOrderByDurationMonthsAscIdAsc()
                 .stream()
                 .map(this::toPublicResponse)
                 .toList();
@@ -65,7 +65,7 @@ public class MembershipPackageService {
                 input.name(),
                 input.normalizedName(),
                 input.description(),
-                input.durationDays().shortValue(),
+                input.durationMonths().byteValue(),
                 input.price()
         );
         return toAdminResponse(saveWithUniqueConstraintMapping(membershipPackage, input.normalizedName()));
@@ -88,7 +88,7 @@ public class MembershipPackageService {
                 input.name(),
                 input.normalizedName(),
                 input.description(),
-                input.durationDays().shortValue(),
+                input.durationMonths().byteValue(),
                 input.price()
         );
         return toAdminResponse(saveWithUniqueConstraintMapping(membershipPackage, input.normalizedName()));
@@ -143,11 +143,11 @@ public class MembershipPackageService {
             ));
         }
 
-        Integer durationDays = request.durationDays();
-        if (durationDays == null || durationDays < MIN_DURATION_DAYS || durationDays > MAX_DURATION_DAYS) {
-            throw validationError("Thời lượng gói tập phải từ 1 đến 3650 ngày.", Map.of(
-                    "field", "durationDays",
-                    "constraint", "must be between 1 and 3650"
+        Integer durationMonths = request.durationMonths();
+        if (durationMonths == null || durationMonths < MIN_DURATION_MONTHS || durationMonths > MAX_DURATION_MONTHS) {
+            throw validationError("Thời lượng gói tập phải từ 1 đến 36 tháng.", Map.of(
+                    "field", "durationMonths",
+                    "constraint", "must be between 1 and 36"
             ));
         }
 
@@ -171,7 +171,7 @@ public class MembershipPackageService {
                 name,
                 name.toLowerCase(Locale.ROOT),
                 description,
-                durationDays,
+                durationMonths,
                 price
         );
     }
@@ -213,7 +213,7 @@ public class MembershipPackageService {
         return new MembershipPackageResponse(
                 membershipPackage.getId(),
                 membershipPackage.getName(),
-                membershipPackage.getDurationDays().intValue(),
+                membershipPackage.getDurationMonths().intValue(),
                 membershipPackage.getPrice(),
                 responseDescription(membershipPackage),
                 null,
@@ -226,7 +226,7 @@ public class MembershipPackageService {
         return new MembershipPackageResponse(
                 membershipPackage.getId(),
                 membershipPackage.getName(),
-                membershipPackage.getDurationDays().intValue(),
+                membershipPackage.getDurationMonths().intValue(),
                 membershipPackage.getPrice(),
                 responseDescription(membershipPackage),
                 membershipPackage.isActive(),
@@ -239,7 +239,7 @@ public class MembershipPackageService {
             String name,
             String normalizedName,
             String description,
-            Integer durationDays,
+            Integer durationMonths,
             BigDecimal price
     ) {
     }

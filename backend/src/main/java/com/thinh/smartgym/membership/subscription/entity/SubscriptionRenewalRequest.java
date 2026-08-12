@@ -36,6 +36,9 @@ public class SubscriptionRenewalRequest extends BaseEntity {
     @Column(name = "package_duration_days_snapshot", nullable = false)
     private Short packageDurationDaysSnapshot;
 
+    @Column(name = "package_duration_months_snapshot", nullable = false)
+    private Byte packageDurationMonthsSnapshot;
+
     @Enumerated(EnumType.STRING)
     @Column(name = "status", nullable = false, length = 20)
     private RenewalRequestStatus status = RenewalRequestStatus.PENDING;
@@ -53,6 +56,13 @@ public class SubscriptionRenewalRequest extends BaseEntity {
     @Column(name = "processed_at")
     private java.time.Instant processedAt;
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "cancelled_by_user_id")
+    private User cancelledBy;
+
+    @Column(name = "cancelled_at")
+    private java.time.Instant cancelledAt;
+
     @Version
     @Column(name = "version", nullable = false)
     private Long version;
@@ -63,7 +73,14 @@ public class SubscriptionRenewalRequest extends BaseEntity {
         this.activeSubscription = Objects.requireNonNull(activeSubscription);
         this.membershipPackage = Objects.requireNonNull(membershipPackage);
         this.packageDurationDaysSnapshot = membershipPackage.getDurationDays();
+        this.packageDurationMonthsSnapshot = membershipPackage.getDurationMonths();
         this.status = RenewalRequestStatus.PENDING;
+    }
+
+    public void cancel(User actor, java.time.Instant cancelledAt) {
+        this.status = RenewalRequestStatus.CANCELLED;
+        this.cancelledBy = Objects.requireNonNull(actor);
+        this.cancelledAt = Objects.requireNonNull(cancelledAt);
     }
 
     public void process(User admin, LocalDate previousEndDate, LocalDate newEndDate,

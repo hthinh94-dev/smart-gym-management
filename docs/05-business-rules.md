@@ -128,7 +128,7 @@ Tài liệu này định hình các ràng buộc nghiệp vụ của hệ thốn
 
 ### [BR-24] - Quy trình gia hạn Gói dịch vụ (Subscription Renewal Constraint)
 - **Mô tả nghiệp vụ:** BR-04 áp dụng cho đăng ký gói mới và cấm tạo thêm Subscription `ACTIVE` song song. Khi hội viên đã có một Subscription `ACTIVE` hợp lệ và yêu cầu gia hạn, hệ thống tạo một bản ghi yêu cầu gia hạn ở trạng thái `PENDING`, liên kết tới Subscription `ACTIVE` hiện tại; yêu cầu này không tạo thêm gói `ACTIVE`. Mỗi Subscription chỉ được có tối đa một Renewal Request `PENDING` tại một thời điểm.
-- **Hiện thực hóa kỹ thuật:** Trước khi tạo Renewal Request, nếu đã tồn tại yêu cầu `PENDING` cho cùng Subscription thì trả `SUB-006`. Khi Admin duyệt, Service khóa renewal request và subscription đích, kiểm tra BR-25 cùng `package.isActive = true`, cập nhật trực tiếp `newEndDate = currentEndDate + packageDurationDays`, rồi đánh dấu request `PROCESSED` trong cùng transaction. Cả hai Entity có `@Version`; xung đột khóa/version trả `CON-001`, không dùng `SUB-006`. Không tạo một thực thể `ACTIVE` thứ hai.
+- **Hiện thực hóa kỹ thuật:** Trước khi tạo Renewal Request, nếu đã tồn tại yêu cầu `PENDING` cho cùng Subscription thì trả `SUB-006`. Khi Admin duyệt, Service khóa renewal request và subscription đích, kiểm tra BR-25 cùng `package.isActive = true`, cập nhật trực tiếp `newEndDate = currentEndDate.plusMonths(packageDurationMonthsSnapshot)`, rồi đánh dấu request `PROCESSED` trong cùng transaction. Cả hai Entity có `@Version`; xung đột khóa/version trả `CON-001`, không dùng `SUB-006`. Không tạo một thực thể `ACTIVE` thứ hai.
 
 ### [BR-25] - Hiệu lực động của Subscription ACTIVE (Active Subscription Validity)
 - **Mô tả nghiệp vụ:** Một Subscription chỉ cấp quyền sử dụng tính năng cao cấp khi đồng thời thỏa mãn `status = ACTIVE`, `startDate <= currentDate` và `currentDate < endDate`. `endDate` là mốc hết hiệu lực dạng **exclusive**; từ đầu ngày `endDate`, subscription không còn hợp lệ dù bản ghi chưa được Scheduled Job chuyển sang `EXPIRED`.
@@ -139,7 +139,7 @@ Tài liệu này định hình các ràng buộc nghiệp vụ của hệ thốn
 - **Hiện thực hóa kỹ thuật:** Chỉ chủ sở hữu có Subscription hợp lệ theo BR-25 mới được kích hoạt giáo án. Service khóa các plan của Member, chuyển plan ACTIVE cũ sang `ARCHIVED` và flush để giải phóng `active_member_key`, sau đó kích hoạt plan DRAFT và flush lần hai trong cùng transaction. `@Version` cùng unique generated key chặn hai request đồng thời. Không dùng trạng thái `INACTIVE`.
 
 ### [BR-27] - Kiểm duyệt danh mục gói tập (Membership Package Validation)
-- **Mô tả nghiệp vụ:** Tên gói tập sau khi trim phải dài 3–100 ký tự và duy nhất không phân biệt hoa/thường; `durationDays` từ 1–3650; `price` không âm; `description` tối đa 1000 ký tự. Vô hiệu hóa gói không làm mất hiệu lực các Subscription đã ACTIVE trước đó, nhưng chặn đăng ký/gia hạn mới theo BR-05.
+- **Mô tả nghiệp vụ:** Tên gói tập sau khi trim phải dài 3–100 ký tự và duy nhất không phân biệt hoa/thường; `durationMonths` từ 1–36; `price` không âm; `description` tối đa 1000 ký tự. Vô hiệu hóa gói không làm mất hiệu lực các Subscription đã ACTIVE trước đó, nhưng chặn đăng ký/gia hạn mới theo BR-05.
 - **Hiện thực hóa kỹ thuật:** Chuẩn hóa tên trước khi kiểm tra và tạo unique index trên giá trị tên chuẩn hóa. Trùng tên trả `SUB-007` (HTTP 409); các vi phạm giới hạn còn lại trả `VAL-001` (HTTP 400). Khi cập nhật, loại trừ chính `packageId` hiện hành khỏi truy vấn kiểm tra trùng; request update không được thay đổi `isActive`.
 
 ### [BR-28] - Toàn vẹn tham chiếu Workout Log (Workout Log Reference Integrity)
@@ -183,3 +183,76 @@ Bảng này xác lập các `ErrorCode` cần kết xuất trong phản hồi AP
 | :--- | :--- | :---: | :--- |
 | `AI_TIMEOUT` | AI timeout, HTTP 429 hoặc lỗi 5xx sau chính sách retry | 200 | Backend trả recommendation từ template tĩnh |
 | `AI_RESPONSE_INVALID` | AI trả sai JSON Schema, ID ngoài whitelist hoặc planned values sai | 200 | Backend từ chối payload AI và trả template tĩnh |
+## Bổ sung sau M3 - Thời hạn theo tháng và hủy yêu cầu
+
+### [BR-28A] - Thời hạn gói tập theo tháng
+
+- API hiện hành dùng `durationMonths` trong khoảng `1-36`; cột database legacy
+  `duration_days` chỉ được giữ để tương thích dữ liệu cũ và không được client mới gửi lên.
+- Khi duyệt đăng ký mới: `endDate = startDate.plusMonths(durationMonthsSnapshot)`.
+- Khi duyệt gia hạn: `newEndDate = currentEndDate.plusMonths(durationMonthsSnapshot)`.
+- Snapshot tháng, tên và giá không thay đổi khi package bị cập nhật hoặc ngừng bán.
+
+### [BR-29] - Hủy request và subscription không xóa lịch sử
+
+- Member chỉ hủy được đăng ký mới hoặc renewal `PENDING` thuộc chính mình; ID
+  Member lấy từ JWT Principal. Kết quả là `CANCELLED`, không hard delete.
+- Hủy renewal không đổi subscription `ACTIVE` và không đổi `endDate`. Renewal
+  `CANCELLED` không ngăn tạo renewal mới nếu không còn request `PENDING` khác.
+- Admin `ACTIVE` có thể hủy đăng ký `PENDING`, renewal `PENDING` và subscription
+  `ACTIVE`; không thay đổi `accountStatus` của Member.
+- Request không tồn tại/sai owner trả `SUB-005`; trạng thái không hợp lệ trả
+  `VAL-001`; thao tác lặp hoặc xung đột đồng thời trả `CON-001`.
+- Mọi thao tác hủy lưu người thực hiện và thời điểm, giữ nguyên package snapshot.
+
+## 7. Notification Center - quy tắc thiết kế cho M6-M7
+
+### [BR-30] - Ownership, nội dung và vòng đời Notification
+
+- Mỗi notification thuộc đúng một `recipient_user_id`; API list/count/read chỉ
+  lấy recipient từ JWT principal sau `AccountStatusGuard`, không nhận recipient
+  tùy ý từ client. Tài nguyên không tồn tại hoặc sai owner trả `NOT-001`/404.
+- Notification khởi tạo chưa đọc (`read_at = NULL`), không hard delete trong
+  MVP và được giữ suốt vòng đời MVP. Mark-read và mark-all idempotent; mark-all
+  chỉ tác động principal. `read_at` chỉ được đặt lần đầu khi chuyển sang đã đọc.
+- Bắt buộc có type, title, message plain text, target URL nội bộ, reference và
+  thời gian tạo. Title/message/URL lần lượt tối đa 150/500/255 ký tự. Không lưu
+  HTML tùy ý, JWT, password, API key, stack trace hoặc dữ liệu sức khỏe chi tiết.
+- Notification chỉ phản ánh sự kiện; khi click, route đích vẫn kiểm tra RBAC,
+  ownership và trạng thái thật. Tài nguyên không còn/quyền đã mất phải hiện lỗi
+  phù hợp, không được bỏ qua security.
+
+### [BR-31] - Tính nhất quán giao dịch và chống trùng Notification
+
+- Không tồn tại notification cho nghiệp vụ rollback. Producer ưu tiên phát
+  application event và listener `AFTER_COMMIT`; listener tạo notification trong
+  transaction mới. Với sự kiện phải đồng bộ tuyệt đối, service có thể lưu trong
+  cùng transaction, chấp nhận việc lỗi notification làm rollback nghiệp vụ.
+- MVP chọn `AFTER_COMMIT` cho Membership/PT để giảm coupling; lỗi listener được
+  log an toàn và không đảo ngược nghiệp vụ đã commit. Không có distributed retry
+  queue. Scheduled producer dùng unique `deduplication_key`; thao tác lặp là
+  no-op. Mark-read/mark-all cũng idempotent.
+- Không tạo notification khi polling, refetch hoặc mở dropdown. Cùng recipient,
+  event/reference/mốc hạn chỉ có một notification.
+
+### [BR-32] - Mốc hạn gói và recipient theo vai trò
+
+- Scheduled producer dùng Business Clock và `Asia/Ho_Chi_Minh`, phát đúng mốc
+  30, 5, 1 ngày và hết hạn. Dedup key gồm recipient, subscription, type và mốc.
+- Admin nhận request mới, renewal và expiry; Member nhận kết quả xử lý, expiry
+  và assignment; PT chỉ nhận assignment/expiry của Member có assignment hợp lệ
+  tại thời điểm producer chạy. Hủy subscription không đổi `accountStatus`.
+- Các type hợp lệ ban đầu: `SUBSCRIPTION_REQUESTED`,
+  `SUBSCRIPTION_APPROVED`, `SUBSCRIPTION_CANCELLED`, `RENEWAL_REQUESTED`,
+  `RENEWAL_APPROVED`, `RENEWAL_CANCELLED`, `SUBSCRIPTION_EXPIRING`,
+  `SUBSCRIPTION_EXPIRED`, `PT_ASSIGNED`, `PT_UNASSIGNED`.
+
+### Error Registry bổ sung đã phê duyệt
+
+| Mã lỗi | Nhóm | HTTP Status | Mô tả ngắn |
+| :--- | :--- | :---: | :--- |
+| `NOT-001` | Notification | 404 | Notification không tồn tại hoặc không thuộc principal hiện hành |
+
+Các API Notification tiếp tục dùng `ACC-004`, `ACC-005`, `ACC-006`,
+`AUTH-002` và `VAL-001` theo registry hiện hành. Registry này là thiết kế, chưa
+khẳng định `ErrorCode` source đã được bổ sung.

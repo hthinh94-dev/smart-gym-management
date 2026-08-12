@@ -9,20 +9,20 @@ describe("PackageForm", () => {
         const onSubmit = vi.fn();
         render(<PackageForm isPending={false} onCancel={vi.fn()} onSubmit={onSubmit} />);
 
-        await user.type(screen.getByLabelText("Package name *"), "ab");
-        await user.clear(screen.getByLabelText("Price (VND) *"));
-        await user.type(screen.getByLabelText("Price (VND) *"), "1.001");
-        await user.click(screen.getByRole("button", { name: "Create package" }));
+        await user.type(screen.getByLabelText("Tên gói *"), "ab");
+        await user.clear(screen.getByLabelText("Giá (VND) *"));
+        await user.type(screen.getByLabelText("Giá (VND) *"), "1.001");
+        await user.click(screen.getByRole("button", { name: "Tạo gói tập" }));
 
-        expect(await screen.findByText("Package name must contain at least 3 characters")).toBeInTheDocument();
-        expect(await screen.findByText("Price supports at most 2 decimal places")).toBeInTheDocument();
+        expect(await screen.findByText("Tên gói phải có ít nhất 3 ký tự")).toBeInTheDocument();
+        expect(await screen.findByText("Giá tối đa 2 chữ số thập phân")).toBeInTheDocument();
         expect(onSubmit).not.toHaveBeenCalled();
     });
 
     it("prevents submit while a request is pending", () => {
         render(<PackageForm isPending onCancel={vi.fn()} onSubmit={vi.fn()} />);
 
-        expect(screen.getByRole("button", { name: "Saving" })).toBeDisabled();
-        expect(screen.getByRole("button", { name: "Cancel" })).toBeDisabled();
+        expect(screen.getByRole("button", { name: "Đang lưu" })).toBeDisabled();
+        expect(screen.getByRole("button", { name: "Đóng" })).toBeDisabled();
     });
 });

@@ -8,6 +8,8 @@ const mocks = vi.hoisted(() => ({
     getCurrentMemberSubscription: vi.fn(),
     createMemberSubscription: vi.fn(),
     createRenewalRequest: vi.fn(),
+    cancelPendingSubscription: vi.fn(),
+    cancelPendingRenewal: vi.fn(),
     getMembershipPackages: vi.fn(),
     SubscriptionApiErrorMock: class extends Error {
         errorCode: string;
@@ -27,10 +29,12 @@ vi.mock("../api/memberSubscriptionApi", () => ({
     getCurrentMemberSubscription: mocks.getCurrentMemberSubscription,
     createMemberSubscription: mocks.createMemberSubscription,
     createRenewalRequest: mocks.createRenewalRequest,
+    cancelPendingSubscription: mocks.cancelPendingSubscription,
+    cancelPendingRenewal: mocks.cancelPendingRenewal,
 }));
 vi.mock("../../api/membershipPackageApi", () => ({ getMembershipPackages: mocks.getMembershipPackages }));
 
-const packages = [{ id: 2, name: "Gói Tiêu Chuẩn", durationDays: 90, price: 1200000, description: "Lịch tập cơ bản" }];
+const packages = [{ id: 2, name: "Gói Tiêu Chuẩn", durationMonths: 3, price: 1200000, description: "Lịch tập cơ bản" }];
 const active = { subscriptionId: 4, memberId: 8, packageId: 2, packageName: "Gói Tiêu Chuẩn", status: "ACTIVE", startDate: "2026-08-08", endDate: "2026-11-06", daysRemaining: 90, approvedAt: "2026-08-08T09:00:00Z" };
 
 function apiError(errorCode: string, details: Record<string, unknown> = {}) {
@@ -48,6 +52,8 @@ beforeEach(() => {
     mocks.getMembershipPackages.mockResolvedValue(packages);
     mocks.createMemberSubscription.mockResolvedValue({ subscriptionId: 9, memberId: 8, packageId: 2, packageName: "Gói Tiêu Chuẩn", price: 1200000, status: "PENDING", requestedAt: "2026-08-08T09:00:00Z" });
     mocks.createRenewalRequest.mockResolvedValue({ renewalRequestId: 12, renewalRequestStatus: "PENDING", activeSubscriptionId: 4, memberId: 8, packageId: 2, requestedAt: "2026-08-09T09:00:00Z" });
+    mocks.cancelPendingSubscription.mockResolvedValue({ subscriptionId: 9, status: "CANCELLED", cancelledBy: "member@test.local", cancelledAt: "2026-08-09T10:00:00Z" });
+    mocks.cancelPendingRenewal.mockResolvedValue({ renewalRequestId: 12, status: "CANCELLED", activeSubscriptionId: 4, cancelledBy: "member@test.local", cancelledAt: "2026-08-09T10:00:00Z" });
 });
 
 describe("MemberSubscriptionPage", () => {
@@ -83,6 +89,32 @@ describe("MemberSubscriptionPage", () => {
         expect(await screen.findByText("Yêu cầu gia hạn đang PENDING")).toBeInTheDocument();
         expect(screen.getByText("Gói Tiêu Chuẩn")).toBeInTheDocument();
         expect(screen.queryByRole("button", { name: "Gửi yêu cầu gia hạn" })).not.toBeInTheDocument();
+    });
+
+    it("xác nhận trước khi hủy đăng ký PENDING và chỉ gửi một request", async () => {
+        mocks.getCurrentMemberSubscription.mockRejectedValueOnce(apiError("SUB-005"));
+        const user = userEvent.setup();
+        renderPage();
+
+        await user.click(await screen.findByRole("radio", { name: /gói tiêu chuẩn/i }));
+        await user.click(screen.getByRole("button", { name: "Đăng ký gói tập" }));
+        await user.click(await screen.findByRole("button", { name: "Hủy yêu cầu đăng ký" }));
+        expect(screen.getByRole("dialog", { name: "Xác nhận hủy yêu cầu" })).toBeInTheDocument();
+        await user.click(screen.getByRole("button", { name: "Xác nhận hủy" }));
+
+        expect(mocks.cancelPendingSubscription).toHaveBeenCalledOnce();
+        expect(mocks.cancelPendingSubscription).toHaveBeenCalledWith(9);
+    });
+
+    it("hủy renewal PENDING nhưng vẫn giữ gói ACTIVE", async () => {
+        const user = userEvent.setup();
+        renderPage();
+        await user.click(await screen.findByRole("button", { name: "Gửi yêu cầu gia hạn" }));
+        await user.click(await screen.findByRole("button", { name: "Hủy yêu cầu gia hạn" }));
+        await user.click(screen.getByRole("button", { name: "Xác nhận hủy" }));
+
+        expect(mocks.cancelPendingRenewal).toHaveBeenCalledWith(12);
+        expect(screen.getByText("Gói Tiêu Chuẩn")).toBeInTheDocument();
     });
 
     it.each([

@@ -43,6 +43,9 @@ public class MembershipPackage extends BaseEntity {
     @Column(name = "duration_days", nullable = false)
     private Short durationDays;
 
+    @Column(name = "duration_months", nullable = false)
+    private Byte durationMonths;
+
     @Column(name = "price", nullable = false, precision = 12, scale = 2)
     private BigDecimal price;
 
@@ -53,24 +56,49 @@ public class MembershipPackage extends BaseEntity {
             String name,
             String normalizedName,
             String description,
-            short durationDays,
+            byte durationMonths,
             BigDecimal price
     ) {
-        update(name, normalizedName, description, durationDays, price);
+        update(name, normalizedName, description, durationMonths, price);
+    }
+
+    public MembershipPackage(
+            String name,
+            String normalizedName,
+            String description,
+            short legacyDurationDays,
+            BigDecimal price
+    ) {
+        this(name, normalizedName, description, toMonths(legacyDurationDays), price);
     }
 
     public void update(
             String name,
             String normalizedName,
             String description,
-            short durationDays,
+            byte durationMonths,
             BigDecimal price
     ) {
         this.name = Objects.requireNonNull(name);
         this.normalizedName = Objects.requireNonNull(normalizedName);
         this.description = description;
-        this.durationDays = durationDays;
+        this.durationMonths = durationMonths;
+        this.durationDays = (short) (durationMonths * 30);
         this.price = Objects.requireNonNull(price);
+    }
+
+    public void update(
+            String name,
+            String normalizedName,
+            String description,
+            short legacyDurationDays,
+            BigDecimal price
+    ) {
+        update(name, normalizedName, description, toMonths(legacyDurationDays), price);
+    }
+
+    private static byte toMonths(short durationDays) {
+        return (byte) Math.max(1, Math.min(36, Math.round(durationDays / 30.4375f)));
     }
 
     public void deactivate() {

@@ -84,7 +84,7 @@ describe("AdminSubscriptionsPage", () => {
         expect(await screen.findByRole("status")).toHaveTextContent("Đã duyệt yêu cầu gói tập");
     });
 
-    it("không hiển thị thao tác hủy cho renewal và duyệt đúng loại", async () => {
+    it("hiển thị thao tác hủy renewal và duyệt đúng loại", async () => {
         vi.spyOn(httpClient, "get").mockResolvedValue({ status: 200, data: page([renewalRequest]) });
         const post = vi.spyOn(httpClient, "post").mockResolvedValue({ status: 200, data: approval("RENEWAL") });
         const user = userEvent.setup();
@@ -92,7 +92,7 @@ describe("AdminSubscriptionsPage", () => {
 
         const row = (await screen.findByText("Standard 90")).closest("tr");
         expect(row).not.toBeNull();
-        expect(within(row!).queryByRole("button", { name: "Hủy" })).not.toBeInTheDocument();
+        expect(within(row!).getByRole("button", { name: "Hủy" })).toBeInTheDocument();
         await user.click(within(row!).getByRole("button", { name: "Duyệt" }));
         expect(screen.getByRole("heading", { name: "Duyệt gia hạn gói tập" })).toBeInTheDocument();
         await user.click(screen.getByRole("button", { name: "Xác nhận duyệt" }));
@@ -104,7 +104,7 @@ describe("AdminSubscriptionsPage", () => {
         vi.spyOn(httpClient, "get").mockResolvedValue({ status: 200, data: page() });
         const post = vi.spyOn(httpClient, "post").mockResolvedValue({
             status: 200,
-            data: { success: true, message: "Đã hủy", data: { subscriptionId: 7, status: "CANCELLED", cancelledAt: "2026-08-09T08:00:00Z" } },
+            data: { success: true, message: "Đã hủy", data: { subscriptionId: 7, status: "CANCELLED", cancelledBy: "admin@smartgym.com", cancelledAt: "2026-08-09T08:00:00Z" } },
         });
         const user = userEvent.setup();
         renderPage();
@@ -114,6 +114,22 @@ describe("AdminSubscriptionsPage", () => {
 
         expect(post).toHaveBeenCalledWith("/admin/subscriptions/7/cancel", { requestType: "NEW_SUBSCRIPTION" });
         expect(await screen.findByRole("status")).toHaveTextContent("Đã hủy yêu cầu đăng ký");
+    });
+
+    it("hủy renewal PENDING qua endpoint riêng", async () => {
+        vi.spyOn(httpClient, "get").mockResolvedValue({ status: 200, data: page([renewalRequest]) });
+        const post = vi.spyOn(httpClient, "post").mockResolvedValue({
+            status: 200,
+            data: { success: true, message: "Đã hủy", data: { renewalRequestId: 8, status: "CANCELLED", activeSubscriptionId: 4, cancelledBy: "admin@smartgym.com", cancelledAt: "2026-08-09T08:00:00Z" } },
+        });
+        const user = userEvent.setup();
+        renderPage();
+
+        const row = (await screen.findByText("Standard 90")).closest("tr");
+        await user.click(within(row!).getByRole("button", { name: "Hủy" }));
+        await user.click(screen.getByRole("button", { name: "Xác nhận hủy" }));
+
+        expect(post).toHaveBeenCalledWith("/admin/renewal-requests/8/cancel");
     });
 
     it("hiển thị CON-001 trong dialog để Admin không thao tác mù", async () => {

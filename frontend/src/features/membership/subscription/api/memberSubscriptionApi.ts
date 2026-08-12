@@ -7,6 +7,7 @@ import type {
     SubscriptionErrorResponse,
     SubscriptionSuccess,
     RenewalRequestResponse,
+    CancellationResponse,
 } from "../types/memberSubscription.types";
 
 const ERROR_CODES = new Set<SubscriptionErrorCode>([
@@ -51,6 +52,14 @@ function isRenewalRequestResponse(value: unknown): value is RenewalRequestRespon
         && Number.isInteger(value.memberId)
         && Number.isInteger(value.packageId)
         && typeof value.requestedAt === "string";
+}
+
+function isCancellationResponse(value: unknown): value is CancellationResponse {
+    return isRecord(value)
+        && value.status === "CANCELLED"
+        && (Number.isInteger(value.subscriptionId) || Number.isInteger(value.renewalRequestId))
+        && typeof value.cancelledBy === "string"
+        && typeof value.cancelledAt === "string";
 }
 
 function isError(value: unknown): value is SubscriptionErrorResponse {
@@ -136,6 +145,22 @@ export function createRenewalRequest(activeSubscriptionId: number, packageId: nu
         () => httpClient.post(`/member/subscriptions/${activeSubscriptionId}/renewal-requests`, { packageId }),
         isRenewalRequestResponse,
         "Phản hồi yêu cầu gia hạn không đúng contract",
+    );
+}
+
+export function cancelPendingSubscription(subscriptionId: number) {
+    return request(
+        () => httpClient.post(`/member/subscriptions/${subscriptionId}/cancel-request`),
+        isCancellationResponse,
+        "Phản hồi hủy đăng ký không đúng contract",
+    );
+}
+
+export function cancelPendingRenewal(renewalRequestId: number) {
+    return request(
+        () => httpClient.post(`/member/renewal-requests/${renewalRequestId}/cancel`),
+        isCancellationResponse,
+        "Phản hồi hủy gia hạn không đúng contract",
     );
 }
 

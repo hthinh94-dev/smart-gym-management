@@ -810,8 +810,14 @@
           "request": {
             "method": "PUT",
             "header": [
-              { "key": "Authorization", "value": "Bearer {{memberToken}}" },
-              { "key": "Content-Type", "value": "application/json" }
+              {
+                "key": "Authorization",
+                "value": "Bearer {{memberToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
             ],
             "body": {
               "mode": "raw",
@@ -843,7 +849,12 @@
           ],
           "request": {
             "method": "GET",
-            "header": [{ "key": "Authorization", "value": "Bearer {{memberToken}}" }],
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{memberToken}}"
+              }
+            ],
             "url": "{{baseUrl}}/member/profile"
           }
         }
@@ -890,10 +901,19 @@
           "request": {
             "method": "POST",
             "header": [
-              { "key": "Authorization", "value": "Bearer {{memberToken}}" },
-              { "key": "Content-Type", "value": "application/json" }
+              {
+                "key": "Authorization",
+                "value": "Bearer {{memberToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
             ],
-            "body": { "mode": "raw", "raw": "{\n  \"recordDate\": \"{{progressDate}}\",\n  \"weightKg\": 72.20,\n  \"muscleMassKg\": 34.50,\n  \"fatMassKg\": 18.20\n}" },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"recordDate\": \"{{progressDate}}\",\n  \"weightKg\": 72.20,\n  \"muscleMassKg\": 34.50,\n  \"fatMassKg\": 18.20\n}"
+            },
             "url": "{{baseUrl}}/member/body-progress"
           }
         },
@@ -918,10 +938,19 @@
           "request": {
             "method": "POST",
             "header": [
-              { "key": "Authorization", "value": "Bearer {{memberToken}}" },
-              { "key": "Content-Type", "value": "application/json" }
+              {
+                "key": "Authorization",
+                "value": "Bearer {{memberToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
             ],
-            "body": { "mode": "raw", "raw": "{\n  \"recordDate\": \"{{progressDate}}\",\n  \"weightKg\": 71.80\n}" },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"recordDate\": \"{{progressDate}}\",\n  \"weightKg\": 71.80\n}"
+            },
             "url": "{{baseUrl}}/member/body-progress"
           }
         },
@@ -946,7 +975,12 @@
           ],
           "request": {
             "method": "GET",
-            "header": [{ "key": "Authorization", "value": "Bearer {{memberToken}}" }],
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{memberToken}}"
+              }
+            ],
             "url": "{{baseUrl}}/member/body-progress"
           }
         },
@@ -981,10 +1015,19 @@
           "request": {
             "method": "POST",
             "header": [
-              { "key": "Authorization", "value": "Bearer {{memberToken}}" },
-              { "key": "Content-Type", "value": "application/json" }
+              {
+                "key": "Authorization",
+                "value": "Bearer {{memberToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
             ],
-            "body": { "mode": "raw", "raw": "{\n  \"recordDate\": \"{{futureProgressDate}}\",\n  \"weightKg\": 72.20\n}" },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"recordDate\": \"{{futureProgressDate}}\",\n  \"weightKg\": 72.20\n}"
+            },
             "url": "{{baseUrl}}/member/body-progress"
           }
         },
@@ -1007,10 +1050,19 @@
           "request": {
             "method": "POST",
             "header": [
-              { "key": "Authorization", "value": "Bearer {{memberToken}}" },
-              { "key": "Content-Type", "value": "application/json" }
+              {
+                "key": "Authorization",
+                "value": "Bearer {{memberToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
             ],
-            "body": { "mode": "raw", "raw": "{\n  \"recordDate\": \"{{progressDate}}\",\n  \"weightKg\": 0\n}" },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"recordDate\": \"{{progressDate}}\",\n  \"weightKg\": 0\n}"
+            },
             "url": "{{baseUrl}}/member/body-progress"
           }
         },
@@ -1043,106 +1095,147 @@
       "item": [
         {
           "name": "01 - List Active Packages",
-          "event": [{
-            "listen": "test",
-            "script": {
-              "type": "text/javascript",
-              "exec": [
-                "pm.test('Active package catalog returns HTTP 200', () => pm.response.to.have.status(200));",
-                "const body = pm.response.json();",
-                "pm.expect(body.success).to.eql(true);",
-                "pm.expect(body.data).to.be.an('array');",
-                "if (body.data.length > 0) pm.collectionVariables.set('subscriptionPackageId', body.data[0].id);"
-              ]
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Active package catalog returns HTTP 200', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.expect(body.success).to.eql(true);",
+                  "pm.expect(body.data).to.be.an('array');",
+                  "if (body.data.length > 0) pm.collectionVariables.set('subscriptionPackageId', body.data[0].id);"
+                ]
+              }
             }
-          }],
-          "request": { "method": "GET", "header": [], "url": "{{baseUrl}}/packages" }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/packages"
+          }
         },
         {
           "name": "02 - Create New Subscription PENDING",
-          "event": [{
-            "listen": "test",
-            "script": {
-              "type": "text/javascript",
-              "exec": [
-                "pm.test('Create subscription returns HTTP 201', () => pm.response.to.have.status(201));",
-                "const body = pm.response.json();",
-                "pm.expect(body.success).to.eql(true);",
-                "pm.expect(body.data.status).to.eql('PENDING');",
-                "pm.expect(body.data).not.to.have.any.keys('startDate', 'endDate', 'password', 'passwordHash');",
-                "pm.collectionVariables.set('subscriptionId', body.data.subscriptionId);"
-              ]
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Create subscription returns HTTP 201', () => pm.response.to.have.status(201));",
+                  "const body = pm.response.json();",
+                  "pm.expect(body.success).to.eql(true);",
+                  "pm.expect(body.data.status).to.eql('PENDING');",
+                  "pm.expect(body.data).not.to.have.any.keys('startDate', 'endDate', 'password', 'passwordHash');",
+                  "pm.collectionVariables.set('subscriptionId', body.data.subscriptionId);"
+                ]
+              }
             }
-          }],
+          ],
           "request": {
             "method": "POST",
             "header": [
-              { "key": "Authorization", "value": "Bearer {{memberToken}}" },
-              { "key": "Content-Type", "value": "application/json" }
+              {
+                "key": "Authorization",
+                "value": "Bearer {{memberToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
             ],
-            "body": { "mode": "raw", "raw": "{\n  \"packageId\": {{subscriptionPackageId}}\n}" },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"packageId\": {{subscriptionPackageId}}\n}"
+            },
             "url": "{{baseUrl}}/member/subscriptions"
           }
         },
         {
           "name": "03 - Duplicate Pending SUB-006",
-          "event": [{
-            "listen": "test",
-            "script": {
-              "type": "text/javascript",
-              "exec": [
-                "pm.test('Duplicate pending returns HTTP 409 SUB-006', () => {",
-                "  pm.response.to.have.status(409);",
-                "  pm.expect(pm.response.json().errorCode).to.eql('SUB-006');",
-                "});"
-              ]
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Duplicate pending returns HTTP 409 SUB-006', () => {",
+                  "  pm.response.to.have.status(409);",
+                  "  pm.expect(pm.response.json().errorCode).to.eql('SUB-006');",
+                  "});"
+                ]
+              }
             }
-          }],
+          ],
           "request": {
             "method": "POST",
             "header": [
-              { "key": "Authorization", "value": "Bearer {{memberToken}}" },
-              { "key": "Content-Type", "value": "application/json" }
+              {
+                "key": "Authorization",
+                "value": "Bearer {{memberToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
             ],
-            "body": { "mode": "raw", "raw": "{\n  \"packageId\": {{subscriptionPackageId}}\n}" },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"packageId\": {{subscriptionPackageId}}\n}"
+            },
             "url": "{{baseUrl}}/member/subscriptions"
           }
         },
         {
           "name": "04 - Current Before Approval SUB-005",
-          "event": [{
-            "listen": "test",
-            "script": {
-              "type": "text/javascript",
-              "exec": [
-                "pm.test('Pending is not returned as current ACTIVE', () => {",
-                "  pm.response.to.have.status(404);",
-                "  pm.expect(pm.response.json().errorCode).to.eql('SUB-005');",
-                "});"
-              ]
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Pending is not returned as current ACTIVE', () => {",
+                  "  pm.response.to.have.status(404);",
+                  "  pm.expect(pm.response.json().errorCode).to.eql('SUB-005');",
+                  "});"
+                ]
+              }
             }
-          }],
+          ],
           "request": {
             "method": "GET",
-            "header": [{ "key": "Authorization", "value": "Bearer {{memberToken}}" }],
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{memberToken}}"
+              }
+            ],
             "url": "{{baseUrl}}/member/subscriptions/current"
           }
         },
         {
           "name": "05 - Missing Token ACC-005",
-          "event": [{
-            "listen": "test",
-            "script": {
-              "type": "text/javascript",
-              "exec": [
-                "pm.test('Missing token returns HTTP 401 ACC-005', () => {",
-                "  pm.response.to.have.status(401);",
-                "  pm.expect(pm.response.json().errorCode).to.eql('ACC-005');",
-                "});"
-              ]
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Missing token returns HTTP 401 ACC-005', () => {",
+                  "  pm.response.to.have.status(401);",
+                  "  pm.expect(pm.response.json().errorCode).to.eql('ACC-005');",
+                  "});"
+                ]
+              }
             }
-          }],
-          "request": { "method": "GET", "header": [], "url": "{{baseUrl}}/member/subscriptions/current" }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/member/subscriptions/current"
+          }
         }
       ]
     },
@@ -1153,85 +1246,178 @@
           "name": "01 - Admin List Pending Requests",
           "request": {
             "method": "GET",
-            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
             "url": "{{baseUrl}}/admin/subscriptions?status=PENDING&page=0&size=20"
           },
-          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
-            "pm.test('Admin pending list returns 200', () => pm.response.to.have.status(200));",
-            "const body = pm.response.json(); pm.expect(body.success).to.eql(true); pm.expect(body.data.content).to.be.an('array');"
-          ] } }]
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Admin pending list returns 200', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json(); pm.expect(body.success).to.eql(true); pm.expect(body.data.content).to.be.an('array');"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "02 - Admin List Renewal Requests",
           "request": {
             "method": "GET",
-            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
             "url": "{{baseUrl}}/admin/subscriptions?status=PENDING&requestType=RENEWAL&page=0&size=20"
           },
-          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
-            "pm.test('Admin renewal list returns 200', () => pm.response.to.have.status(200));",
-            "const body = pm.response.json(); pm.expect(body.success).to.eql(true); body.data.content.forEach(item => pm.expect(item.requestType).to.eql('RENEWAL'));"
-          ] } }]
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Admin renewal list returns 200', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json(); pm.expect(body.success).to.eql(true); body.data.content.forEach(item => pm.expect(item.requestType).to.eql('RENEWAL'));"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "03 - Member Create Renewal Request",
           "request": {
             "method": "POST",
             "header": [
-              { "key": "Authorization", "value": "Bearer {{memberToken}}" },
-              { "key": "Content-Type", "value": "application/json" }
+              {
+                "key": "Authorization",
+                "value": "Bearer {{memberToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
             ],
-            "body": { "mode": "raw", "raw": "{\n  \"packageId\": {{subscriptionPackageId}}\n}" },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"packageId\": {{subscriptionPackageId}}\n}"
+            },
             "url": "{{baseUrl}}/member/subscriptions/{{activeSubscriptionId}}/renewal-requests"
           },
-          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
-            "pm.test('Renewal request returns HTTP 201', () => pm.response.to.have.status(201));",
-            "const body = pm.response.json(); pm.expect(body.success).to.eql(true); pm.expect(body.data.renewalRequestStatus).to.eql('PENDING');"
-          ] } }]
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Renewal request returns HTTP 201', () => pm.response.to.have.status(201));",
+                  "const body = pm.response.json(); pm.expect(body.success).to.eql(true); pm.expect(body.data.renewalRequestStatus).to.eql('PENDING');"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "04 - Admin Approve Renewal",
           "request": {
             "method": "POST",
             "header": [
-              { "key": "Authorization", "value": "Bearer {{adminToken}}" },
-              { "key": "Content-Type", "value": "application/json" }
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
             ],
-            "body": { "mode": "raw", "raw": "{\n  \"requestType\": \"RENEWAL\"\n}" },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"requestType\": \"RENEWAL\"\n}"
+            },
             "url": "{{baseUrl}}/admin/subscriptions/{{renewalRequestId}}/approve"
           },
-          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
-            "pm.test('Renewal approval returns 200', () => pm.response.to.have.status(200));",
-            "const body = pm.response.json(); pm.expect(body.success).to.eql(true); pm.expect(body.data.renewalRequestStatus).to.eql('PROCESSED'); pm.expect(body.data.newEndDate).to.exist;"
-          ] } }]
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Renewal approval returns 200', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json(); pm.expect(body.success).to.eql(true); pm.expect(body.data.renewalRequestStatus).to.eql('PROCESSED'); pm.expect(body.data.newEndDate).to.exist;"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "05 - Admin Cancel New Subscription",
           "request": {
             "method": "POST",
             "header": [
-              { "key": "Authorization", "value": "Bearer {{adminToken}}" },
-              { "key": "Content-Type", "value": "application/json" }
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
             ],
-            "body": { "mode": "raw", "raw": "{\n  \"requestType\": \"NEW_SUBSCRIPTION\"\n}" },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"requestType\": \"NEW_SUBSCRIPTION\"\n}"
+            },
             "url": "{{baseUrl}}/admin/subscriptions/{{subscriptionId}}/cancel"
           },
-          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
-            "pm.test('Cancel returns 200', () => pm.response.to.have.status(200));",
-            "const body = pm.response.json(); pm.expect(body.success).to.eql(true); pm.expect(body.data.status).to.eql('CANCELLED');"
-          ] } }]
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Cancel returns 200', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json(); pm.expect(body.success).to.eql(true); pm.expect(body.data.status).to.eql('CANCELLED');"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "06 - Member Renewal Missing Token ACC-005",
           "request": {
             "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
-            "body": { "mode": "raw", "raw": "{\n  \"packageId\": {{subscriptionPackageId}}\n}" },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"packageId\": {{subscriptionPackageId}}\n}"
+            },
             "url": "{{baseUrl}}/member/subscriptions/{{activeSubscriptionId}}/renewal-requests"
           },
-          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
-            "pm.test('Missing token returns HTTP 401 ACC-005', () => { pm.response.to.have.status(401); pm.expect(pm.response.json().errorCode).to.eql('ACC-005'); });"
-          ] } }]
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Missing token returns HTTP 401 ACC-005', () => { pm.response.to.have.status(401); pm.expect(pm.response.json().errorCode).to.eql('ACC-005'); });"
+                ]
+              }
+            }
+          ]
         }
       ]
     },
@@ -1243,83 +1429,382 @@
           "request": {
             "method": "POST",
             "header": [
-              { "key": "Authorization", "value": "Bearer {{adminToken}}" },
-              { "key": "Content-Type", "value": "application/json" }
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
             ],
-            "body": { "mode": "raw", "raw": "{\n  \"ptUserId\": {{ptUserId}},\n  \"memberUserId\": {{memberId}}\n}" },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ptUserId\": {{ptUserId}},\n  \"memberUserId\": {{memberId}}\n}"
+            },
             "url": "{{baseUrl}}/admin/pt-assignments"
           },
-          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
-            "pm.test('Admin creates active assignment', () => pm.response.to.have.status(201));",
-            "const body = pm.response.json(); pm.expect(body.success).to.eql(true); pm.expect(body.data.active).to.eql(true);",
-            "pm.collectionVariables.set('ptMemberAssignmentId', body.data.id);"
-          ] } }]
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Admin creates active assignment', () => pm.response.to.have.status(201));",
+                  "const body = pm.response.json(); pm.expect(body.success).to.eql(true); pm.expect(body.data.active).to.eql(true);",
+                  "pm.collectionVariables.set('ptMemberAssignmentId', body.data.id);"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "02 - Admin List PT Assignments",
           "request": {
             "method": "GET",
-            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
             "url": "{{baseUrl}}/admin/pt-assignments"
           },
-          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
-            "pm.test('Admin assignment list returns 200', () => pm.response.to.have.status(200));",
-            "const body = pm.response.json(); pm.expect(body.success).to.eql(true); pm.expect(body.data).to.be.an('array');"
-          ] } }]
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Admin assignment list returns 200', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json(); pm.expect(body.success).to.eql(true); pm.expect(body.data).to.be.an('array');"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "03 - Admin Expiring 1 to 30 Days",
           "request": {
             "method": "GET",
-            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
             "url": "{{baseUrl}}/admin/subscriptions/expiring?withinDays=30"
           },
-          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
-            "pm.test('Admin expiry list follows 1..30 contract', () => pm.response.to.have.status(200));",
-            "const body = pm.response.json(); pm.expect(body.success).to.eql(true); body.data.forEach(item => { pm.expect(item.daysRemaining).to.be.within(1, 30); pm.expect(item.memberFullName).to.be.a('string'); pm.expect(item.memberEmail).to.be.a('string'); });"
-          ] } }]
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Admin expiry list follows 1..30 contract', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json(); pm.expect(body.success).to.eql(true); body.data.forEach(item => { pm.expect(item.daysRemaining).to.be.within(1, 30); pm.expect(item.memberFullName).to.be.a('string'); pm.expect(item.memberEmail).to.be.a('string'); });"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "04 - PT Sees Assigned Member Expiry",
           "request": {
             "method": "GET",
-            "header": [{ "key": "Authorization", "value": "Bearer {{ptToken}}" }],
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{ptToken}}"
+              }
+            ],
             "url": "{{baseUrl}}/pt/subscriptions/expiring"
           },
-          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
-            "pm.test('PT expiry list is read-only and scoped', () => pm.response.to.have.status(200));",
-            "const body = pm.response.json(); pm.expect(body.success).to.eql(true); body.data.forEach(item => pm.expect(item.daysRemaining).to.be.within(1, 30));"
-          ] } }]
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('PT expiry list is read-only and scoped', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json(); pm.expect(body.success).to.eql(true); body.data.forEach(item => pm.expect(item.daysRemaining).to.be.within(1, 30));"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "05 - Member Cannot Call Admin Assignment AUTH-002",
           "request": {
             "method": "GET",
-            "header": [{ "key": "Authorization", "value": "Bearer {{memberToken}}" }],
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{memberToken}}"
+              }
+            ],
             "url": "{{baseUrl}}/admin/pt-assignments"
           },
-          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
-            "pm.test('Member is forbidden from Admin assignment API', () => { pm.response.to.have.status(403); pm.expect(pm.response.json().errorCode).to.eql('AUTH-002'); });"
-          ] } }]
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Member is forbidden from Admin assignment API', () => { pm.response.to.have.status(403); pm.expect(pm.response.json().errorCode).to.eql('AUTH-002'); });"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "06 - Guest Cannot Call PT Expiry ACC-005",
-          "request": { "method": "GET", "header": [], "url": "{{baseUrl}}/pt/subscriptions/expiring" },
-          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
-            "pm.test('Missing token returns ACC-005', () => { pm.response.to.have.status(401); pm.expect(pm.response.json().errorCode).to.eql('ACC-005'); });"
-          ] } }]
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/pt/subscriptions/expiring"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Missing token returns ACC-005', () => { pm.response.to.have.status(401); pm.expect(pm.response.json().errorCode).to.eql('ACC-005'); });"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "07 - Admin Unassign PT Member",
           "request": {
             "method": "DELETE",
-            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
             "url": "{{baseUrl}}/admin/pt-assignments/{{ptMemberAssignmentId}}"
           },
-          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
-            "pm.test('Unassign is soft inactive', () => pm.response.to.have.status(200));",
-            "const body = pm.response.json(); pm.expect(body.success).to.eql(true); pm.expect(body.data.active).to.eql(false);"
-          ] } }]
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Unassign is soft inactive', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json(); pm.expect(body.success).to.eql(true); pm.expect(body.data.active).to.eql(false);"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Post-M3 - Months and Cancellation",
+      "description": "Run selectively after preparing the matching PENDING or ACTIVE record. IDs reuse variables created by Day 17-18 folders.",
+      "item": [
+        {
+          "name": "01 - Packages Use durationMonths",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/packages"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Packages return HTTP 200', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json(); pm.expect(body.success).to.eql(true);",
+                  "body.data.forEach(item => { pm.expect(item).to.have.property('durationMonths'); pm.expect(item).not.to.have.property('durationDays'); pm.expect(item.durationMonths).to.be.within(1, 36); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "02 - Member Cancel New PENDING",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{memberToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/member/subscriptions/{{subscriptionId}}/cancel-request"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Member cancellation returns HTTP 200', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json(); pm.expect(body.success).to.eql(true); pm.expect(body.data.status).to.eql('CANCELLED'); pm.expect(body.data.subscriptionId).to.eql(Number(pm.collectionVariables.get('subscriptionId')));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "03 - Member Cancel New Again CON-001",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{memberToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/member/subscriptions/{{subscriptionId}}/cancel-request"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Repeated cancellation returns HTTP 409', () => pm.response.to.have.status(409));",
+                  "const body = pm.response.json(); pm.expect(body.success).to.eql(false); pm.expect(body.errorCode).to.eql('CON-001');"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "04 - Member Cancel Renewal PENDING",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{memberToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/member/renewal-requests/{{renewalRequestId}}/cancel"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Member renewal cancellation returns HTTP 200', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json(); pm.expect(body.success).to.eql(true); pm.expect(body.data.status).to.eql('CANCELLED'); pm.expect(body.data.activeSubscriptionId).to.eql(Number(pm.collectionVariables.get('activeSubscriptionId')));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "05 - Admin List ACTIVE Subscriptions",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/admin/subscriptions?status=ACTIVE&page=0&size=20"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Admin active list returns HTTP 200', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json(); pm.expect(body.success).to.eql(true); pm.expect(body.data.content).to.be.an('array'); body.data.content.forEach(item => pm.expect(item.status).to.eql('ACTIVE'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "06 - Admin Cancel ACTIVE Subscription",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"requestType\": \"NEW_SUBSCRIPTION\"\n}"
+            },
+            "url": "{{baseUrl}}/admin/subscriptions/{{activeSubscriptionId}}/cancel"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Admin active cancellation returns HTTP 200', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json(); pm.expect(body.success).to.eql(true); pm.expect(body.data.status).to.eql('CANCELLED');"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "07 - Admin Cancel Renewal PENDING",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/admin/renewal-requests/{{renewalRequestId}}/cancel"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Admin renewal cancellation returns HTTP 200', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json(); pm.expect(body.success).to.eql(true); pm.expect(body.data.status).to.eql('CANCELLED');"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "08 - Cancellation Missing Token ACC-005",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/member/subscriptions/{{subscriptionId}}/cancel-request"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Missing token returns HTTP 401', () => pm.response.to.have.status(401));",
+                  "const body = pm.response.json(); pm.expect(body.success).to.eql(false); pm.expect(body.errorCode).to.eql('ACC-005');"
+                ]
+              }
+            }
+          ]
         }
       ]
     }

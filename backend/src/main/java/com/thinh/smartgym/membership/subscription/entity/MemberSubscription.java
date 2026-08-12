@@ -49,6 +49,9 @@ public class MemberSubscription extends BaseEntity {
     @Column(name = "package_duration_days_snapshot", nullable = false)
     private Short packageDurationDaysSnapshot;
 
+    @Column(name = "package_duration_months_snapshot", nullable = false)
+    private Byte packageDurationMonthsSnapshot;
+
     @Column(name = "package_price_snapshot", nullable = false, precision = 12, scale = 2)
     private BigDecimal packagePriceSnapshot;
 
@@ -85,6 +88,7 @@ public class MemberSubscription extends BaseEntity {
         this.membershipPackage = Objects.requireNonNull(membershipPackage, "membershipPackage is required");
         this.packageNameSnapshot = membershipPackage.getName();
         this.packageDurationDaysSnapshot = membershipPackage.getDurationDays();
+        this.packageDurationMonthsSnapshot = membershipPackage.getDurationMonths();
         this.packagePriceSnapshot = membershipPackage.getPrice();
         this.status = SubscriptionStatus.PENDING;
     }
@@ -92,7 +96,7 @@ public class MemberSubscription extends BaseEntity {
     public void approve(User admin, Instant approvedAt, LocalDate startDate) {
         this.status = SubscriptionStatus.ACTIVE;
         this.startDate = startDate;
-        this.endDate = startDate.plusDays(packageDurationDaysSnapshot);
+        this.endDate = startDate.plusMonths(packageDurationMonthsSnapshot);
         this.approvedBy = admin;
         this.approvedAt = approvedAt;
     }
@@ -105,9 +109,9 @@ public class MemberSubscription extends BaseEntity {
         this.endDate = Objects.requireNonNull(newEndDate, "newEndDate is required");
     }
 
-    public void cancel(User admin, Instant cancelledAt) {
+    public void cancel(User actor, Instant cancelledAt) {
         this.status = SubscriptionStatus.CANCELLED;
-        this.cancelledBy = Objects.requireNonNull(admin, "admin is required");
+        this.cancelledBy = Objects.requireNonNull(actor, "actor is required");
         this.cancelledAt = Objects.requireNonNull(cancelledAt, "cancelledAt is required");
     }
 

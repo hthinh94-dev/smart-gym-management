@@ -252,7 +252,7 @@ Hệ thống tuân thủ 16 nguyên tắc sau:
 | `name` | VARCHAR(100) | NOT NULL | Tên hiển thị. |
 | `normalized_name` | VARCHAR(100) | NOT NULL | Tên đã trim, chuyển lowercase và chuẩn hóa khoảng trắng. |
 | `description` | VARCHAR(1000) | NULL | Mô tả package. |
-| `duration_days` | SMALLINT | NOT NULL, CHECK (`duration_days BETWEEN 1 AND 3650`) | Thời lượng package theo BR-27. |
+| `duration_months` | TINYINT | NOT NULL, CHECK (`duration_months BETWEEN 1 AND 36`) | Thời lượng package hiện hành theo BR-28. |
 | `price` | DECIMAL(12,2) | NOT NULL, CHECK (`price >= 0`) | Giá package. |
 | `is_active` | BOOLEAN | NOT NULL, DEFAULT TRUE | Cờ soft delete. |
 | `created_at` | TIMESTAMP(6) | NOT NULL | Thời điểm tạo theo UTC. |
@@ -270,7 +270,7 @@ Hệ thống tuân thủ 16 nguyên tắc sau:
 | `member_id` | BIGINT | NOT NULL, FOREIGN KEY → `users.id`, ON DELETE RESTRICT | Member sở hữu subscription. |
 | `package_id` | BIGINT | NOT NULL, FOREIGN KEY → `membership_packages.id`, ON DELETE RESTRICT | Package được đăng ký. |
 | `package_name_snapshot` | VARCHAR(100) | NOT NULL | Tên package tại thời điểm tạo yêu cầu. |
-| `package_duration_days_snapshot` | SMALLINT | NOT NULL, CHECK (`package_duration_days_snapshot BETWEEN 1 AND 3650`) | Thời lượng được chốt. |
+| `package_duration_months_snapshot` | TINYINT | NOT NULL, CHECK (`package_duration_months_snapshot BETWEEN 1 AND 36`) | Thời lượng tháng được chốt. |
 | `package_price_snapshot` | DECIMAL(12,2) | NOT NULL, CHECK (`package_price_snapshot >= 0`) | Giá được chốt. |
 | `status` | VARCHAR(20) | NOT NULL, DEFAULT `'PENDING'`, CHECK (`status IN ('PENDING','ACTIVE','EXPIRED','CANCELLED')`) | Vòng đời subscription. |
 | `start_date` | DATE | NULL | Ngày bắt đầu sau khi duyệt. |
@@ -364,7 +364,7 @@ AND current_date < end_date
 | `member_id` | BIGINT | NOT NULL, FOREIGN KEY → `users.id`, ON DELETE RESTRICT | Member gửi yêu cầu. |
 | `active_subscription_id` | BIGINT | NOT NULL, FOREIGN KEY → `member_subscriptions.id`, ON DELETE RESTRICT | Subscription ACTIVE được gia hạn. |
 | `package_id` | BIGINT | NOT NULL, FOREIGN KEY → `membership_packages.id`, ON DELETE RESTRICT | Package dùng cho gia hạn. |
-| `package_duration_days_snapshot` | SMALLINT | NOT NULL, CHECK (`package_duration_days_snapshot BETWEEN 1 AND 3650`) | Số ngày được cộng khi duyệt. |
+| `package_duration_months_snapshot` | TINYINT | NOT NULL, CHECK (`package_duration_months_snapshot BETWEEN 1 AND 36`) | Số tháng được cộng khi duyệt. |
 | `status` | VARCHAR(20) | NOT NULL, DEFAULT `'PENDING'`, CHECK (`status IN ('PENDING','PROCESSED')`) | Trạng thái yêu cầu gia hạn trong phạm vi MVP. |
 | `previous_end_date` | DATE | NULL | End date trước khi xử lý. |
 | `new_end_date` | DATE | NULL | End date sau khi cộng dồn. |
@@ -408,7 +408,7 @@ transaction xử lý renewal.
 1. Khóa hoặc kiểm tra version của renewal request và active subscription.
 2. Xác minh request `PENDING`, package `is_active = true` và subscription còn hiệu lực theo BR-25.
 3. Gán `previous_end_date = active_subscription.end_date`.
-4. Tính `new_end_date = previous_end_date + package_duration_days_snapshot`.
+4. Tính `new_end_date = previous_end_date.plusMonths(package_duration_months_snapshot)`.
 5. Cập nhật `active_subscription.end_date = new_end_date`.
 6. Chuyển renewal request thành `PROCESSED` và lưu người xử lý.
 7. Commit toàn bộ thay đổi trong một transaction.
@@ -781,7 +781,7 @@ Không thêm `GUEST` vào `RoleName`. Nếu bổ sung Enum mới trong quá trì
 
 - `member_profiles.meals_per_day`: từ 1 đến 6 theo BR-23.
 - `member_profiles.workout_days_per_week`: từ 1 đến 7.
-- `membership_packages.duration_days`: từ 1 đến 3650 theo BR-27.
+- `membership_packages.duration_months`: từ 1 đến 36 theo BR-28.
 - `membership_packages.price`: không âm theo BR-27.
 - `workout_plan_exercises.planned_sets`: từ 1 đến 5 theo BR-09A.
 - `workout_plan_exercises.planned_reps`: từ 1 đến 30 theo BR-09A.
@@ -1010,3 +1010,35 @@ File này được xem là hoàn thành khi thỏa mãn đồng thời:
 - Enum khớp các tài liệu File 05, 08, 09 và 10.
 - Mermaid ERD biểu diễn đúng quan hệ một-một, một-nhiều và nhiều-nhiều.
 - Không có nội dung tạm, kiểu dữ liệu chưa chốt hoặc câu mô tả thay cho constraint vật lý.
+## Schema hiện hành sau M3 - Flyway V12-V13
+
+V1-V11 được giữ nguyên. `membership_packages` có `duration_months` CHECK 1-36;
+`member_subscriptions` có `package_duration_months_snapshot`; renewal có snapshot
+tháng, `cancelled_by_user_id`, `cancelled_at` và status `CANCELLED`. Cột ngày cũ
+được giữ tương thích nhưng không còn là nguồn tính thời hạn. Dữ liệu chuẩn được
+đổi 30->1, 90->3, 180->6, 365->12 tháng.
+
+## Thiết kế mục tiêu sau M3 - bảng `notifications` (chưa migration)
+
+Schema Flyway hiện hành vẫn có 27 bảng. Khi Notification Center được triển khai
+sau này, mô hình mục tiêu tăng lên **28 bảng**; không sửa migration cũ và chưa
+chốt số version migration kế tiếp.
+
+| Cột | Kiểu | Ràng buộc |
+|---|---|---|
+| `id` | BIGINT | PK, auto increment |
+| `recipient_user_id` | BIGINT | NOT NULL, FK `users(id)` ON DELETE RESTRICT |
+| `type` | VARCHAR(50) | NOT NULL, CHECK theo 10 `NotificationType` đã chốt |
+| `title` | VARCHAR(150) | NOT NULL, plain text |
+| `message` | VARCHAR(500) | NOT NULL, plain text |
+| `target_url` | VARCHAR(255) | NOT NULL, internal absolute path |
+| `reference_type` | VARCHAR(50) | NOT NULL |
+| `reference_id` | BIGINT | NULL khi event không có numeric resource |
+| `deduplication_key` | VARCHAR(190) | NOT NULL, unique |
+| `read_at` | TIMESTAMP(6) | NULL, UTC |
+| `created_at`, `updated_at` | TIMESTAMP(6) | NOT NULL, UTC |
+
+Index mục tiêu: `(recipient_user_id, read_at, created_at DESC, id DESC)` cho
+unread/list và `(recipient_user_id, created_at DESC, id DESC)` cho pagination.
+Unique `uk_notifications_deduplication_key` chống producer lặp. Không dùng JSON,
+không snapshot toàn Entity và giữ notification suốt MVP; không hard delete.

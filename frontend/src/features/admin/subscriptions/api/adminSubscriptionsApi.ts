@@ -82,6 +82,7 @@ export function isCancelSubscriptionResponse(value: unknown): value is CancelSub
     return isRecord(value)
         && Number.isInteger(value.subscriptionId)
         && value.status === "CANCELLED"
+        && typeof value.cancelledBy === "string"
         && typeof value.cancelledAt === "string";
 }
 
@@ -141,7 +142,7 @@ async function execute<T>(
 }
 
 export function getAdminSubscriptions(filters: {
-    status?: "PENDING";
+    status?: "PENDING" | "ACTIVE";
     requestType?: SubscriptionRequestType;
     page: number;
     size: number;
@@ -171,4 +172,20 @@ export function cancelSubscription(id: number) {
         () => httpClient.post(`/admin/subscriptions/${id}/cancel`, { requestType: "NEW_SUBSCRIPTION" }),
         isCancelSubscriptionResponse,
     );
+}
+
+export function cancelRenewalRequest(id: number) {
+    return execute(
+        () => httpClient.post(`/admin/renewal-requests/${id}/cancel`),
+        isCancelRenewalResponse,
+    );
+}
+
+function isCancelRenewalResponse(value: unknown): value is { renewalRequestId: number; status: "CANCELLED"; activeSubscriptionId: number; cancelledBy: string; cancelledAt: string } {
+    return isRecord(value)
+        && Number.isInteger(value.renewalRequestId)
+        && value.status === "CANCELLED"
+        && Number.isInteger(value.activeSubscriptionId)
+        && typeof value.cancelledBy === "string"
+        && typeof value.cancelledAt === "string";
 }

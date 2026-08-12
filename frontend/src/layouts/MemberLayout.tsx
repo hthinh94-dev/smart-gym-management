@@ -1,4 +1,4 @@
-import { NavLink, Outlet, useNavigate } from "react-router-dom";
+import { Link, NavLink, Outlet, useNavigate } from "react-router-dom";
 import { useAuth } from "../features/auth/hooks/useAuth";
 
 export function MemberLayout() {
@@ -14,7 +14,7 @@ export function MemberLayout() {
         <div className="member-shell">
             <a className="skip-link" href="#main-content">Chuyển đến nội dung chính</a>
             <header className="member-topbar">
-                <div className="member-brand" aria-label="Smart Gym">
+                <Link className="member-brand" to="/" aria-label="Về trang chủ Smart Gym">
                     <div className="brand-badge member-brand-badge" aria-hidden="true">
                         <div className="brand-mark-bar"><span /></div>
                         <strong>SMART GYM</strong>
@@ -24,7 +24,7 @@ export function MemberLayout() {
                         <strong>SMART GYM</strong>
                         <span>Khu vực hội viên</span>
                     </div>
-                </div>
+                </Link>
 
                 <nav className="member-nav" aria-label="Điều hướng khu vực hội viên">
                     <NavLink end to="/member" className={({ isActive }) => isActive ? "active" : ""}>

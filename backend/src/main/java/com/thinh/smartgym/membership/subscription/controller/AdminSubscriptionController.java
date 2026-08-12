@@ -42,6 +42,10 @@ public class AdminSubscriptionController {
                     com.thinh.smartgym.common.exception.ErrorCode.VALIDATION_ERROR,
                     java.util.Map.of("field", "page/size", "constraint", "page >= 0 và size từ 1 đến 100"));
         }
+        if ("ACTIVE".equalsIgnoreCase(status)) {
+            return ApiResponse.success("Lấy danh sách subscription ACTIVE thành công",
+                    approvalService.listActive(principal, page, size));
+        }
         if (!"PENDING".equalsIgnoreCase(status)) {
             return ApiResponse.success("Không có request phù hợp", new PageResponse<>(java.util.List.of(), 0, 0, page, size));
         }

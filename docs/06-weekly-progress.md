@@ -846,3 +846,49 @@ cho ngày sau.
 
 **Kết luận:** Source Ngày 19 hoàn thành và backend/frontend dùng cùng contract.
 Full regression M1-M3 và full manual QA được giữ đúng lịch Ngày 20; chưa deploy.
+## Ngày 20 — Full Local QA và đóng gate M3 (11/08/2026)
+
+- [x] Chuẩn bị QA local: MySQL, `.env` ngoài Git, tài khoản QA riêng và dữ liệu
+  kiểm thử không dùng credential thật.
+- [x] Backend full regression: **382/382 test pass**, không có failure, error
+  hoặc skipped bất thường; Flyway validate **13 migration**, schema version 13,
+  Hibernate khởi động thành công trên MySQL 8.0.44.
+- [x] Frontend full regression: **165/165 test pass** trên 37 test files;
+  Vite production build pass.
+- [x] Localhost manual QA đã được xác nhận cho Landing/Auth/Profile,
+  Membership/Subscription/Renewal/Cancel, SubscriptionGuard, expiry reminder,
+  Admin/PT ownership và các trạng thái loading/error/empty/success.
+- [x] Swagger/OpenAPI và Postman đã được kiểm tra theo các flow Auth, Package,
+  Subscription, Renewal, Cancellation, Expiry và PT ownership; collection hiện
+  có **55 request**, OpenAPI source có **28 operation**.
+- [x] Không còn lỗi P0/P1 được ghi nhận trong phạm vi M3 và backlog cancellation.
+- [x] Cập nhật README, API contract, Postman và báo cáo; không tạo minh chứng giả.
+- [ ] Deploy Gate 1 chưa thực hiện; giữ đúng phạm vi Ngày 21.
+
+**Kết luận:** Ngày 20 đạt quality gate local. M3 và backlog hardening sau M3 đã
+được kiểm thử trên local; bước kế tiếp là Deploy Gate 1 Ngày 21, không mở thêm
+feature trước khi deploy và smoke test hoàn tất.
+
+## Cập nhật backlog sau M3 - 11/08/2026
+
+- [x] API/package chuyển sang `durationMonths` 1-36, phép cộng theo tháng lịch.
+- [x] Flyway V12-V13 bổ sung snapshot tháng và cancellation audit.
+- [x] Member hủy đăng ký/renewal `PENDING`; Admin xem/hủy `ACTIVE` và hủy renewal.
+- [x] Frontend Việt hóa Admin Packages, thêm confirm/loading/error/cache refresh.
+- [x] Backend **382/382**, Frontend **165/165**, production build pass.
+- [x] Bổ sung integration test MySQL cho hủy đồng thời, rollback hủy thất bại
+  và xác nhận record CANCELLED không chặn yêu cầu PENDING mới.
+- [x] Người dùng chạy nghiệm thu thủ công Postman và localhost theo
+  `docs/post-m3-manual-test-guide.md`.
+- [x] Postman thêm folder `Post-M3 - Months and Cancellation`.
+
+## Kế hoạch Notification Center sau M3 (12/08/2026)
+
+- [x] Đã rà soát scope, dependency, business rules, database mục tiêu, API,
+  kiến trúc event, UI dùng chung, test plan và lịch M6/M7.
+- [x] Chọn Ngày 34 cho persistence/REST/bell nền và Ngày 37 cho producer
+  Membership/PT/expiry cùng Docker hardening; ngày 35/39 vẫn là QA.
+- [x] Chốt database + REST polling 45 giây; real-time transport, broker,
+  push/email/SMS và microservice riêng nằm ngoài MVP.
+- [ ] Chưa viết source Backend/Frontend, chưa tạo Flyway migration, chưa chạy
+  test Notification và chưa xác nhận chức năng hoạt động.

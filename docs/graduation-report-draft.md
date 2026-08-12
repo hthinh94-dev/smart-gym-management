@@ -261,9 +261,9 @@ Ba mươi bốn Acceptance Criteria theo cấu trúc Given–When–Then đượ
 | Business Rule | BR-03, BR-04, BR-05, BR-24, BR-25 |
 | RESTful API | `POST /api/v1/admin/subscriptions/{id}/approve` |
 
-**Luồng đăng ký mới:** Service khóa phạm vi subscription của Member, chuẩn hóa các bản ghi `ACTIVE` đã hết hiệu lực sang `EXPIRED`, sau đó kiểm tra không còn subscription hợp lệ trước khi kích hoạt request. `startDate` là ngày phê duyệt; `endDate` là mốc exclusive được tính bằng `startDate + durationDays`.
+**Luồng đăng ký mới:** Service khóa phạm vi subscription của Member, chuẩn hóa các bản ghi `ACTIVE` đã hết hiệu lực sang `EXPIRED`, sau đó kiểm tra không còn subscription hợp lệ trước khi kích hoạt request. `startDate` là ngày phê duyệt; `endDate` là mốc exclusive được tính bằng `startDate + durationMonths`.
 
-**Luồng gia hạn:** Service khóa Renewal Request và subscription đích, xác minh subscription còn hiệu lực, cộng `durationDays` vào `endDate`, rồi chuyển request sang `PROCESSED`. Các thay đổi hoàn thành trong cùng transaction.
+**Luồng gia hạn:** Service khóa Renewal Request và subscription đích, xác minh subscription còn hiệu lực, cộng `durationMonths` vào `endDate`, rồi chuyển request sang `PROCESSED`. Các thay đổi hoàn thành trong cùng transaction.
 
 Hai nhánh phê duyệt dùng chung endpoint nhưng được phân biệt bằng `requestType = NEW_SUBSCRIPTION` hoặc `requestType = RENEWAL`. Nhờ đó, Backend tải đúng loại yêu cầu ngay cả khi Subscription và Renewal Request có giá trị khóa chính trùng nhau.
 
@@ -649,7 +649,7 @@ Không tạo phân vùng PT trong Sitemap của MVP. `ROLE_PT` chỉ tồn tại
 
 **Luồng khởi tạo và sử dụng của Member:** Anonymous Guest xem gói tập hoặc đăng ký tài khoản, sau đó đăng nhập và hoàn thiện hồ sơ thể trạng. Member chọn Package, gửi yêu cầu đăng ký và theo dõi trạng thái `PENDING`. Sau khi Admin phê duyệt, Subscription chuyển sang `ACTIVE`; Member có thể yêu cầu recommendation, xem Workout Plan `DRAFT`, kích hoạt giáo án, ghi Workout Log và xem tiến độ. Luồng này kết nối UC-01, UC-02, UC-03, UC-04, UC-05, UC-07, UC-08 và UC-09.
 
-**Luồng gia hạn:** Member đang có Subscription hợp lệ gửi Renewal Request. Admin xử lý request bằng nhánh `requestType = RENEWAL`; hệ thống cộng `durationDays` vào `endDate` hiện hành và chuyển request sang `PROCESSED`, không tạo thêm Subscription `ACTIVE`.
+**Luồng gia hạn:** Member đang có Subscription hợp lệ gửi Renewal Request. Admin xử lý request bằng nhánh `requestType = RENEWAL`; hệ thống cộng `durationMonths` vào `endDate` hiện hành và chuyển request sang `PROCESSED`, không tạo thêm Subscription `ACTIVE`.
 
 **Luồng quản trị:** Admin đăng nhập, quản lý Package và Exercise, xử lý yêu cầu Subscription, xem danh sách User và thay đổi trạng thái tài khoản. Khi tài khoản bị khóa, Subscription không thay đổi; request bảo vệ tiếp theo của tài khoản đó bị `AccountStatusGuard` từ chối.
 
@@ -1124,7 +1124,7 @@ mapping, không sửa migration cũ và không tạo migration trùng. Entity
 | `name` | `name` | `VARCHAR(100)` | Tên hiển thị, bắt buộc |
 | `normalizedName` | `normalized_name` | `VARCHAR(100)` | Unique, dùng để kiểm tra trùng |
 | `description` | `description` | `VARCHAR(1000)` | Có thể null |
-| `durationDays` | `duration_days` | `SMALLINT` | Từ 1 đến 3650 |
+| `durationMonths` | `duration_months` | `TINYINT` | Từ 1 đến 36 |
 | `price` | `price` | `DECIMAL(12,2)` | Không âm |
 | `active`/`isActive()` | `is_active` | `TINYINT(1)` | Mặc định true |
 | `createdAt` | `created_at` | `TIMESTAMP(6)` | Audit, không đổi khi update |
@@ -1151,12 +1151,12 @@ runtime được ném ra ngoài transaction để rollback toàn bộ thao tác.
 
 Endpoint `GET /api/v1/packages` được permit trong `SecurityConfiguration`,
 không yêu cầu JWT và chỉ truy vấn package active theo thứ tự ổn định
-`durationDays`, sau đó `id`. Controller không trả Entity trực tiếp mà trả
+`durationMonths`, sau đó `id`. Controller không trả Entity trực tiếp mà trả
 `MembershipPackageResponse` với các trường công khai:
 
 - `id`.
 - `name`.
-- `durationDays`.
+- `durationMonths`.
 - `price`.
 - `description`.
 
@@ -1172,7 +1172,7 @@ và ngừng bán bằng DELETE soft inactive. Các endpoint Admin nằm dưới
 `/api/v1/admin/**`, yêu cầu `ROLE_ADMIN` và tiếp tục gọi `AccountStatusGuard` để
 token cũ của Admin bị khóa hoặc vô hiệu hóa không thể thao tác.
 
-Request tạo/cập nhật chỉ nhận `name`, `durationDays`, `price`, `description`;
+Request tạo/cập nhật chỉ nhận `name`, `durationMonths`, `price`, `description`;
 client không thể tự gán `isActive`. Package mới active mặc định. Update không
 thay đổi `createdAt`, không tự kích hoạt lại package inactive và không làm thay
 đổi subscription hiện có.
@@ -1236,7 +1236,7 @@ không bao gồm phê duyệt, hủy, gia hạn hoặc SubscriptionGuard đầy 
 
 `MemberSubscription` ánh xạ trực tiếp bảng `member_subscriptions` đã có trong
 Flyway V3. Entity giữ liên kết `member` và `membershipPackage`, đồng thời lưu
-độc lập `packageNameSnapshot`, `packageDurationDaysSnapshot` và
+độc lập `packageNameSnapshot`, `packageDurationMonthsSnapshot` và
 `packagePriceSnapshot`. Vì vậy khi Admin đổi giá, tên hoặc vô hiệu hóa package,
 request đã tạo vẫn giữ đúng dữ liệu tại thời điểm đăng ký. Subscription mới có
 trạng thái `PENDING`, chưa có `startDate`, `endDate` hoặc `approvedAt`; ngày
@@ -1337,3 +1337,54 @@ assignment active và không có thao tác duyệt, hủy hoặc gia hạn.
 
 Full regression M1-M3, manual localhost và deploy thuộc Local QA Ngày 20 và
 Deploy Gate 1. Ngày 19 hoàn thành source M3, chưa deploy.
+## 4.14. Hoàn thiện backlog sau M3 - Package theo tháng và cancellation
+
+Contract gói tập được chuyển sang `durationMonths` 1-36 và tính ngày kết thúc bằng
+`LocalDate.plusMonths`. Flyway V12-V13 bổ sung snapshot tháng, trạng thái renewal
+`CANCELLED` và audit mà không sửa V1-V11.
+
+Member có thể hủy đăng ký mới/renewal `PENDING` của chính mình. Admin có thể hủy
+request chờ, renewal chờ và subscription `ACTIVE`. Service lấy identity từ JWT,
+gọi AccountStatusGuard, khóa bản ghi, lưu `cancelledBy/cancelledAt` và giữ snapshot.
+Hủy renewal không đổi `endDate`; hủy subscription không đổi trạng thái tài khoản.
+
+Frontend Việt hóa Admin Packages, hiển thị tháng, thêm danger action, dialog xác
+nhận, loading/disabled state và tăng typography desktop. Kết quả tự động: Flyway
+validate 13 migration, Backend **382/382**, Frontend **165/165**, Vite build pass;
+OpenAPI có 28 operation và Postman có 55 request.
+
+## 4.15. Local QA M1-M3 và đóng Ngày 20
+
+Ngày 20 thực hiện quality gate local theo kế hoạch, không mở thêm feature. Backend
+chạy `mvnw.cmd clean test` đạt 382/382 test; Flyway validate 13 migration và
+Hibernate khởi động thành công trên MySQL 8.0.44. Frontend chạy full Vitest đạt
+165/165 test trên 37 test files và Vite production build pass.
+
+Các flow Landing/Auth, Profile/Calculator/Body Progress, Package Catalog,
+Subscription lifecycle, Renewal/Cancel, SubscriptionGuard, expiry reminder và
+PT ownership đã được kiểm tra qua localhost, Swagger và Postman theo test guide.
+Kết quả không ghi nhận lỗi P0/P1. Postman collection có 55 request và OpenAPI
+source có 28 operation. Các API AI/Workout vẫn chưa thuộc M1-M3 và không được
+đánh dấu đã triển khai.
+
+Ngày 20 hoàn thành local gate. Deploy Gate 1 được thực hiện ở Ngày 21; snapshot
+này chưa tuyên bố deploy staging thành công.
+
+## Phần thiết kế tương lai - Notification Center M6/M7
+
+Phần này là thiết kế được phê duyệt, chưa thuộc kết quả hiện thực. Hệ thống dự
+kiến bổ sung Notification Center lưu MySQL và cung cấp REST polling cho Admin,
+Member, PT. Mô hình mục tiêu có bảng `notifications`, quan hệ nhiều-một tới
+`users`, unread/readAt, route nội bộ, reference và deduplication key. API gồm
+list phân trang, unread count, mark-read và mark-all.
+
+Kiến trúc chọn application event với listener AFTER_COMMIT cho các sự kiện
+Membership/Renewal/PT assignment và scheduled producer cho hạn 30/5/1/expired.
+Lựa chọn này giữ transaction nghiệp vụ độc lập; unique dedup key ngăn job/listener
+tạo trùng. Frontend dùng chuông, badge, dropdown và trang tất cả thông báo dùng
+chung giữa ba layout, poll 45 giây và refetch khi focus. WebSocket, SSE, broker,
+push, email/SMS và microservice riêng được giữ cho hướng phát triển sau MVP.
+
+Kế hoạch triển khai chia hai phần: nền persistence/API/UI ở Ngày 34 M6; producer
+và hardening ở Ngày 37 M7; full QA ở Ngày 35 và 39. Chưa có test result,
+screenshot triển khai hoặc tuyên bố chức năng hoạt động trong phiên bản hiện tại.

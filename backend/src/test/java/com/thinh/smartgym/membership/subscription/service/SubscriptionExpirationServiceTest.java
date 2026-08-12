@@ -45,7 +45,7 @@ class SubscriptionExpirationServiceTest {
                 "Expiration Package " + suffix, "expiration-package-" + suffix,
                 null, (short) 30, new BigDecimal("300000")));
         MemberSubscription subscription = new MemberSubscription(member, membershipPackage);
-        subscription.approve(member, Instant.parse("2026-07-11T01:00:00Z"), businessDate.minusDays(30));
+        subscription.approve(member, Instant.parse("2026-07-11T01:00:00Z"), businessDate.minusMonths(1).minusDays(1));
         subscription = subscriptionRepository.saveAndFlush(subscription);
 
         SubscriptionExpirationService service = new SubscriptionExpirationService(

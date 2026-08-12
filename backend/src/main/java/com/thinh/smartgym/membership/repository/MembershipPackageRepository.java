@@ -8,7 +8,7 @@ import java.util.Optional;
 
 public interface MembershipPackageRepository extends JpaRepository<MembershipPackage, Long> {
 
-    List<MembershipPackage> findByActiveTrueOrderByDurationDaysAscIdAsc();
+    List<MembershipPackage> findByActiveTrueOrderByDurationMonthsAscIdAsc();
 
     List<MembershipPackage> findAllByOrderByCreatedAtDescIdDesc();
 

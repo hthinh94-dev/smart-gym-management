@@ -9,7 +9,7 @@ import java.time.Instant;
 public record MembershipPackageResponse(
         Long id,
         String name,
-        Integer durationDays,
+        Integer durationMonths,
         BigDecimal price,
         String description,
         Boolean isActive,

@@ -69,7 +69,7 @@ class BusinessExceptionTest {
                 .doesNotHaveDuplicates()
                 .containsExactlyInAnyOrder(
                         "ACC-001", "ACC-002", "ACC-004", "ACC-006",
-                        "ACC-007", "PROF-001", "CON-001", "SUB-002", "SUB-003",
+                        "ACC-007", "PROF-001", "SUB-001", "CON-001", "SUB-002", "SUB-003",
                         "SUB-004", "SUB-005", "SUB-006", "SUB-007",
                         "VAL-001", "SYS-001"
                 );

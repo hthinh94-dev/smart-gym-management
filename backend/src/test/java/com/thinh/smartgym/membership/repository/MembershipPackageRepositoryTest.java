@@ -35,7 +35,7 @@ class MembershipPackageRepositoryTest {
         MembershipPackage inactivePackage = save("Inactive " + suffix, "inactive " + suffix, 15, false);
         MembershipPackage shortPackage = save("Short " + suffix, "short " + suffix, 30, true);
 
-        var result = membershipPackageRepository.findByActiveTrueOrderByDurationDaysAscIdAsc();
+        var result = membershipPackageRepository.findByActiveTrueOrderByDurationMonthsAscIdAsc();
 
         assertThat(result).contains(shortPackage, longPackage).doesNotContain(inactivePackage);
         assertThat(result.indexOf(shortPackage)).isLessThan(result.indexOf(longPackage));
@@ -55,7 +55,7 @@ class MembershipPackageRepositoryTest {
                 .get()
                 .extracting(MembershipPackage::isActive)
                 .isEqualTo(false);
-        assertThat(membershipPackageRepository.findByActiveTrueOrderByDurationDaysAscIdAsc())
+        assertThat(membershipPackageRepository.findByActiveTrueOrderByDurationMonthsAscIdAsc())
                 .doesNotContain(membershipPackage);
     }
 
@@ -134,12 +134,12 @@ class MembershipPackageRepositoryTest {
         return transaction;
     }
 
-    private MembershipPackage save(String name, String normalizedName, int durationDays, boolean active) {
+    private MembershipPackage save(String name, String normalizedName, int durationMonths, boolean active) {
         MembershipPackage membershipPackage = new MembershipPackage(
                 name,
                 normalizedName,
                 null,
-                (short) durationDays,
+                (short) durationMonths,
                 new BigDecimal("100000.00")
         );
         if (!active) {

@@ -35,3 +35,11 @@ Nghiên cứu, thiết kế và xây dựng một hệ thống quản lý phòng
 #### Nhóm 3: Triển khai & Vận hành (Deployment & Operations)
 - **Giao diện Demo:** Thiết kế và xây dựng giao diện người dùng (Frontend) trực quan, đáp ứng tốt trải nghiệm người dùng (UX) bằng framework React để phục vụ quá trình trình diễn và đánh giá hệ thống.
 - **Đóng gói hệ thống:** Đóng gói các thành phần phần mềm bao gồm Back-end (Spring Boot), Front-end (React) và Cơ sở dữ liệu (MySQL) bằng công nghệ Container hóa (Docker) nhằm tối ưu quy trình triển khai, bảo trì và đảm bảo tính nhất quán trên các môi trường vận hành khác nhau.
+
+### Mở rộng được phê duyệt sau M3 - Notification Center
+
+Hệ thống dự kiến bổ sung trung tâm thông báo lưu trong MySQL cho Admin, Member
+và PT. Frontend nhận dữ liệu bằng REST polling có kiểm soát, không dùng cơ chế
+real-time. Thông báo phản ánh sự kiện Membership, Renewal, expiry và PT
+assignment đã thành công; không thay thế kiểm tra trạng thái và RBAC của tài
+nguyên đích. Đây là thiết kế cho M6/M7, chưa phải chức năng đã hiện thực.

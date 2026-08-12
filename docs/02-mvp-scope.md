@@ -19,7 +19,7 @@ Mọi nguồn lực cốt lõi sẽ tập trung hoàn thiện tuyệt đối nh�
   - *Mô tả:* Quản lý thông tin thể chất chi tiết gồm: họ tên, `dateOfBirth`, `gender`, chiều cao (`heightCm`), cân nặng (`weightKg`), tối đa hai mục tiêu (`fitnessGoals`: `MUSCLE_GAIN`, `WEIGHT_GAIN`, `FAT_LOSS`, `WEIGHT_LOSS`), mục tiêu chính (`fitnessGoal`), cân nặng đích (`targetWeightKg` khi tăng/giảm cân), trình độ (`fitnessLevel`: `BEGINNER`, `INTERMEDIATE`, `ADVANCED`), mức độ hoạt động (`activityLevel`: `SEDENTARY`, `LIGHTLY_ACTIVE`, `MODERATELY_ACTIVE`, `VERY_ACTIVE`), tần suất (`workoutDaysPerWeek`), thời lượng tối đa (`maxSessionMinutes`), thiết bị (`availableEquipment`), nhóm cơ ưu tiên (`targetMuscleGroups`) và hạn chế vận động (`injuryConstraints`, `mobilityLimitNotes`). **Dữ liệu dinh dưỡng:** `dietaryPreference` (`OMNIVORE`, `VEGETARIAN`, `VEGAN`), `foodAllergies`, `excludedFoods`, `mealsPerDay`.
   - *Liên kết kỹ thuật:* Dữ liệu từ hồ sơ thể trạng là đầu vào (Input Payload) bắt buộc cho thuật toán tính toán chỉ số sinh học ở Back-end và là ngữ cảnh (Context) gửi sang AI API để cá nhân hóa giáo án. Trường `activityLevel` cung cấp hệ số tương ứng (Sedentary ×1.2, Lightly Active ×1.375, Moderately Active ×1.55, Very Active ×1.725) đưa vào công thức tính TDEE tại Backend.
 - **Quản lý gói dịch vụ phòng tập (Membership Management):**
-  - *Mô tả:* Quản trị viên (Admin) thực hiện CRUD danh mục các gói tập. Hội viên gửi yêu cầu đăng ký gói tập, hệ thống tạo Subscription ở trạng thái **PENDING**; Admin xác nhận mô phỏng tại Dashboard để chuyển sang **ACTIVE**. Khi gia hạn một gói đang ACTIVE: `newEndDate = currentEndDate + packageDuration`. Vòng đời trạng thái: `PENDING → ACTIVE → EXPIRED` và `PENDING/ACTIVE → CANCELLED`. Một subscription chỉ hợp lệ khi `status = ACTIVE` và `startDate <= currentDate < endDate`; `endDate` là mốc hết hiệu lực không bao gồm ngày đó (exclusive). Quyền sử dụng tính năng cao cấp luôn được kiểm tra động theo điều kiện này, không phụ thuộc việc Scheduled Job đã kịp đổi trạng thái sang `EXPIRED` hay chưa. **Lưu ý:** Hết hạn subscription chỉ chặn việc tạo recommendation AI, kích hoạt giáo án và ghi workout log mới; user vẫn đăng nhập, xem dữ liệu lịch sử và gửi yêu cầu gia hạn bình thường. Admin không được khóa tài khoản người dùng chỉ vì hội viên hết hạn gói tập.
+  - *Mô tả:* Quản trị viên (Admin) thực hiện CRUD danh mục các gói tập. Hội viên gửi yêu cầu đăng ký gói tập, hệ thống tạo Subscription ở trạng thái **PENDING**; Admin xác nhận mô phỏng tại Dashboard để chuyển sang **ACTIVE**. Khi gia hạn một gói đang ACTIVE: `newEndDate = currentEndDate.plusMonths(packageDurationMonthsSnapshot)`. Vòng đời trạng thái: `PENDING → ACTIVE → EXPIRED` và `PENDING/ACTIVE → CANCELLED`. Một subscription chỉ hợp lệ khi `status = ACTIVE` và `startDate <= currentDate < endDate`; `endDate` là mốc hết hiệu lực không bao gồm ngày đó (exclusive). Quyền sử dụng tính năng cao cấp luôn được kiểm tra động theo điều kiện này, không phụ thuộc việc Scheduled Job đã kịp đổi trạng thái sang `EXPIRED` hay chưa. **Lưu ý:** Hết hạn subscription chỉ chặn việc tạo recommendation AI, kích hoạt giáo án và ghi workout log mới; user vẫn đăng nhập, xem dữ liệu lịch sử và gửi yêu cầu gia hạn bình thường. Admin không được khóa tài khoản người dùng chỉ vì hội viên hết hạn gói tập.
   - *Liên kết kỹ thuật:* Trạng thái ACTIVE được kiểm tra qua Method Security Annotation tại các API chức năng cao cấp. Không tích hợp cổng thanh toán thực; chỉ mô phỏng luồng xác nhận nội bộ (Mock Approval Flow).
 - **Thư viện bài tập nền tảng (Exercise Library):**
   - *Mô tả:* Admin quản trị danh mục bài tập gồm `name`, nhóm cơ chính (`primaryMuscleGroup`), nhóm cơ phụ (`secondaryMuscleGroups`), kiểu chuyển động (`movementPattern`), vùng cơ thể tác động (`targetBodyRegions`), thiết bị bắt buộc (`equipmentRequired`), độ khó (`difficultyLevel`), tag chống chỉ định (`contraindicationTags`), hướng dẫn (`instructionText`) và trạng thái (`isActive`). Thiết lập API hỗ trợ phân trang, tìm kiếm và lọc trên giao diện React.
@@ -69,3 +69,22 @@ Các tính năng phức tạp, tốn nhiều thời gian tích hợp và kiểm 
 Để bảo vệ tiến độ dự án và đạt được kết quả nghiệm thu tốt nhất trước Hội đồng:
 1. **Cam kết Feature Freeze:** Đóng băng toàn bộ các tính năng nâng cao (nhóm Should-have và Won't-have) cho đến khi 100% các tính năng thuộc nhóm Must-have được phát triển, kiểm thử liên kết (End-to-End) và đảm bảo không có lỗi nghiêm trọng phát sinh.
 2. **Kiểm soát Scope Creep:** Bất kỳ đề xuất bổ sung tính năng mới nào trong quá trình phát triển đều phải được đưa ra thảo luận, đánh giá tác động thời gian và chỉ được chấp thuận nếu không ảnh hưởng đến hạn chót bàn giao của đồ án.
+## Phạm vi bổ sung sau M3
+
+MVP hiện bao gồm package theo tháng (`durationMonths` 1-36), Member tự hủy yêu
+cầu đăng ký/gia hạn còn `PENDING`, Admin hủy renewal và subscription `ACTIVE`,
+cùng audit người/thời điểm hủy. Chức năng này không mở rộng sang thanh toán,
+hoàn tiền hoặc khóa tài khoản tự động.
+
+## Phạm vi mở rộng đã duyệt cho M6-M7 - Notification Center
+
+**Bắt buộc:** thông báo lưu database; REST API phân trang; unread count;
+mark-read/mark-all; chuông, badge, dropdown và trang tất cả thông báo cho Admin,
+Member, PT; ownership lấy từ JWT principal; AccountStatusGuard; REST polling 45
+giây và refetch on focus. Producer chỉ gắn với nghiệp vụ thật của Membership,
+Renewal, expiry và PT assignment.
+
+**Ngoài phạm vi giai đoạn đầu:** WebSocket, SSE, Redis Pub/Sub,
+Kafka/RabbitMQ, push điện thoại, email/SMS, đồng bộ đa thiết bị real-time, retry
+queue phân tán và microservice thông báo riêng. Các mục này chỉ là hướng mở rộng
+sau MVP. Thiết kế không làm thay đổi kết quả đã nghiệm thu M1-M3.
