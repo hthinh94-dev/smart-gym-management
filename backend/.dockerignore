@@ -1,0 +1,11 @@
+.env
+.env.*
+!.env.example
+.git
+.gitignore
+.idea
+.vscode
+target
+*.log
+Dockerfile*
+README.md

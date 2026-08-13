@@ -1370,6 +1370,22 @@ source có 28 operation. Các API AI/Workout vẫn chưa thuộc M1-M3 và khôn
 Ngày 20 hoàn thành local gate. Deploy Gate 1 được thực hiện ở Ngày 21; snapshot
 này chưa tuyên bố deploy staging thành công.
 
+## 4.16. Minh chứng Local QA M3 và Deploy Gate 1
+
+Bộ minh chứng Ngày 20 gồm bảy ảnh chụp trực tiếp trên localhost tại
+`docs/evidence/m3/`, bao phủ Landing Page, hồ sơ và gói tập Member, quản lý package,
+duyệt yêu cầu, cảnh báo hết hạn của Admin và màn hình read-only của PT. Các ảnh
+không chứa password, JWT hoặc secret và không dùng ảnh web deploy thay cho kết quả
+QA local. Cùng thời điểm chụp, regression được chạy lại với 382 Backend test và
+165 Frontend test đều pass; Vite production build thành công.
+
+Deploy Gate 1 ghi nhận frontend root trên Vercel và các endpoint health, package,
+OpenAPI của Backend Render hoạt động; CORS chỉ cho phép origin đã cấu hình.
+Deep-link `/member/profile` ban đầu trả `404 NOT_FOUND`; sau khi redeploy revision
+có SPA rewrite, route đã trả ứng dụng React, chuyển khách chưa xác thực về `/login`
+và không ghi nhận console error. Deploy Gate 1 vì vậy được xác nhận pass ngày
+13/08/2026; ảnh deploy không được dùng thay cho bộ evidence localhost Ngày 20.
+
 ## Phần thiết kế tương lai - Notification Center M6/M7
 
 Phần này là thiết kế được phê duyệt, chưa thuộc kết quả hiện thực. Hệ thống dự

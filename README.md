@@ -106,7 +106,12 @@ Backlog sau M3 đã được hiện thực local:
 Ngày 20 đã hoàn tất full local QA M1–M3 trên Backend, Frontend, Swagger,
 Postman và localhost. Backend đạt 382/382 test, Frontend đạt 165/165 test,
 Flyway validate 13 migration và Vite production build pass. Deploy Gate 1
-được chuyển sang Ngày 21; chưa có deploy staging trong snapshot local này.
+được chuyển sang Ngày 21. Frontend demo hiện có tại
+`https://smart-gym-management-sigma.vercel.app/` và Backend tại
+`https://smart-gym-backend-m3.onrender.com`; health, package API, OpenAPI và CORS
+allowlist đã pass smoke test. Direct navigation tới `/member/profile` trả ứng dụng
+React và điều hướng khách chưa xác thực về `/login`, xác nhận SPA rewrite hoạt động.
+Deploy Gate 1 đã pass ngày 13/08/2026.
 
 Các API AI/Workout chưa được triển khai. Thứ tự tiếp theo được quản lý tại
 [Implementation Plan](./docs/14-implementation-plan.md).

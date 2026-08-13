@@ -48,7 +48,7 @@ Nguồn đối chiếu chính:
 | R9 | Recommendation, kích hoạt plan và ghi workout log phải kiểm tra subscription hợp lệ động. |
 | R10 | Ngày code phải viết test cùng chức năng và chỉ chạy targeted unit/integration test cho phần vừa thay đổi; không bắt buộc full regression, production build hoặc test thủ công localhost. |
 | R11 | Ngày cuối mỗi milestone được dành riêng cho full local QA và fix: chạy toàn bộ Backend test, Frontend test/build, kiểm thử thủ công localhost, sửa lỗi rồi chạy lại đến khi pass. |
-| R12 | Deploy web theo cụm: M1-M3 ngày 12/08, M4-M6 ngày 27/08, final ngày 31/08. |
+| R12 | Deploy web theo cụm trên hạ tầng demo $0: Frontend Vercel Hobby, Backend Render Free và MySQL Aiven Free; M1-M3 ngày 12/08, M4-M6 ngày 27/08, final ngày 31/08. |
 | R13 | Không làm mobile app hoặc tối ưu giao diện mobile; chỉ kiểm tra desktop/laptop. |
 | R14 | Không chuyển sang milestone tiếp theo nếu ngày local QA/fix chưa pass; mỗi milestone phải có tài liệu, commit sạch, demo local và tag phiên bản. |
 | R15 | Không thêm Should-have mới ngoài Landing Page và PT expiry view đã được chốt trong kế hoạch tăng tốc. |
@@ -60,7 +60,7 @@ Nguồn đối chiếu chính:
 | M1 | 27/07 - 01/08 - Hoàn thành local | Authentication, Security, OpenAPI, React shell | Register, Login, JWT, RBAC, khóa/mở khóa | `v0.1.0-m1-auth` |
 | M2 | **03/08 - 06/08** | Member Profile, Calculator, Body Progress nền | Cập nhật profile, tính BMI/BMR/TDEE/macros, ghi cân nặng | `v0.2.0-m2-profile` |
 | M3 | **07/08 - 11/08** | Landing Page, Membership, Renewal, SubscriptionGuard, expiry reminder | Guest xem Landing/gói; Member đăng ký/gia hạn; Admin duyệt; Admin/PT thấy thời hạn | `v0.3.0-m3-membership` |
-| Deploy 1 | **12/08** | Deploy và regression M1-M3 | Full flow Landing/Auth/Profile/Membership pass trên web | `deploy-m1-m3` |
+| Deploy 1 | **12/08** | Aiven MySQL Free + Render Backend Free + Vercel Frontend Hobby; regression M1-M3 | Full flow Landing/Auth/Profile/Membership pass trên Internet | `deploy-m1-m3` |
 | M4 | **13/08 - 17/08** | Exercise Library và Workout Plan core | Exercise CRUD, seed, plan activation, fallback nền | `v0.4.0-m4-exercise-workout` |
 | M5 | **18/08 - 22/08** | AI Hybrid Recommendation | AI/fallback tạo DRAFT plan, validator và whitelist hoạt động | `v0.5.0-m5-ai-recommendation` |
 | M6 | **23/08 - 26/08** | Workout Log và Progress Analytics | Ghi log, lịch sử và biểu đồ tiến trình | `v0.6.0-m6-progress` |
@@ -114,9 +114,160 @@ Deploy Gate vẫn chưa được tính là hoàn thành và tiếp tục theo c�
 
 ### Deploy Gate 1 - M1 đến M3
 
-| Ngày | Công việc | Gate bắt buộc |
+#### Kiến trúc deployment $0 đã chốt
+
+```text
+Browser
+  -> HTTPS -> Vercel Hobby: React 19 + TypeScript + Vite, output `dist`
+  -> HTTPS -> Render Free Web Service: Docker + Java 21 + Spring Boot 3.4.3
+  -> TLS   -> Aiven Free: MySQL 8 demo tách khỏi MySQL local
+```
+
+Đây là môi trường demo đồ án, không phải production thương mại. Vercel chỉ chứa
+static frontend và biến public `VITE_API_BASE_URL`; JWT secret và thông tin MySQL
+chỉ đặt trong Render secrets. Render kết nối Aiven bằng JDBC/TLS. Flyway của
+Backend tạo schema từ V1 đến **V13**, sau đó Hibernate chỉ `ddl-auto=validate`.
+
+#### Hiện trạng phải xử lý trong Ngày 21
+
+1. Frontend dùng Vite, `npm.cmd run build`, output `frontend/dist`, BrowserRouter
+   và `VITE_API_BASE_URL`; chưa có SPA rewrite cho Vercel.
+2. Backend dùng Java 21/Spring Boot/MySQL/Flyway; chưa có Dockerfile và
+   `application.yml` chưa đọc `PORT` do Render cấp.
+3. Database local đang ở Flyway V13; không có database Internet và không được
+   đưa dữ liệu người dùng thật lên môi trường demo.
+4. Repository chưa có Dockerfile, `.dockerignore`, `vercel.json`, Render Blueprint
+   hoặc Docker Compose. Ngày 21 chỉ containerize Backend; Frontend để Vercel build
+   trực tiếp. Docker Compose toàn hệ thống vẫn là NFR/local packaging Ngày 37.
+
+#### File cần tạo hoặc cập nhật trong Ngày 21
+
+| File | Thay đổi bắt buộc |
+| --- | --- |
+| `backend/Dockerfile` | Multi-stage build bằng Maven/JDK 21 và runtime Java 21; chạy JAR bằng user không đặc quyền; expose 8080 nhưng ứng dụng vẫn đọc `PORT`. |
+| `backend/.dockerignore` | Loại `.env`, `target`, log, IDE và file không cần trong build context. |
+| `backend/src/main/resources/application.yml` | Thêm `server.port: ${PORT:8080}`; giữ Flyway enabled, V1-V13 và `ddl-auto=validate`; không hardcode secret/host production. |
+| `backend/.env.example`, `.env.example` | Bổ sung `PORT` và ví dụ JDBC TLS không chứa credential; giữ đúng các biến source đang dùng. |
+| `frontend/vercel.json` | Rewrite mọi route SPA về `/index.html` để truy cập trực tiếp/refresh/bookmark không 404. |
+| `frontend/.env.example` | Giữ local URL và thêm comment mẫu URL Render `/api/v1`; không thêm Backend secret. |
+| `README.md` | Hướng dẫn Vercel/Render/Aiven, URL demo, cold start và cách chạy local. |
+| `docs/06-weekly-progress.md`, `docs/evidence/deploy-m1-m3/README.md` | Chỉ ghi kết quả thật sau deploy/test; lưu URL, commit, checklist, defect và ảnh không chứa token/credential. |
+
+Không tạo `frontend/Dockerfile` hoặc `frontend/nginx.conf` trong Ngày 21 vì Vercel
+build Vite trực tiếp. Không tạo migration mới chỉ để deploy và tuyệt đối không sửa
+V1-V13 đã áp dụng.
+
+#### Environment variables đúng với source hiện tại
+
+| Variable | Nơi dùng | Local | Production demo | Secret? |
+| --- | --- | --- | --- | --- |
+| `VITE_API_BASE_URL` | Vercel/Frontend | `http://localhost:8080/api/v1` | `https://<render-service>.onrender.com/api/v1` | Không |
+| `PORT` | Render/Backend | `8080` hoặc bỏ trống | Render cấp tự động | Không |
+| `DB_URL` | Render/Backend | Có thể bỏ để ghép từ `DB_HOST...` | Aiven JDBC URL có TLS, không chứa trong Git | Có |
+| `DB_USER` | Render/Backend | QA local | Aiven service user | Có |
+| `DB_PASSWORD` | Render/Backend | QA local | Aiven password | Có |
+| `JWT_SECRET` | Render/Backend | Secret QA tối thiểu 32 byte | Secret riêng, tối thiểu 32 byte | Có |
+| `JWT_ACCESS_TOKEN_EXPIRATION_MS` | Render/Backend | `3600000` | `3600000` | Không |
+| `CORS_ALLOWED_ORIGINS` | Render/Backend | `http://localhost:5173` | URL Vercel chính xác, không dùng `*` | Không |
+| `SUBSCRIPTION_EXPIRATION_CRON` | Render/Backend | `0 5 0 * * *` | Giữ cron đã chốt | Không |
+
+`DB_HOST`, `DB_PORT` và `DB_NAME` chỉ là fallback local khi không đặt `DB_URL`;
+production ưu tiên `DB_URL` do Aiven cấp. `AI_API_KEY` chưa được Backend M1-M3 sử
+dụng nên không đưa vào Render ở Deploy Gate 1.
+
+#### Ngày 21 - 12/08/2026 (8-10 giờ)
+
+| Thời gian | Việc phải thực hiện | Gate/đầu ra |
 | --- | --- | --- |
-| **Ngày 21 - 12/08** | Deploy Backend, Frontend và database; cấu hình environment, CORS, JWT, Flyway; test Landing/Auth/Profile/Package/Subscription/Renewal/expiry reminder | Full flow M1-M3 pass trên web; không còn lỗi P0/P1; chỉ sau đó mới chuyển M4 |
+| 08:00-08:30 | Xác nhận branch `chore/day-21-deploy-gate-1`, tag `v0.3.0-m3-membership`, working tree sạch; kiểm tra tài khoản Vercel/Render/Aiven và region khả dụng | Không thao tác bằng credential trong source hoặc ảnh chụp |
+| 08:30-10:00 | Tạo Backend Dockerfile/.dockerignore, thêm `PORT`, cập nhật env example; tạo `frontend/vercel.json` và rà `VITE_API_BASE_URL` | Docker image Backend build được; các route hiện có có SPA fallback |
+| 10:00-11:15 | Production-like local: `mvnw.cmd clean verify`, Frontend test/build, chạy Backend từ image với MySQL local; kiểm tra startup/Flyway/Hibernate/JWT/CORS/API/Router | Full automation pass; origin hợp lệ được phép, origin lạ bị từ chối |
+| 11:15-12:00 | Commit và push deployment preparation lên branch Ngày 21 | GitHub có source deploy, không có `.env`, token, password, `target` hoặc `dist` |
+| 13:00-14:00 | Tạo **Aiven for MySQL Free**, chọn database demo rỗng, tải CA/thông tin TLS khi cần và đặt secrets trên Render | Database Internet tách local, không có dữ liệu thật |
+| 14:00-15:15 | Tạo Render Free Web Service từ GitHub, root directory `backend`, Docker runtime; đặt env; deploy và theo dõi log | Health/OpenAPI/public Package API hoạt động; Flyway V1-V13 pass; schema version 13 |
+| 15:15-16:00 | Tạo Vercel Hobby project từ GitHub, root `frontend`, build `npm run build`, output `dist`, đặt `VITE_API_BASE_URL` | Landing/Login/Register mở được qua HTTPS; refresh route không 404 |
+| 16:00-16:30 | Đặt `CORS_ALLOWED_ORIGINS=https://<vercel-domain>` trên Render rồi redeploy; không whitelist preview wildcard | Request từ domain chính pass; origin ngoài whitelist fail |
+| 16:30-18:00 | Smoke test và functional regression M1-M3 trên Internet theo các stream dưới đây; ghi defect, ảnh và thời gian cold start | Không còn P0/P1; không tính deploy thành công chỉ vì build pass |
+| 18:00-19:00 | Fix lỗi deployment nếu có, chạy lại targeted/full test theo ảnh hưởng, redeploy; cập nhật README/progress/evidence/phần báo cáo; commit/push/tag | `main` sạch, tag `deploy-m1-m3`; chỉ sau đó mới bắt đầu M4 |
+
+#### Lệnh kiểm tra và Git trong Ngày 21
+
+```powershell
+cd backend
+.\mvnw.cmd clean verify
+
+cd ..\frontend
+npm.cmd test
+npm.cmd run build
+
+cd ..
+git status --short
+git add backend/Dockerfile backend/.dockerignore `
+  backend/src/main/resources/application.yml backend/.env.example .env.example `
+  frontend/vercel.json frontend/.env.example
+git commit -m "chore(deploy): prepare render vercel and aiven deployment"
+git push -u origin chore/day-21-deploy-gate-1
+```
+
+Sau khi Internet regression pass và tài liệu đã cập nhật:
+
+```powershell
+git add README.md docs/06-weekly-progress.md docs/14-implementation-plan.md `
+  docs/evidence/deploy-m1-m3
+git commit -m "docs(deploy): record m1-m3 free deployment gate"
+git push
+
+git switch main
+git merge --no-ff chore/day-21-deploy-gate-1
+git push origin main
+git tag -a deploy-m1-m3 -m "Deploy Gate 1 passed on Vercel Render and Aiven"
+git push origin deploy-m1-m3
+```
+
+Không merge/tag nếu smoke test chưa pass hoặc còn P0/P1.
+
+#### Kế hoạch kiểm thử theo functional stream lớn
+
+1. **Frontend/Public:** `/`, `/login`, `/register`; Landing và public package;
+   truy cập trực tiếp, refresh, bookmark và route không tồn tại; không kiểm tra
+   mobile. Route `/packages` độc lập chưa tồn tại nên không tự thêm vào gate.
+2. **Authentication & Account:** Register, Login, restore session, JWT, `/users/me`,
+   lock/unlock, unauthorized 401, forbidden 403 và điều hướng theo ROLE_MEMBER,
+   ROLE_ADMIN, ROLE_PT.
+3. **Member Profile & Calculation:** `/member/profile`, cập nhật Profile,
+   BMI/BMR/TDEE/calories/macros và `/member/progress`; kiểm tra ownership.
+4. **Membership:** public/Admin Package, Member tạo/hủy subscription, Admin
+   approve/cancel, renewal, start/end date, SubscriptionGuard và trạng thái.
+5. **Expiry & PT assignment:** Admin xem expiry 1-30 ngày; PT chỉ xem Member được
+   gán tại `/pt/subscriptions/expiring`; Member thấy cảnh báo 30/5/1 ngày.
+6. **Deployment/Security regression:** health, OpenAPI 28 operation, Flyway history
+   V13, CORS allow/deny, TLS, không lộ secret/log nhạy cảm và cold-start recovery.
+
+#### Free-tier và rủi ro vận hành
+
+- **Vercel Hobby:** miễn phí cho dự án cá nhân/phi thương mại, có quota theo tháng;
+  vượt quota có thể phải chờ chu kỳ khôi phục. Chỉ deploy static Vite, không đặt
+  secrets Backend. `vercel.json` là bắt buộc vì BrowserRouter.
+- **Render Free:** service sleep sau khoảng 15 phút không có inbound traffic và
+  cold start có thể khoảng một phút; filesystem là ephemeral; giới hạn 750 free
+  instance-hours/workspace/tháng cùng quota bandwidth/build. Trước demo phải gọi
+  health trước 2-3 phút và không lưu file/database trong container.
+- **Aiven Free MySQL:** không yêu cầu thẻ và không giới hạn thời gian theo tài liệu
+  hiện hành, nhưng Aiven có quyền power off service không có sử dụng ban đầu hoặc
+  không có hoạt động liên tục. Phải kiểm tra trạng thái database trước buổi demo và
+  giữ script/seed demo có thể chạy lại; không tuyên bố miễn phí vĩnh viễn/SLA cao.
+- **Kết nối Aiven:** dùng TLS, kiểm tra JDBC parameters/CA theo connection info thực
+  tế; sai URL, user, password hoặc region sẽ làm Render startup/Flyway thất bại.
+- **CORS/HTTPS:** chỉ whitelist domain Vercel production chính xác. Preview URL đổi
+  theo deployment không tự được phép; test bằng production domain.
+- **Flyway:** database Aiven phải rỗng; Backend duy nhất chạy V1-V13; không dùng
+  `ddl-auto=create/update`, không sửa migration cũ và không import schema draft.
+- **JWT:** tạo secret production riêng; đổi secret làm mọi token cũ mất hiệu lực,
+  đây là hành vi chấp nhận được khi redeploy demo nhưng phải đăng nhập lại.
+
+**Gate bắt buộc:** Full M1-M3 pass trên Internet; Flyway V13; CORS/TLS/JWT/RBAC
+đúng; không còn P0/P1; URL và evidence đã ghi nhận; tag `deploy-m1-m3` đã push.
+Chỉ sau đó mới chuyển M4.
 
 ### M4 - Exercise Library và Workout Plan core
 
@@ -261,6 +412,21 @@ Sau full automation, khởi động Backend/Frontend và kiểm thử thủ côn
 pass trên Backend, Frontend, Swagger, Postman và localhost. Không thêm feature
 trong ngày QA. Deploy Gate 1 chuyển sang Ngày 21; chỉ sau deploy và smoke test
 pass mới bắt đầu M4.
+
+## Trạng thái Deploy Gate 1 — Ngày 21 (13/08/2026)
+
+- [x] Cấu hình deploy Backend/Frontend/database đã được chuẩn bị trên branch
+  `chore/day-21-deploy-gate-1`.
+- [x] Regression local đạt 382 Backend test, 165 Frontend test và production
+  build pass; evidence localhost M3 đã được lưu.
+- [x] Vercel root, Render health/package/OpenAPI và CORS allowlist pass.
+- [x] `VERCEL-SPA-404` đã đóng sau redeploy: truy cập trực tiếp
+  `/member/profile` trả ứng dụng React và điều hướng về Login thay vì trang lỗi
+  Vercel; console không có error.
+- [x] Đủ điều kiện merge `main`, tạo/push tag deploy và bắt đầu M4.
+
+**Gate status:** `PASS` ngày 13/08/2026. Root URL, deep-link SPA, Backend health,
+package API, OpenAPI và CORS allowlist đều đạt smoke test.
 
 ## Kế hoạch bổ sung Notification Center sau M3
 
