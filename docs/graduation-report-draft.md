@@ -1351,7 +1351,7 @@ Hủy renewal không đổi `endDate`; hủy subscription không đổi trạng 
 Frontend Việt hóa Admin Packages, hiển thị tháng, thêm danger action, dialog xác
 nhận, loading/disabled state và tăng typography desktop. Kết quả tự động: Flyway
 validate 13 migration, Backend **382/382**, Frontend **165/165**, Vite build pass;
-OpenAPI có 28 operation và Postman có 55 request.
+OpenAPI có 29 operation và Postman có 55 request.
 
 ## 4.15. Local QA M1-M3 và đóng Ngày 20
 
@@ -1364,7 +1364,7 @@ Các flow Landing/Auth, Profile/Calculator/Body Progress, Package Catalog,
 Subscription lifecycle, Renewal/Cancel, SubscriptionGuard, expiry reminder và
 PT ownership đã được kiểm tra qua localhost, Swagger và Postman theo test guide.
 Kết quả không ghi nhận lỗi P0/P1. Postman collection có 55 request và OpenAPI
-source có 28 operation. Các API AI/Workout vẫn chưa thuộc M1-M3 và không được
+source có 29 operation. Các API AI/Workout vẫn chưa thuộc M1-M3 và không được
 đánh dấu đã triển khai.
 
 Ngày 20 hoàn thành local gate. Deploy Gate 1 được thực hiện ở Ngày 21; snapshot
@@ -1385,6 +1385,10 @@ Deep-link `/member/profile` ban đầu trả `404 NOT_FOUND`; sau khi redeploy r
 có SPA rewrite, route đã trả ứng dụng React, chuyển khách chưa xác thực về `/login`
 và không ghi nhận console error. Deploy Gate 1 vì vậy được xác nhận pass ngày
 13/08/2026; ảnh deploy không được dùng thay cho bộ evidence localhost Ngày 20.
+Docker image Backend cũng được build lại thành công bằng Java 21 và chạy với user
+không đặc quyền. Theo phạm vi điều chỉnh do chủ dự án xác nhận, các flow Internet
+cần tài khoản Member/Admin/PT được hoãn sang đợt sau; báo cáo chỉ xác nhận smoke
+hạ tầng/public và không tuyên bố các flow có đăng nhập đã pass trên môi trường deploy.
 
 ## Phần thiết kế tương lai - Notification Center M6/M7
 

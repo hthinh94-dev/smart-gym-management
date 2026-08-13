@@ -240,7 +240,7 @@ Không merge/tag nếu smoke test chưa pass hoặc còn P0/P1.
    approve/cancel, renewal, start/end date, SubscriptionGuard và trạng thái.
 5. **Expiry & PT assignment:** Admin xem expiry 1-30 ngày; PT chỉ xem Member được
    gán tại `/pt/subscriptions/expiring`; Member thấy cảnh báo 30/5/1 ngày.
-6. **Deployment/Security regression:** health, OpenAPI 28 operation, Flyway history
+6. **Deployment/Security regression:** health, OpenAPI 29 operation, Flyway history
    V13, CORS allow/deny, TLS, không lộ secret/log nhạy cảm và cold-start recovery.
 
 #### Free-tier và rủi ro vận hành
@@ -265,9 +265,12 @@ Không merge/tag nếu smoke test chưa pass hoặc còn P0/P1.
 - **JWT:** tạo secret production riêng; đổi secret làm mọi token cũ mất hiệu lực,
   đây là hành vi chấp nhận được khi redeploy demo nhưng phải đăng nhập lại.
 
-**Gate bắt buộc:** Full M1-M3 pass trên Internet; Flyway V13; CORS/TLS/JWT/RBAC
-đúng; không còn P0/P1; URL và evidence đã ghi nhận; tag `deploy-m1-m3` đã push.
-Chỉ sau đó mới chuyển M4.
+**Gate bắt buộc sau điều chỉnh ngày 13/08/2026:** full M1-M3 pass trên local;
+Internet pass cho root/deep-link, health, public Package, OpenAPI, CORS/TLS và
+không lộ secret; URL/evidence được ghi nhận; tag `deploy-m1-m3` đã push. Các flow
+Internet cần tài khoản Member/Admin/PT được chủ dự án chủ động hoãn, phải kiểm tra
+sau và không được ghi là đã pass trước khi thực hiện. Chỉ sau gate hạ tầng này mới
+chuyển M4.
 
 ### M4 - Exercise Library và Workout Plan core
 
@@ -406,7 +409,7 @@ Sau full automation, khởi động Backend/Frontend và kiểm thử thủ côn
 - [x] Tài liệu và Postman được đồng bộ.
 - [x] Manual Postman + localhost QA trước commit/tag kế tiếp.
 - [x] Flyway validate 13 migration; schema local version 13.
-- [x] OpenAPI source có 28 operation; Postman collection có 55 request.
+- [x] OpenAPI source có 29 operation; Postman collection có 55 request.
 
 **Kết luận Ngày 20:** Full local QA M1-M3 và phần hardening cancellation đã
 pass trên Backend, Frontend, Swagger, Postman và localhost. Không thêm feature
@@ -424,6 +427,10 @@ pass mới bắt đầu M4.
   `/member/profile` trả ứng dụng React và điều hướng về Login thay vì trang lỗi
   Vercel; console không có error.
 - [x] Đủ điều kiện merge `main`, tạo/push tag deploy và bắt đầu M4.
+- [x] Docker image build bằng Java 21, non-root user; các env example và README
+  deploy đã đồng bộ với Aiven/Render/Vercel.
+- [ ] Credentialed Internet regression cho Member/Admin/PT được chủ dự án hoãn;
+  không nằm trong gate hạ tầng Ngày 21 sau điều chỉnh và chưa được tuyên bố pass.
 
 **Gate status:** `PASS` ngày 13/08/2026. Root URL, deep-link SPA, Backend health,
 package API, OpenAPI và CORS allowlist đều đạt smoke test.

@@ -84,7 +84,7 @@ Source M3 đến Ngày 19:
 - Frontend có khu vực Admin, Member và PT, route protection theo role, cảnh báo
   hết hạn và đủ loading/error/empty/data state cho phạm vi Ngày 19.
 - Targeted gate Ngày 19 đạt 22 Backend test và 57 Frontend test. OpenAPI hiện có
-  28 operation; Postman có 55 request xuyên suốt M1–M3 và phần hardening sau M3.
+  29 operation; Postman có 55 request xuyên suốt M1–M3 và phần hardening sau M3.
 
 Backlog sau M3 đã được hiện thực local:
 
@@ -189,6 +189,7 @@ Các biến được hỗ trợ:
 
 | Biến | Bắt buộc | Mô tả |
 | --- | --- | --- |
+| `PORT` | Không | Cổng Backend; mặc định `8080`, Render tự cấp khi deploy |
 | `DB_HOST` | Không | Mặc định `localhost` |
 | `DB_PORT` | Không | Mặc định `3306` |
 | `DB_NAME` | Không | Mặc định `smart_gym_management` |
@@ -298,6 +299,50 @@ npm run dev
 - Member progress: `http://localhost:5173/member/progress`
 - Admin users: `http://localhost:5173/admin/users`
 - API base URL local: `http://localhost:8080/api/v1`
+
+## Deploy demo với Aiven, Render và Vercel
+
+Môi trường demo hiện tại:
+
+- Frontend: `https://smart-gym-management-sigma.vercel.app/`
+- Backend: `https://smart-gym-backend-m3.onrender.com`
+- Database: Aiven MySQL; host, user, password và JDBC URL chỉ lưu trong Render
+  Environment, không lưu trong Git.
+
+### 1. Tạo database Aiven
+
+1. Tạo MySQL service và một database trống dành riêng cho demo.
+2. Lấy host, port, database, user và password từ trang Connection Information.
+3. Tạo JDBC `DB_URL` dùng TLS, ví dụ theo mẫu `sslMode=REQUIRED` trong
+   `.env.example`. Không đưa credential thật vào URL được commit.
+4. Không import `database/schema-draft.sql`; Flyway của Backend tự chạy V1-V13.
+
+### 2. Deploy Backend trên Render
+
+1. Tạo Web Service từ repository, chọn root directory `backend` và Docker runtime.
+2. Cấu hình `DB_URL`, `DB_USER`, `DB_PASSWORD`, `JWT_SECRET` tối thiểu 32 byte,
+   `JWT_ACCESS_TOKEN_EXPIRATION_MS=3600000`, `SUBSCRIPTION_EXPIRATION_CRON` và
+   `CORS_ALLOWED_ORIGINS`.
+3. Không cần đặt cứng `PORT`; Render cấp biến này và Spring đọc qua
+   `server.port=${PORT:8080}`.
+4. Deploy rồi kiểm tra `/actuator/health`, `/api/v1/packages` và `/v3/api-docs`.
+   Flyway phải lên V13 và Hibernate phải validate schema thành công.
+
+### 3. Deploy Frontend trên Vercel
+
+1. Tạo Vercel project với root directory `frontend`, build command `npm run build`
+   và output directory `dist`.
+2. Đặt `VITE_API_BASE_URL=https://smart-gym-backend-m3.onrender.com/api/v1` rồi
+   redeploy; đây là biến public, không chứa secret.
+3. Đặt `CORS_ALLOWED_ORIGINS` trên Render bằng đúng production domain Vercel,
+   không dùng `*` hoặc wildcard preview domain, sau đó redeploy Backend.
+4. Kiểm tra root, Login/Register và direct navigation tới route React. File
+   `frontend/vercel.json` phải đưa deep-link về `/index.html` thay vì Vercel 404.
+
+Render Free có thể cold start sau thời gian không hoạt động. Trước buổi demo nên
+gọi health trước 2-3 phút. Khi đổi `JWT_SECRET`, mọi token cũ hết hiệu lực và người
+dùng phải đăng nhập lại. Không đưa `.env`, token, password, connection string thật,
+`target` hoặc `dist` vào Git.
 
 ## Tài liệu chính
 
