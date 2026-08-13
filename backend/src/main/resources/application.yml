@@ -23,6 +23,9 @@ spring:
     locations: classpath:db/migration
     validate-migration-naming: true
 
+server:
+  port: ${PORT:8080}
+
 management:
   endpoint:
     health:
