@@ -60,7 +60,7 @@ Nguồn đối chiếu chính:
 | M1 | 27/07 - 01/08 - Hoàn thành local | Authentication, Security, OpenAPI, React shell | Register, Login, JWT, RBAC, khóa/mở khóa | `v0.1.0-m1-auth` |
 | M2 | **03/08 - 06/08** | Member Profile, Calculator, Body Progress nền | Cập nhật profile, tính BMI/BMR/TDEE/macros, ghi cân nặng | `v0.2.0-m2-profile` |
 | M3 | **07/08 - 11/08** | Landing Page, Membership, Renewal, SubscriptionGuard, expiry reminder | Guest xem Landing/gói; Member đăng ký/gia hạn; Admin duyệt; Admin/PT thấy thời hạn | `v0.3.0-m3-membership` |
-| Deploy 1 | **12/08** | Aiven MySQL Free + Render Backend Free + Vercel Frontend Hobby; regression M1-M3 | Full flow Landing/Auth/Profile/Membership pass trên Internet | `deploy-m1-m3` |
+| Deploy 1 | **12/08** | Aiven MySQL Free + Render Backend Free + Vercel Frontend Hobby; regression M1-M3 | Full M1-M3 pass local; Internet pass root/deep-link, health, Package, OpenAPI và CORS. Flow cần tài khoản được hoãn, chưa tuyên bố pass | `deploy-m1-m3` |
 | M4 | **13/08 - 17/08** | Exercise Library và Workout Plan core | Exercise CRUD, seed, plan activation, fallback nền | `v0.4.0-m4-exercise-workout` |
 | M5 | **18/08 - 22/08** | AI Hybrid Recommendation | AI/fallback tạo DRAFT plan, validator và whitelist hoạt động | `v0.5.0-m5-ai-recommendation` |
 | M6 | **23/08 - 26/08** | Workout Log và Progress Analytics | Ghi log, lịch sử và biểu đồ tiến trình | `v0.6.0-m6-progress` |

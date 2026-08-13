@@ -9,7 +9,10 @@ Ngày kiểm tra: 13/08/2026.
 - Database: Aiven MySQL, credential chỉ lưu trong environment của dịch vụ.
 - Revision deploy đã smoke test: `c0d7104` trên branch
   `chore/day-21-deploy-gate-1`.
-- Release merge: `6d460da` trên `main`, tag `deploy-m1-m3` đã push.
+- Deploy baseline: `6d460da` trên `main`, tag `deploy-m1-m3` đã push và giữ tại
+  revision đã qua smoke test.
+- Final Day 21 merge: `277fd80` trên `main`, bổ sung env example, tài liệu deploy
+  và bản sửa UI đã qua regression mà không di chuyển tag đã công bố.
 
 ## Kết quả
 
