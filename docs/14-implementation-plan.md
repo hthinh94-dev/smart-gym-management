@@ -413,6 +413,21 @@ pass trên Backend, Frontend, Swagger, Postman và localhost. Không thêm featu
 trong ngày QA. Deploy Gate 1 chuyển sang Ngày 21; chỉ sau deploy và smoke test
 pass mới bắt đầu M4.
 
+## Trạng thái Deploy Gate 1 — Ngày 21 (13/08/2026)
+
+- [x] Cấu hình deploy Backend/Frontend/database đã được chuẩn bị trên branch
+  `chore/day-21-deploy-gate-1`.
+- [x] Regression local đạt 382 Backend test, 165 Frontend test và production
+  build pass; evidence localhost M3 đã được lưu.
+- [x] Vercel root, Render health/package/OpenAPI và CORS allowlist pass.
+- [ ] `VERCEL-SPA-404`: truy cập trực tiếp `/member/profile` trên Vercel trả 404.
+  Redeploy revision chứa `frontend/vercel.json`, sau đó kiểm tra route trả ứng
+  dụng React và điều hướng về Login thay vì trang lỗi Vercel.
+- [ ] Chỉ merge `main`, tạo/push tag deploy và bắt đầu M4 sau khi mục trên pass.
+
+**Gate status:** `IN PROGRESS`. Không dùng việc root URL hoạt động để thay thế
+điều kiện refresh/deep-link của SPA.
+
 ## Kế hoạch bổ sung Notification Center sau M3
 
 Không sửa trạng thái M1-M3. Notification phụ thuộc Auth/RBAC M1, Profile M2 và

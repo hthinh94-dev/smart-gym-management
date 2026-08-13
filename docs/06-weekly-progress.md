@@ -869,6 +869,25 @@ Full regression M1-M3 và full manual QA được giữ đúng lịch Ngày 20; 
 được kiểm thử trên local; bước kế tiếp là Deploy Gate 1 Ngày 21, không mở thêm
 feature trước khi deploy và smoke test hoàn tất.
 
+## Ngày 21 — Deploy Gate 1 (13/08/2026)
+
+- [x] Chuẩn bị cấu hình Render/Vercel/Aiven và push branch
+  `chore/day-21-deploy-gate-1`.
+- [x] Chạy lại local gate: Backend **382/382**, Frontend **165/165**, Vite build
+  pass; lưu bảy ảnh localhost tại `docs/evidence/m3/`.
+- [x] Frontend root trên Vercel trả HTTP 200; Backend Render health, package API
+  và OpenAPI trả HTTP 200.
+- [x] CORS cho đúng origin Vercel trả allow-origin chính xác; origin ngoài
+  allowlist bị từ chối HTTP 403.
+- [ ] Direct navigation/refresh tại `/member/profile` đang trả Vercel
+  `404 NOT_FOUND` (`VERCEL-SPA-404`). Cần redeploy commit mới có
+  `frontend/vercel.json` và chạy lại smoke test.
+- [ ] Chưa merge vào `main`, chưa tạo tag deploy và chưa tuyên bố Deploy Gate 1
+  hoàn tất khi lỗi route còn mở.
+
+**Trạng thái:** Deploy hoạt động ở root nhưng gate đang chờ redeploy để xác nhận
+SPA rewrite. Evidence Ngày 20 chỉ dùng ảnh localhost theo phạm vi nghiệm thu.
+
 ## Cập nhật backlog sau M3 - 11/08/2026
 
 - [x] API/package chuyển sang `durationMonths` 1-36, phép cộng theo tháng lịch.
