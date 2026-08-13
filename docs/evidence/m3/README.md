@@ -10,7 +10,7 @@ không chứa password, JWT hoặc secret.
 - Frontend: `165/165` test pass trên 37 test files.
 - Vite production build: pass.
 - Flyway: validate 13 migration, schema local version 13.
-- OpenAPI source: 28 operation.
+- OpenAPI source: 29 operation.
 - Postman collection: 55 request.
 
 ## Kết quả thủ công

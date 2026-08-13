@@ -860,7 +860,7 @@ Full regression M1-M3 và full manual QA được giữ đúng lịch Ngày 20; 
   Admin/PT ownership và các trạng thái loading/error/empty/success.
 - [x] Swagger/OpenAPI và Postman đã được kiểm tra theo các flow Auth, Package,
   Subscription, Renewal, Cancellation, Expiry và PT ownership; collection hiện
-  có **55 request**, OpenAPI source có **28 operation**.
+  có **55 request**, OpenAPI source có **29 operation**.
 - [x] Không còn lỗi P0/P1 được ghi nhận trong phạm vi M3 và backlog cancellation.
 - [x] Cập nhật README, API contract, Postman và báo cáo; không tạo minh chứng giả.
 - [ ] Deploy Gate 1 chưa thực hiện; giữ đúng phạm vi Ngày 21.
@@ -883,6 +883,11 @@ feature trước khi deploy và smoke test hoàn tất.
   `frontend/vercel.json`; direct navigation `/member/profile` trả ứng dụng React,
   chuyển khách chưa xác thực về `/login` và không có console error.
 - [x] Deploy Gate 1 đủ điều kiện merge `main` và tạo tag `deploy-m1-m3`.
+- [x] Docker image build thành công bằng Java 21, chạy user `smartgym` không đặc
+  quyền; env example và hướng dẫn Aiven/Render/Vercel đã được đồng bộ.
+- [ ] Full Internet flow cần tài khoản Member/Admin/PT được chủ dự án hoãn sang
+  đợt sau; không ghi nhận giả là đã pass và không chặn gate hạ tầng Ngày 21 theo
+  phạm vi điều chỉnh ngày 13/08/2026.
 
 **Trạng thái:** Deploy Gate 1 pass. Evidence ảnh Ngày 20 chỉ dùng localhost theo
 phạm vi nghiệm thu; kết quả deploy được ghi bằng URL và smoke-test log, không dùng

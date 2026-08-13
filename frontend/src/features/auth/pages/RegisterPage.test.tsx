@@ -127,6 +127,9 @@ describe("RegisterPage", () => {
         resolveRegister(successResponse);
 
         await screen.findByText("Đăng Ký Thành Công");
+        const successMessage = screen.getByRole("status");
+        expect(successMessage).toHaveClass("status-message-success");
+        expect(successMessage).toHaveTextContent("Tài khoản của bạn đã được tạo, đang chuyển hướng đến đăng nhập");
 
         expect(postMock).toHaveBeenCalledWith("/auth/register", {
             fullName: "Nguyễn Văn A",

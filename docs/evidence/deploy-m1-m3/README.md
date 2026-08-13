@@ -7,7 +7,9 @@ Ngày kiểm tra: 13/08/2026.
 - Frontend: `https://smart-gym-management-sigma.vercel.app/`
 - Backend: `https://smart-gym-backend-m3.onrender.com`
 - Database: Aiven MySQL, credential chỉ lưu trong environment của dịch vụ.
-- Revision đã smoke test: `c0d7104` trên branch `chore/day-21-deploy-gate-1`.
+- Revision deploy đã smoke test: `c0d7104` trên branch
+  `chore/day-21-deploy-gate-1`.
+- Release merge: `6d460da` trên `main`, tag `deploy-m1-m3` đã push.
 
 ## Kết quả
 
@@ -16,10 +18,13 @@ Ngày kiểm tra: 13/08/2026.
   thực về `/login`; không còn Vercel `404 NOT_FOUND`.
 - Browser console không có error trong lượt kiểm tra deep-link.
 - Backend `/actuator/health` trả `UP` với liveness/readiness.
-- Package API và OpenAPI trả HTTP 200.
+- Package API và OpenAPI trả HTTP 200; runtime có 29 operation.
 - CORS trả allow-origin cho đúng domain Vercel và từ chối origin ngoài allowlist.
 - Full nghiệp vụ M1-M3 đã được kiểm thử trên localhost trước deploy: Backend
   382/382, Frontend 165/165, Vite build pass.
+- Các flow Internet cần tài khoản Member/Admin/PT được chủ dự án chủ động hoãn
+  sang đợt kiểm tra sau. Biên bản không tuyên bố các flow có đăng nhập đã pass trên
+  Aiven/Render/Vercel và việc hoãn này không thay đổi kết quả regression local.
 
 ## Evidence
 
