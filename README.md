@@ -109,9 +109,9 @@ Flyway validate 13 migration và Vite production build pass. Deploy Gate 1
 được chuyển sang Ngày 21. Frontend demo hiện có tại
 `https://smart-gym-management-sigma.vercel.app/` và Backend tại
 `https://smart-gym-backend-m3.onrender.com`; health, package API, OpenAPI và CORS
-allowlist đã pass smoke test. Gate chưa đóng vì direct navigation tới route React
-Router vẫn trả Vercel `404 NOT_FOUND`; cần redeploy source có `frontend/vercel.json`
-rồi kiểm tra lại trước khi merge/tag.
+allowlist đã pass smoke test. Direct navigation tới `/member/profile` trả ứng dụng
+React và điều hướng khách chưa xác thực về `/login`, xác nhận SPA rewrite hoạt động.
+Deploy Gate 1 đã pass ngày 13/08/2026.
 
 Các API AI/Workout chưa được triển khai. Thứ tự tiếp theo được quản lý tại
 [Implementation Plan](./docs/14-implementation-plan.md).

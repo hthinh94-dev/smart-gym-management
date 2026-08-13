@@ -1380,10 +1380,11 @@ QA local. Cùng thời điểm chụp, regression được chạy lại với 38
 165 Frontend test đều pass; Vite production build thành công.
 
 Deploy Gate 1 ghi nhận frontend root trên Vercel và các endpoint health, package,
-OpenAPI của Backend Render hoạt động; CORS chỉ cho phép origin đã cấu hình. Tuy
-nhiên deep-link `/member/profile` vẫn trả `404 NOT_FOUND` từ Vercel. Vì vậy gate
-được giữ ở trạng thái đang xử lý cho đến khi redeploy revision có SPA rewrite,
-kiểm tra direct navigation thành công, rồi mới merge/tag và tuyên bố hoàn tất.
+OpenAPI của Backend Render hoạt động; CORS chỉ cho phép origin đã cấu hình.
+Deep-link `/member/profile` ban đầu trả `404 NOT_FOUND`; sau khi redeploy revision
+có SPA rewrite, route đã trả ứng dụng React, chuyển khách chưa xác thực về `/login`
+và không ghi nhận console error. Deploy Gate 1 vì vậy được xác nhận pass ngày
+13/08/2026; ảnh deploy không được dùng thay cho bộ evidence localhost Ngày 20.
 
 ## Phần thiết kế tương lai - Notification Center M6/M7
 

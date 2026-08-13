@@ -420,13 +420,13 @@ pass mới bắt đầu M4.
 - [x] Regression local đạt 382 Backend test, 165 Frontend test và production
   build pass; evidence localhost M3 đã được lưu.
 - [x] Vercel root, Render health/package/OpenAPI và CORS allowlist pass.
-- [ ] `VERCEL-SPA-404`: truy cập trực tiếp `/member/profile` trên Vercel trả 404.
-  Redeploy revision chứa `frontend/vercel.json`, sau đó kiểm tra route trả ứng
-  dụng React và điều hướng về Login thay vì trang lỗi Vercel.
-- [ ] Chỉ merge `main`, tạo/push tag deploy và bắt đầu M4 sau khi mục trên pass.
+- [x] `VERCEL-SPA-404` đã đóng sau redeploy: truy cập trực tiếp
+  `/member/profile` trả ứng dụng React và điều hướng về Login thay vì trang lỗi
+  Vercel; console không có error.
+- [x] Đủ điều kiện merge `main`, tạo/push tag deploy và bắt đầu M4.
 
-**Gate status:** `IN PROGRESS`. Không dùng việc root URL hoạt động để thay thế
-điều kiện refresh/deep-link của SPA.
+**Gate status:** `PASS` ngày 13/08/2026. Root URL, deep-link SPA, Backend health,
+package API, OpenAPI và CORS allowlist đều đạt smoke test.
 
 ## Kế hoạch bổ sung Notification Center sau M3
 

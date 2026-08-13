@@ -879,14 +879,14 @@ feature trước khi deploy và smoke test hoàn tất.
   và OpenAPI trả HTTP 200.
 - [x] CORS cho đúng origin Vercel trả allow-origin chính xác; origin ngoài
   allowlist bị từ chối HTTP 403.
-- [ ] Direct navigation/refresh tại `/member/profile` đang trả Vercel
-  `404 NOT_FOUND` (`VERCEL-SPA-404`). Cần redeploy commit mới có
-  `frontend/vercel.json` và chạy lại smoke test.
-- [ ] Chưa merge vào `main`, chưa tạo tag deploy và chưa tuyên bố Deploy Gate 1
-  hoàn tất khi lỗi route còn mở.
+- [x] Defect `VERCEL-SPA-404` đã được xử lý sau khi Vercel redeploy revision có
+  `frontend/vercel.json`; direct navigation `/member/profile` trả ứng dụng React,
+  chuyển khách chưa xác thực về `/login` và không có console error.
+- [x] Deploy Gate 1 đủ điều kiện merge `main` và tạo tag `deploy-m1-m3`.
 
-**Trạng thái:** Deploy hoạt động ở root nhưng gate đang chờ redeploy để xác nhận
-SPA rewrite. Evidence Ngày 20 chỉ dùng ảnh localhost theo phạm vi nghiệm thu.
+**Trạng thái:** Deploy Gate 1 pass. Evidence ảnh Ngày 20 chỉ dùng localhost theo
+phạm vi nghiệm thu; kết quả deploy được ghi bằng URL và smoke-test log, không dùng
+ảnh deploy thay evidence local.
 
 ## Cập nhật backlog sau M3 - 11/08/2026
 
