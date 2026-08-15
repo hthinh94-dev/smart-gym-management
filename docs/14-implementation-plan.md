@@ -435,6 +435,27 @@ pass mới bắt đầu M4.
 **Gate status:** `PASS` ngày 13/08/2026. Root URL, deep-link SPA, Backend health,
 package API, OpenAPI và CORS allowlist đều đạt smoke test.
 
+## Trạng thái Ngày 22 — Exercise Persistence và API
+
+- [x] `Exercise` và bốn collection metadata ánh xạ đúng schema; Flyway V14 seed
+  36 bài, V15 hiệu chỉnh dữ liệu theo nguyên tắc append-only.
+- [x] Public list/detail và Admin list/create/update/deactivate dùng cùng DTO,
+  search/filter/page/sort ổn định; public chỉ đọc active, Admin đọc cả hai trạng thái.
+- [x] Normalize/unique/race mapping dùng `EXR-002`; not-found dùng `EXR-001`;
+  JWT, RBAC, `AccountStatusGuard`, `ACC-005` và `AUTH-002` giữ nguyên.
+- [x] Frontend Member/PT/Admin đã kết nối Backend; Admin hiển thị inactive và
+  không cho gọi soft inactive lần hai.
+- [x] Targeted Backend 25/25, targeted Frontend 15/15; Flyway validate 15
+  migration trên schema version 15.
+- [x] Full regression bổ sung đạt 408 Backend test, 180 Frontend test và Vite
+  production build pass; M4 final gate vẫn giữ đúng lịch Ngày 26.
+- [x] README, API Draft, ER mapping, progress, báo cáo và Postman được đồng bộ;
+  collection có 66 request, folder Ngày 22 có 11 request.
+- [ ] Full M1-M4 regression vẫn thuộc Local QA Ngày 26; Ngày 22 không đóng tag M4.
+
+**Kết luận Ngày 22:** Hoàn thành persistence/API/UI nền của Exercise Library và
+đủ điều kiện chuyển Ngày 23 sang Workout Plan persistence theo kế hoạch.
+
 ## Kế hoạch bổ sung Notification Center sau M3
 
 Không sửa trạng thái M1-M3. Notification phụ thuộc Auth/RBAC M1, Profile M2 và

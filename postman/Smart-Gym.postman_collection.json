@@ -89,6 +89,14 @@
     {
       "key": "ptMemberAssignmentId",
       "value": ""
+    },
+    {
+      "key": "exerciseId",
+      "value": ""
+    },
+    {
+      "key": "exerciseName",
+      "value": ""
     }
   ],
   "item": [
@@ -1805,6 +1813,146 @@
               }
             }
           ]
+        }
+      ]
+    },
+    {
+      "name": "Day 22 - Exercise Library",
+      "item": [
+        {
+          "name": "01 - Member List Search Filter Page",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{memberToken}}" }],
+            "url": "{{baseUrl}}/exercises?page=0&size=10&search=press&muscleGroup=CHEST&equipment=DUMBBELL&difficulty=INTERMEDIATE"
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Member list returns HTTP 200', () => pm.response.to.have.status(200));",
+            "const body = pm.response.json(); pm.expect(body.success).to.eql(true); pm.expect(body.data.content).to.be.an('array'); pm.expect(body.data.pageSize).to.eql(10);",
+            "if (body.data.content.length) pm.collectionVariables.set('exerciseId', body.data.content[0].id);"
+          ] } }]
+        },
+        {
+          "name": "02 - PT List Active Exercises",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{ptToken}}" }],
+            "url": "{{baseUrl}}/exercises?page=0&size=10"
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('PT list returns HTTP 200', () => pm.response.to.have.status(200));",
+            "const body = pm.response.json(); pm.expect(body.data.content.every(item => item.isActive === true)).to.eql(true);"
+          ] } }]
+        },
+        {
+          "name": "03 - Exercise Detail",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{memberToken}}" }],
+            "url": "{{baseUrl}}/exercises/{{exerciseId}}"
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Exercise detail returns HTTP 200', () => pm.response.to.have.status(200));",
+            "const body = pm.response.json(); pm.expect(body.success).to.eql(true); pm.expect(body.data.id).to.eql(Number(pm.collectionVariables.get('exerciseId')));"
+          ] } }]
+        },
+        {
+          "name": "04 - Admin List Includes Status",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+            "url": "{{baseUrl}}/admin/exercises?page=0&size=10"
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Admin list returns HTTP 200', () => pm.response.to.have.status(200));",
+            "const body = pm.response.json(); pm.expect(body.data.content).to.be.an('array'); if (body.data.content.length) pm.expect(body.data.content[0]).to.have.property('isActive');"
+          ] } }]
+        },
+        {
+          "name": "05 - Admin Create Exercise",
+          "event": [
+            { "listen": "prerequest", "script": { "type": "text/javascript", "exec": ["pm.collectionVariables.set('exerciseName', `Postman Day 22 Exercise ${Date.now()}`);"] } },
+            { "listen": "test", "script": { "type": "text/javascript", "exec": [
+              "pm.test('Create returns HTTP 201', () => pm.response.to.have.status(201));",
+              "const body = pm.response.json(); pm.expect(body.success).to.eql(true); pm.expect(body.data.isActive).to.eql(true); pm.collectionVariables.set('exerciseId', body.data.id);"
+            ] } }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }, { "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"{{exerciseName}}\",\n  \"primaryMuscleGroup\": \"CORE\",\n  \"secondaryMuscleGroups\": [],\n  \"movementPattern\": \"CARRY\",\n  \"targetBodyRegions\": [\"CORE\"],\n  \"equipmentRequired\": [],\n  \"difficultyLevel\": \"BEGINNER\",\n  \"contraindicationTags\": [],\n  \"instructionText\": \"Giữ thân người ổn định và hít thở đều trong suốt bài tập.\"\n}" },
+            "url": "{{baseUrl}}/admin/exercises"
+          }
+        },
+        {
+          "name": "06 - Admin Update Same Name",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }, { "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"  {{exerciseName}}  \",\n  \"primaryMuscleGroup\": \"CORE\",\n  \"secondaryMuscleGroups\": [],\n  \"movementPattern\": \"CARRY\",\n  \"targetBodyRegions\": [\"CORE\"],\n  \"equipmentRequired\": [],\n  \"difficultyLevel\": \"INTERMEDIATE\",\n  \"contraindicationTags\": [],\n  \"instructionText\": \"Giữ thân người ổn định, kiểm soát nhịp thở và tăng thời lượng từ từ.\"\n}" },
+            "url": "{{baseUrl}}/admin/exercises/{{exerciseId}}"
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Update same normalized name returns HTTP 200', () => pm.response.to.have.status(200));",
+            "const body = pm.response.json(); pm.expect(body.data.difficultyLevel).to.eql('INTERMEDIATE');"
+          ] } }]
+        },
+        {
+          "name": "07 - Duplicate Name EXR-002",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }, { "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"{{exerciseName}}\",\n  \"primaryMuscleGroup\": \"CORE\",\n  \"secondaryMuscleGroups\": [],\n  \"movementPattern\": \"CARRY\",\n  \"targetBodyRegions\": [\"CORE\"],\n  \"equipmentRequired\": [],\n  \"difficultyLevel\": \"BEGINNER\",\n  \"contraindicationTags\": [],\n  \"instructionText\": \"Bản ghi dùng để kiểm tra unique normalized name.\"\n}" },
+            "url": "{{baseUrl}}/admin/exercises"
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Duplicate returns HTTP 409', () => pm.response.to.have.status(409));",
+            "const body = pm.response.json(); pm.expect(body.errorCode).to.eql('EXR-002');"
+          ] } }]
+        },
+        {
+          "name": "08 - Member Admin API AUTH-002",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{memberToken}}" }],
+            "url": "{{baseUrl}}/admin/exercises"
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Member receives HTTP 403', () => pm.response.to.have.status(403));",
+            "const body = pm.response.json(); pm.expect(body.errorCode).to.eql('AUTH-002');"
+          ] } }]
+        },
+        {
+          "name": "09 - Missing Token ACC-005",
+          "request": { "method": "GET", "header": [], "url": "{{baseUrl}}/exercises" },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Missing token returns HTTP 401', () => pm.response.to.have.status(401));",
+            "const body = pm.response.json(); pm.expect(body.errorCode).to.eql('ACC-005');"
+          ] } }]
+        },
+        {
+          "name": "10 - Unknown Exercise EXR-001",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{memberToken}}" }],
+            "url": "{{baseUrl}}/exercises/9223372036854775807"
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Unknown exercise returns HTTP 404', () => pm.response.to.have.status(404));",
+            "const body = pm.response.json(); pm.expect(body.errorCode).to.eql('EXR-001');"
+          ] } }]
+        },
+        {
+          "name": "11 - Admin Soft Deactivate",
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+            "url": "{{baseUrl}}/admin/exercises/{{exerciseId}}"
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Deactivate returns HTTP 200', () => pm.response.to.have.status(200));",
+            "const body = pm.response.json(); pm.expect(body.data.isActive).to.eql(false);"
+          ] } }]
         }
       ]
     }

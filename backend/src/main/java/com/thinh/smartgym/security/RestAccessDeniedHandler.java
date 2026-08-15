@@ -1,6 +1,7 @@
 package com.thinh.smartgym.security;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.thinh.smartgym.common.exception.ErrorCode;
 import com.thinh.smartgym.common.response.ErrorResponse;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -42,9 +43,10 @@ public class RestAccessDeniedHandler implements AccessDeniedHandler {
                     Map.of("accountStatus", accountStatusException.getAccountStatus().name())
             );
         } else {
+            ErrorCode errorCode = ErrorCode.ACCESS_DENIED;
             body = ErrorResponse.of(
-                    "AUTH-002",
-                    "Tài khoản của bạn không có đủ quyền hạn để truy cập tài nguyên này.",
+                    errorCode.getCode(),
+                    errorCode.getMessage(),
                     Map.of()
             );
         }

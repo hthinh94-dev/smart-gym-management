@@ -19,6 +19,7 @@ import com.thinh.smartgym.membership.subscription.dto.CancelRenewalRequestRespon
 import com.thinh.smartgym.membership.subscription.dto.RenewalRequestResponse;
 import com.thinh.smartgym.membership.subscription.dto.ExpiringSubscriptionResponse;
 import com.thinh.smartgym.progress.dto.BodyProgressResponse;
+import com.thinh.smartgym.exercise.dto.ExerciseResponse;
 import io.swagger.v3.oas.annotations.media.Schema;
 
 /**
@@ -114,5 +115,14 @@ public final class OpenApiResponseSchemas {
 
     @Schema(name = "UnlockUserSuccessResponse")
     public static final class UnlockUserSuccessResponse extends ApiResponse<UnlockUserResponse> {
+    }
+
+    @Schema(name = "ExerciseSuccessResponse")
+    public static final class ExerciseSuccessResponse extends ApiResponse<ExerciseResponse> {
+    }
+
+    @Schema(name = "ExercisePageSuccessResponse")
+    public static final class ExercisePageSuccessResponse
+            extends ApiResponse<PageResponse<ExerciseResponse>> {
     }
 }

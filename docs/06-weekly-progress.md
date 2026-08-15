@@ -916,3 +916,38 @@ phạm vi nghiệm thu; kết quả deploy được ghi bằng URL và smoke-tes
   push/email/SMS và microservice riêng nằm ngoài MVP.
 - [ ] Chưa viết source Backend/Frontend, chưa tạo Flyway migration, chưa chạy
   test Notification và chưa xác nhận chức năng hoạt động.
+
+## Ngày 22 — Exercise Persistence và API (13-15/08/2026)
+
+### Phạm vi đã hoàn thành
+
+- [x] Thêm `Exercise` và bốn `@ElementCollection` metadata, Enum
+  `MovementPattern`, `BodyRegion`, `DifficultyLevel`; tái sử dụng `MuscleGroup`,
+  `Equipment`, `ContraindicationTag` đã chốt.
+- [x] Flyway V14 seed 36 bài tập; V15 hiệu chỉnh nhóm cơ phụ Burpee mà không sửa
+  checksum migration đã áp dụng. Bodyweight dùng danh sách thiết bị rỗng.
+- [x] Public `GET /api/v1/exercises` và `/{id}` có search/filter/page/size/sort,
+  chỉ trả active; Admin có list cả active/inactive và create/update/deactivate.
+- [x] Normalize tên, unique `uk_exercises_normalized_name`, ánh xạ race unique về
+  `EXR-002`; không tìm thấy trả `EXR-001`, validation trả `VAL-001`.
+- [x] Security dùng JWT/RBAC hiện hành, `AccountStatusGuard`; Guest nhận
+  `ACC-005`, Member/PT bị chặn khỏi Admin API bằng `AUTH-002`.
+- [x] Frontend Member/PT Exercise Library và Admin Exercise CRUD đã kết nối đúng
+  endpoint; Admin hiển thị trạng thái và không cho deactivate inactive lần hai.
+- [x] OpenAPI, API Draft, ER mapping, README, báo cáo và Postman đã đồng bộ với
+  source. Collection có 66 request, folder Ngày 22 có 11 request.
+
+### Kiểm thử Ngày 22
+
+- [x] Backend targeted **25/25 test pass**: Entity, repository MySQL, seed,
+  search/filter kết hợp không trùng, active/admin query, Service, soft inactive,
+  duplicate race, Guard và controller với Security filter thật.
+- [x] Frontend targeted **15/15 test pass** cho API/library/admin; trạng thái
+  inactive và chặn thao tác lặp đã có component test.
+- [x] Flyway validate **15 migration**, schema version 15; Hibernate khởi tạo
+  thành công trên MySQL 8.0.44.
+- [x] Full regression đạt **408/408 Backend test**, **180/180 Frontend test** trên
+  41 test files; Vite production build pass. Cảnh báo chunk 550 kB không làm fail build.
+
+**Kết luận:** Source và contract Ngày 22 đã hoàn thành. Full local QA M4 vẫn giữ
+đúng lịch Ngày 26; Ngày 23 tiếp tục Workout Plan persistence và current endpoint.

@@ -1020,13 +1020,13 @@ exception parser hoặc tên class Java.
     "content": [
       {
         "id": 12,
-        "name": "Flat Dumbbell Press",
+        "name": "Dumbbell Bench Press",
         "primaryMuscleGroup": "CHEST",
         "secondaryMuscleGroups": ["SHOULDERS", "ARMS"],
         "movementPattern": "PUSH",
         "targetBodyRegions": ["UPPER_BODY"],
         "equipmentRequired": ["DUMBBELL"],
-        "difficultyLevel": "BEGINNER",
+        "difficultyLevel": "INTERMEDIATE",
         "contraindicationTags": ["WRIST_FLEXION_LIMITED"],
         "instructionText": "Nằm ngửa trên ghế phẳng, cầm hai tạ tay ở vị trí hai bên ngực, đẩy thẳng lên cao rồi hạ xuống có kiểm soát.",
         "isActive": true
@@ -1045,8 +1045,8 @@ exception parser hoặc tên class Java.
         "isActive": true
       }
     ],
-    "totalElements": 48,
-    "totalPages": 5,
+    "totalElements": 36,
+    "totalPages": 4,
     "currentPage": 0,
     "pageSize": 10
   }
@@ -1067,16 +1067,16 @@ exception parser hoặc tên class Java.
 ```json
 {
   "success": true,
-  "message": "Lấy thông tin bài tập thành công",
+  "message": "Lấy chi tiết bài tập thành công",
   "data": {
     "id": 12,
-    "name": "Flat Dumbbell Press",
+    "name": "Dumbbell Bench Press",
     "primaryMuscleGroup": "CHEST",
     "secondaryMuscleGroups": ["SHOULDERS", "ARMS"],
     "movementPattern": "PUSH",
     "targetBodyRegions": ["UPPER_BODY"],
     "equipmentRequired": ["DUMBBELL"],
-    "difficultyLevel": "BEGINNER",
+    "difficultyLevel": "INTERMEDIATE",
     "contraindicationTags": ["WRIST_FLEXION_LIMITED"],
     "instructionText": "Nằm ngửa trên ghế phẳng, cầm hai tạ tay ở vị trí hai bên ngực, đẩy thẳng lên cao rồi hạ xuống có kiểm soát.",
     "isActive": true
@@ -1089,12 +1089,22 @@ exception parser hoặc tên class Java.
 {
   "success": false,
   "errorCode": "EXR-001",
-  "message": "Không tìm thấy bài tập với ID đã cung cấp.",
-  "details": {
-    "exerciseId": 999
-  }
+  "message": "Không tìm thấy bài tập.",
+  "details": null
 }
 ```
+
+---
+
+### GET /api/v1/admin/exercises
+**Mô tả:** Admin xem danh sách quản trị gồm cả bài tập `ACTIVE` và `INACTIVE`. Endpoint dùng cùng bộ lọc, phân trang và thứ tự ổn định theo `normalizedName`, sau đó `id` như API thư viện bài tập.
+
+**Headers:**
+- `Authorization: Bearer <token>` (Role: ADMIN)
+
+**Query Parameters:** `page`, `size`, `search`, `muscleGroup`, `equipment`, `difficulty` giống `GET /api/v1/exercises`.
+
+**Response thành công (HTTP 200 OK):** trả `PageResponse<ExerciseResponse>`; mỗi phần tử có `isActive` để Admin phân biệt trạng thái. Member/PT gọi endpoint nhận `AUTH-002`; thiếu hoặc sai token nhận `ACC-005`.
 
 ---
 
@@ -1124,7 +1134,7 @@ exception parser hoặc tên class Java.
 ```json
 {
   "success": true,
-  "message": "Tạo bài tập mới thành công",
+  "message": "Tạo bài tập thành công",
   "data": {
     "id": 49,
     "name": "Incline Barbell Bench Press",
@@ -1137,7 +1147,8 @@ exception parser hoặc tên class Java.
     "contraindicationTags": ["OVERHEAD_MOVEMENT_LIMITED"],
     "instructionText": "Điều chỉnh ghế ngồi ở góc 30-45 độ. Nằm lên ghế, cầm thanh đòn rộng hơn vai, hạ thanh đòn về phía ngực trên rồi đẩy lên.",
     "isActive": true,
-    "createdAt": "2026-07-15T09:30:00Z"
+    "createdAt": "2026-07-15T09:30:00Z",
+    "updatedAt": "2026-07-15T09:30:00Z"
   }
 }
 ```
@@ -1147,10 +1158,10 @@ exception parser hoặc tên class Java.
 {
   "success": false,
   "errorCode": "EXR-002",
-  "message": "Tên bài tập đã tồn tại trong thư viện gốc. Vui lòng sử dụng tên khác.",
+  "message": "Tên bài tập đã tồn tại.",
   "details": {
     "field": "name",
-    "rejectedValue": "Incline Barbell Bench Press"
+    "normalizedName": "incline barbell bench press"
   }
 }
 ```
@@ -1185,7 +1196,7 @@ exception parser hoặc tên class Java.
 ```json
 {
   "success": true,
-  "message": "Cập nhật thông tin bài tập thành công",
+  "message": "Cập nhật bài tập thành công",
   "data": {
     "id": 49,
     "name": "Incline Barbell Bench Press",
@@ -1208,10 +1219,8 @@ exception parser hoặc tên class Java.
 {
   "success": false,
   "errorCode": "EXR-001",
-  "message": "Không tìm thấy bài tập cần cập nhật.",
-  "details": {
-    "exerciseId": 999
-  }
+  "message": "Không tìm thấy bài tập.",
+  "details": null
 }
 ```
 
@@ -1229,11 +1238,21 @@ exception parser hoặc tên class Java.
 ```json
 {
   "success": true,
-  "message": "Bài tập đã được xóa khỏi danh mục hiển thị. Dữ liệu lịch sử tập của hội viên được bảo toàn.",
+  "message": "Vô hiệu hóa bài tập thành công",
   "data": {
     "id": 49,
+    "name": "Incline Barbell Bench Press",
+    "primaryMuscleGroup": "CHEST",
+    "secondaryMuscleGroups": ["ARMS", "SHOULDERS"],
+    "movementPattern": "PUSH",
+    "targetBodyRegions": ["UPPER_BODY"],
+    "equipmentRequired": ["BARBELL"],
+    "difficultyLevel": "INTERMEDIATE",
+    "contraindicationTags": ["OVERHEAD_MOVEMENT_LIMITED", "WRIST_FLEXION_LIMITED"],
+    "instructionText": "Điều chỉnh ghế ngồi ở góc 30-45 độ. Kiểm soát đường đi của thanh đòn về phía ngực trên.",
     "isActive": false,
-    "softDeletedAt": "2026-07-15T11:00:00Z"
+    "createdAt": "2026-07-15T09:30:00Z",
+    "updatedAt": "2026-07-15T11:00:00Z"
   }
 }
 ```
@@ -1243,10 +1262,8 @@ exception parser hoặc tên class Java.
 {
   "success": false,
   "errorCode": "EXR-001",
-  "message": "Không tìm thấy bài tập cần xóa mềm.",
-  "details": {
-    "exerciseId": 999
-  }
+  "message": "Không tìm thấy bài tập.",
+  "details": null
 }
 ```
 
@@ -1295,7 +1312,7 @@ exception parser hoặc tên class Java.
           "exercises": [
             {
               "exerciseId": 12,
-              "exerciseName": "Flat Dumbbell Press",
+              "exerciseName": "Dumbbell Bench Press",
               "plannedSets": 4,
               "plannedReps": 10,
               "plannedRpe": 8,
@@ -1423,7 +1440,7 @@ exception parser hoặc tên class Java.
           "exercises": [
             {
               "exerciseId": 12,
-              "exerciseName": "Flat Dumbbell Press",
+              "exerciseName": "Dumbbell Bench Press",
               "plannedSets": 3,
               "plannedReps": 10,
               "plannedRpe": 7,
@@ -1588,7 +1605,7 @@ Nếu Fallback được kích hoạt do AI trả sai JSON Schema, chứa `exerci
           "exercises": [
             {
               "exerciseId": 12,
-              "exerciseName": "Flat Dumbbell Press",
+              "exerciseName": "Dumbbell Bench Press",
               "plannedSets": 4,
               "plannedReps": 10,
               "plannedRpe": 8,
@@ -1704,7 +1721,7 @@ Nếu Fallback được kích hoạt do AI trả sai JSON Schema, chứa `exerci
         "exercises": [
           {
             "exerciseId": 12,
-            "exerciseName": "Flat Dumbbell Press",
+            "exerciseName": "Dumbbell Bench Press",
             "plannedSets": 4,
             "plannedReps": 10,
             "plannedRpe": 8,
@@ -1839,7 +1856,7 @@ Nếu Fallback được kích hoạt do AI trả sai JSON Schema, chứa `exerci
     "logId": 8801,
     "memberId": 101,
     "exerciseId": 12,
-    "exerciseName": "Flat Dumbbell Press",
+    "exerciseName": "Dumbbell Bench Press",
     "workoutPlanDetailId": 1055,
     "logDate": "2026-07-15",
     "actualSets": 5,
@@ -1860,7 +1877,7 @@ Nếu Fallback được kích hoạt do AI trả sai JSON Schema, chứa `exerci
     "logId": 8801,
     "memberId": 101,
     "exerciseId": 12,
-    "exerciseName": "Flat Dumbbell Press",
+    "exerciseName": "Dumbbell Bench Press",
     "workoutPlanDetailId": 1055,
     "logDate": "2026-07-15",
     "actualSets": 4,
@@ -1957,7 +1974,7 @@ Nếu Fallback được kích hoạt do AI trả sai JSON Schema, chứa `exerci
       {
         "logId": 8801,
         "exerciseId": 12,
-        "exerciseName": "Flat Dumbbell Press",
+        "exerciseName": "Dumbbell Bench Press",
         "logDate": "2026-07-15",
         "actualSets": 4,
         "actualReps": 10,
@@ -1991,7 +2008,7 @@ Nếu Fallback được kích hoạt do AI trả sai JSON Schema, chứa `exerci
   "message": "Lấy lịch sử tập luyện theo bài tập thành công",
   "data": {
     "exerciseId": 12,
-    "exerciseName": "Flat Dumbbell Press",
+    "exerciseName": "Dumbbell Bench Press",
     "history": [
       {
         "logDate": "2026-07-01",
@@ -2309,6 +2326,7 @@ Các ràng buộc NFR áp dụng chéo: NFR-01 cho API nội bộ; NFR-03 cho ph
 | `POST /api/v1/admin/subscriptions/{id}/cancel` | FR-SUB-09 | — | BR-03, BR-25 |
 | `GET /api/v1/exercises` | FR-EXR-04, FR-EXR-05 | — | BR-14 |
 | `GET /api/v1/exercises/{id}` | FR-EXR-04 | — | BR-14 |
+| `GET /api/v1/admin/exercises` | FR-EXR-01, FR-EXR-02, FR-EXR-03 | UC-06 | BR-03, BR-14 |
 | `POST /api/v1/admin/exercises` | FR-EXR-01 | UC-06 | BR-03 |
 | `PUT /api/v1/admin/exercises/{id}` | FR-EXR-02 | UC-06 | BR-03 |
 | `DELETE /api/v1/admin/exercises/{id}` | FR-EXR-03 | UC-06 | BR-03, BR-14 |

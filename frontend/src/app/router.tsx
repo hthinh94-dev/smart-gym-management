@@ -3,6 +3,8 @@ import { AdminUsersPage } from "../features/admin/pages/AdminUsersPage";
 import { AdminPackagesPage } from "../features/admin/packages/pages/AdminPackagesPage";
 import { AdminSubscriptionsPage } from "../features/admin/subscriptions/pages/AdminSubscriptionsPage";
 import { ExpiringSubscriptionsPage } from "../features/admin/subscriptions/pages/ExpiringSubscriptionsPage";
+import { AdminExercisesPage } from "../features/admin/exercises/pages/AdminExercisesPage";
+import { ExerciseLibraryPage } from "../features/exercises/pages/ExerciseLibraryPage";
 import { LandingPage } from "../pages/LandingPage";
 import { LoginPage } from "../features/auth/pages/LoginPage";
 import { RegisterPage } from "../features/auth/pages/RegisterPage";
@@ -39,6 +41,7 @@ export function AppRouter() {
                 <Route path="/login" element={<LoginPage />} />
             </Route>
             <Route element={<ProtectedRoute />}>
+                <Route path="/exercises" element={<ExerciseLibraryPage />} />
                 <Route element={<RoleRoute allowedRoles={["ROLE_MEMBER"]} />}>
                     <Route path="/member" element={<MemberLayout />}>
                         <Route index element={<MemberHomePage />} />
@@ -60,6 +63,7 @@ export function AppRouter() {
                         <Route path="packages" element={<AdminPackagesPage />} />
                         <Route path="subscriptions" element={<AdminSubscriptionsPage />} />
                         <Route path="subscriptions/expiring" element={<ExpiringSubscriptionsPage />} />
+                        <Route path="exercises" element={<AdminExercisesPage />} />
                     </Route>
                 </Route>
             </Route>

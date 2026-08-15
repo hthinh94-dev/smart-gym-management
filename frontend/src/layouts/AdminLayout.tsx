@@ -40,6 +40,12 @@ export function AdminLayout() {
                     <NavLink to="/admin/subscriptions/expiring" className={({ isActive }) => isActive ? "active" : ""}>
                         Gói tập sắp hết hạn
                     </NavLink>
+                    <NavLink to="/admin/exercises" className={({ isActive }) => isActive ? "active" : ""}>
+                        Quản lý bài tập
+                    </NavLink>
+                    <NavLink to="/exercises" className={({ isActive }) => isActive ? "active" : ""}>
+                        Thư viện bài tập
+                    </NavLink>
                 </nav>
 
                 <div className="admin-sidebar-footer">

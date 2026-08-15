@@ -2,7 +2,7 @@
 
 ## 1. Mục đích
 
-Tài liệu này quy định cách ánh xạ baseline 25 bảng vật lý trong `docs/11-database-design.md` bằng Hibernate/Spring Data JPA. Schema local hiện hành bổ sung `member_fitness_goals` thành bảng `@ElementCollection` thứ 10 và Flyway V11 bổ sung Entity `PtMemberAssignment`, tương ứng tổng cộng 27 bảng vật lý và 17 Java Entity trong mô hình đích. Source đến Ngày 19 đã hiện thực 9 Entity thuộc Auth, Profile, Progress và Membership; 8 Entity Exercise/Workout/AI còn lại là thiết kế cho các mốc sau. Nội dung bao gồm annotation, Fetch Strategy, Cascade Strategy, Optimistic/Pessimistic Locking, Soft Delete và transaction boundary. Tài liệu là căn cứ để hiện thực tầng Persistence mà không vi phạm Business Rules, Use Case và API Contract đã chốt.
+Tài liệu này quy định cách ánh xạ baseline 25 bảng vật lý trong `docs/11-database-design.md` bằng Hibernate/Spring Data JPA. Schema local hiện hành bổ sung `member_fitness_goals` thành bảng `@ElementCollection` thứ 10 và Flyway V11 bổ sung Entity `PtMemberAssignment`, tương ứng tổng cộng 27 bảng vật lý và 17 Java Entity trong mô hình đích. Source đến Ngày 22 đã hiện thực 10 Entity thuộc Auth, Profile, Progress, Membership và Exercise; 7 Entity Workout/AI còn lại là thiết kế cho các mốc sau. Nội dung bao gồm annotation, Fetch Strategy, Cascade Strategy, Optimistic/Pessimistic Locking, Soft Delete và transaction boundary. Tài liệu là căn cứ để hiện thực tầng Persistence mà không vi phạm Business Rules, Use Case và API Contract đã chốt.
 
 ---
 
@@ -20,7 +20,7 @@ Toàn bộ tầng Entity của dự án phải tuân thủ nghiêm ngặt 14 quy
 
 5. **Không dùng `CascadeType.REMOVE` từ dữ liệu lịch sử sang Master Data:** Nghiêm cấm cấu hình `CascadeType.REMOVE` hoặc `CascadeType.ALL` trên các quan hệ từ bảng lịch sử (`workout_logs`, `member_subscriptions`) hoặc từ bảng nghiệp vụ (`workout_plan_exercises`, `workout_logs`) hướng sang các bảng Master Data (`exercises`, `membership_packages`). Làm như vậy có thể gây mất dữ liệu Master Data toàn bộ khi xóa một bản ghi lịch sử.
 
-6. **Soft Delete cho `Exercise` và `MembershipPackage`:** Thực thể `Exercise` và `MembershipPackage` sử dụng `@SQLDelete` để cập nhật đồng thời `is_active = false` và `updated_at = CURRENT_TIMESTAMP(6)`, kết hợp `@Where(clause = "is_active = true")` cho truy vấn danh mục hiện hành. Truy vấn lịch sử cần đọc bản ghi inactive phải dùng native DTO projection vì entity-level `@Where` vẫn có thể được áp dụng khi Hibernate nạp association.
+6. **Soft Delete cho `Exercise` và `MembershipPackage`:** `MembershipPackage` giữ cơ chế đã hiện thực của phân hệ Membership. Riêng `Exercise`, Service gọi `deactivate()` rồi `saveAndFlush()` để chuyển `is_active = false`; public repository dùng `Specification` có điều kiện active, còn Admin dùng specification không ép active. Không dùng entity-level `@Where` cho Exercise vì Admin cần xem cả hai trạng thái bằng JPA query chuẩn.
 
 7. **Enum ánh xạ bằng `EnumType.STRING`:** Mọi trường kiểu Enum trong Entity Java phải được đánh dấu `@Enumerated(EnumType.STRING)`. Nếu dùng `EnumType.ORDINAL` (mặc định), việc thêm hoặc sắp xếp lại giá trị trong Enum Java sẽ làm sai lệch dữ liệu đã lưu trong DB mà không có cảnh báo nào từ hệ thống.
 
@@ -1441,7 +1441,7 @@ Ba Collection chuẩn hóa dùng `Set<Equipment>`, `Set<MuscleGroup>` và `Set<C
 | Collection | Bảng DB | Cột dữ liệu | Tên FK Constraint |
 | :--- | :--- | :--- | :--- |
 | `secondaryMuscleGroups` | `exercise_secondary_muscles` | `muscle_group VARCHAR(50)` | `fk_esm_exercise` |
-| `requiredEquipment` | `exercise_equipment` | `equipment VARCHAR(50)` | `fk_ee_exercise` |
+| `equipmentRequired` | `exercise_equipment` | `equipment VARCHAR(50)` | `fk_ee_exercise` |
 | `targetBodyRegions` | `exercise_target_body_regions` | `body_region VARCHAR(50)` | `fk_etbr_exercise` |
 | `contraindicationTags` | `exercise_contraindication_tags` | `contraindication_tag VARCHAR(80)` | `fk_ect_exercise` |
 
@@ -1857,7 +1857,7 @@ List<WorkoutPlan> findAllByMemberIdForUpdate(@Param("memberId") Long memberId);
 
 ## 7. Soft Delete và bảo toàn lịch sử
 
-### 7.1. Entity `Exercise` — Soft Delete tự động với Hibernate
+### 7.1. Entity `Exercise` — Soft inactive do Service sở hữu
 
 ```java
 @Entity
@@ -1865,17 +1865,12 @@ List<WorkoutPlan> findAllByMemberIdForUpdate(@Param("memberId") Long memberId);
     @UniqueConstraint(name = "uk_exercises_normalized_name",
                       columnNames = "normalized_name")
 })
-@SQLDelete(sql = "UPDATE exercises SET is_active = false, updated_at = CURRENT_TIMESTAMP(6) WHERE id = ?")
-@Where(clause = "is_active = true")
-@EntityListeners(AuditingEntityListener.class)
 @Getter
-@Setter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
-public class Exercise {
+public class Exercise extends BaseEntity {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    @Column(name = "id")
     private Long id;
 
     @Column(name = "name", nullable = false, length = 150)
@@ -1900,7 +1895,7 @@ public class Exercise {
     private String instructionText;
 
     @Column(name = "is_active", nullable = false)
-    private boolean isActive = true;
+    private boolean active = true;
 
     @ElementCollection(fetch = FetchType.LAZY)
     @CollectionTable(
@@ -1910,7 +1905,7 @@ public class Exercise {
     )
     @Enumerated(EnumType.STRING)
     @Column(name = "muscle_group", nullable = false, length = 50)
-    private Set<MuscleGroup> secondaryMuscleGroups = new HashSet<>();
+    private Set<MuscleGroup> secondaryMuscleGroups = new LinkedHashSet<>();
 
     @ElementCollection(fetch = FetchType.LAZY)
     @CollectionTable(
@@ -1920,7 +1915,7 @@ public class Exercise {
     )
     @Enumerated(EnumType.STRING)
     @Column(name = "equipment", nullable = false, length = 50)
-    private Set<Equipment> requiredEquipment = new HashSet<>();
+    private Set<Equipment> equipmentRequired = new LinkedHashSet<>();
 
     @ElementCollection(fetch = FetchType.LAZY)
     @CollectionTable(
@@ -1930,7 +1925,7 @@ public class Exercise {
     )
     @Enumerated(EnumType.STRING)
     @Column(name = "body_region", nullable = false, length = 50)
-    private Set<BodyRegion> targetBodyRegions = new HashSet<>();
+    private Set<BodyRegion> targetBodyRegions = new LinkedHashSet<>();
 
     @ElementCollection(fetch = FetchType.LAZY)
     @CollectionTable(
@@ -1940,21 +1935,11 @@ public class Exercise {
     )
     @Enumerated(EnumType.STRING)
     @Column(name = "contraindication_tag", nullable = false, length = 80)
-    private Set<ContraindicationTag> contraindicationTags = new HashSet<>();
+    private Set<ContraindicationTag> contraindicationTags = new LinkedHashSet<>();
 
-    @OneToMany(mappedBy = "exercise", fetch = FetchType.LAZY)
-    private List<WorkoutPlanExercise> plannedUsages = new ArrayList<>();
-
-    @OneToMany(mappedBy = "exercise", fetch = FetchType.LAZY)
-    private List<WorkoutLog> workoutLogUsages = new ArrayList<>();
-
-    @CreatedDate
-    @Column(name = "created_at", nullable = false, updatable = false)
-    private Instant createdAt;
-
-    @LastModifiedDate
-    @Column(name = "updated_at", nullable = false)
-    private Instant updatedAt;
+    public void deactivate() {
+        active = false;
+    }
 
     @Override
     public boolean equals(Object object) {
@@ -1969,16 +1954,14 @@ public class Exercise {
         return Hibernate.getClass(this).hashCode();
     }
 
-    @Override
-    public String toString() {
-        return "Exercise{id=" + id + ", normalizedName='" + normalizedName + "', isActive=" + isActive + "}";
-    }
 }
 ```
 
+Source Ngày 22 chưa tạo quan hệ ngược tới `WorkoutPlanExercise` hoặc `WorkoutLog` vì hai Entity đó thuộc các ngày tiếp theo. Quan hệ sẽ được bổ sung khi module Workout được hiện thực; không đưa association chưa tồn tại vào source chỉ để khớp mô hình đích.
+
 ### 7.2. Cơ chế bảo toàn lịch sử `workout_logs` khi xóa mềm `Exercise`
 
-Khi Admin gọi `exerciseRepository.delete(exercise)`, Hibernate thực thi:
+Khi Admin gọi `ExerciseService.deactivate(...)`, Service xử lý trong transaction, gọi `exercise.deactivate()` và `saveAndFlush()`. Hibernate thực thi câu lệnh tương đương:
 ```sql
 UPDATE exercises
 SET is_active = false,
@@ -1988,12 +1971,9 @@ WHERE id = ?
 
 - Bản ghi `exercises` vẫn còn trong DB với `is_active = false`.
 - Các bản ghi `workout_logs` tham chiếu `exercise_id` vẫn nguyên vẹn nhờ ràng buộc `ON DELETE RESTRICT` tại tầng DB.
-- `@Where(clause = "is_active = true")` đảm bảo Exercise đã xóa mềm không xuất hiện trong:
-  - Kết quả truy vấn thư viện bài tập (`GET /api/v1/exercises`).
-  - Whitelist xây dựng giáo án AI.
-- `@Where` có thể tiếp tục lọc bản ghi inactive khi Hibernate nạp association. Vì vậy API lịch sử không truy cập trực tiếp `workoutLog.getExercise()` để lấy master data đã inactive; Repository sử dụng native DTO projection join `workout_logs` với `exercises`, không thêm điều kiện `is_active = true`.
-
-> **Lưu ý:** Khi cần truy vấn toàn bộ Exercise kể cả đã xóa mềm (phục vụ Admin xem lại lịch sử), sử dụng `@Query` với native SQL hoặc dùng `EntityManager.createNativeQuery()` để bỏ qua bộ lọc `@Where`.
+- `ExerciseSpecifications.activeLibrary(...)` thêm điều kiện `is_active = true` cho thư viện Member/PT.
+- `ExerciseSpecifications.adminLibrary(...)` không thêm điều kiện active, nên Admin xem được cả `ACTIVE` và `INACTIVE` mà không cần native SQL.
+- Whitelist tạo giáo án ở mốc sau phải tái sử dụng truy vấn active-only; bản ghi inactive vẫn còn để các quan hệ lịch sử tham chiếu an toàn.
 
 ### 7.3. Soft Delete `MembershipPackage`
 
@@ -2108,7 +2088,7 @@ public class MembershipPackage {
 | `PtMemberAssignment` | `pt_member_assignments` | Hai quan hệ LAZY tới `User`; unique cặp PT-Member; service kiểm tra role, khóa khi activate/deactivate và soft-unassign bằng `is_active`. |
 | `Exercise` | `exercises` | Soft delete; `uk_exercises_normalized_name` khai báo tường minh tại `@Table`. |
 | `Exercise.secondaryMuscleGroups` | `exercise_secondary_muscles` | `@ElementCollection<MuscleGroup>`; timestamp do DB default quản lý. |
-| `Exercise.requiredEquipment` | `exercise_equipment` | `@ElementCollection<Equipment>`; timestamp do DB default quản lý. |
+| `Exercise.equipmentRequired` | `exercise_equipment` | `@ElementCollection<Equipment>`; timestamp do DB default quản lý. |
 | `Exercise.targetBodyRegions` | `exercise_target_body_regions` | `@ElementCollection<BodyRegion>`; timestamp do DB default quản lý. |
 | `Exercise.contraindicationTags` | `exercise_contraindication_tags` | `@ElementCollection<ContraindicationTag>`; timestamp do DB default quản lý; lọc so khớp với hạn chế Member. |
 | `WorkoutPlan` | `workout_plans` | `@Version`; `activeMemberKey` read-only; `status` dùng `EnumType.STRING`. |
@@ -2127,8 +2107,8 @@ public class MembershipPackage {
 | Tiêu chí | Kết quả yêu cầu |
 | :--- | :--- |
 | Bảng vật lý | 27/27 bảng hiện hành được truy vết trong Mục 9, gồm `member_fitness_goals` và `pt_member_assignments`. |
-| Entity JPA | Mô hình đích có 17 Entity: `User`, `Role`, `UserRole`, `MemberProfile`, `MembershipPackage`, `MemberSubscription`, `SubscriptionRenewalRequest`, `PtMemberAssignment`, `Exercise`, `WorkoutPlan`, `WorkoutDay`, `WorkoutPlanExercise`, `WorkoutSession`, `WorkoutLog`, `BodyProgress`, `AiRecommendation`, `NutritionMealSuggestion`. Source đến Ngày 19 đã có 9 Entity đầu mốc M1–M3; 8 Entity Exercise/Workout/AI được giữ ở trạng thái designed. |
-| Collection table | Mô hình đích có 10 `@ElementCollection`: 6 thuộc `MemberProfile`, 4 thuộc `Exercise`. Source đến Ngày 19 đã hiện thực 6 collection Profile; 4 collection Exercise thuộc mốc sau. Timestamp do MySQL quản lý bằng default/on-update. |
+| Entity JPA | Mô hình đích có 17 Entity: `User`, `Role`, `UserRole`, `MemberProfile`, `MembershipPackage`, `MemberSubscription`, `SubscriptionRenewalRequest`, `PtMemberAssignment`, `Exercise`, `WorkoutPlan`, `WorkoutDay`, `WorkoutPlanExercise`, `WorkoutSession`, `WorkoutLog`, `BodyProgress`, `AiRecommendation`, `NutritionMealSuggestion`. Source đến Ngày 22 đã có 10 Entity; 7 Entity Workout/AI được giữ ở trạng thái designed. |
+| Collection table | Mô hình đích có 10 `@ElementCollection`: 6 thuộc `MemberProfile`, 4 thuộc `Exercise`. Source Ngày 22 đã hiện thực đủ 10 collection; timestamp do MySQL quản lý bằng default/on-update. |
 | Fetch | Mọi `@ManyToOne`, `@OneToMany`, `@OneToOne` đều khai báo LAZY tường minh. |
 | Cascade sở hữu | `WorkoutPlan → WorkoutDay → WorkoutPlanExercise` và `AiRecommendation → NutritionMealSuggestion` dùng `ALL + orphanRemoval`. |
 | Cascade bị cấm | Không có REMOVE/ALL từ lịch sử hoặc chi tiết nghiệp vụ sang `Role`, `Exercise`, `MembershipPackage` hay `User`. |

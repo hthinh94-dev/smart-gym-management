@@ -193,7 +193,7 @@ Sau khi hậu kiểm thành công, Backend ghép kết quả tính toán với �
         "exercises": [
           {
             "exerciseId": 101,
-            "exerciseName": "Flat Dumbbell Press",
+            "exerciseName": "Dumbbell Bench Press",
             "plannedSets": 4,
             "plannedReps": 8,
             "plannedRpe": 8,
@@ -241,7 +241,7 @@ Khi Fallback được kích hoạt (AI lỗi hoặc bị từ chối sau retry):
         "exercises": [
           {
             "exerciseId": 101,
-            "exerciseName": "Flat Dumbbell Press",
+            "exerciseName": "Dumbbell Bench Press",
             "plannedSets": 3,
             "plannedReps": 10,
             "plannedRpe": 7,

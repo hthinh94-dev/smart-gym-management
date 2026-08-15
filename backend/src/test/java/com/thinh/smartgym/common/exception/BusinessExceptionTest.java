@@ -71,6 +71,7 @@ class BusinessExceptionTest {
                         "ACC-001", "ACC-002", "ACC-004", "ACC-006",
                         "ACC-007", "PROF-001", "SUB-001", "CON-001", "SUB-002", "SUB-003",
                         "SUB-004", "SUB-005", "SUB-006", "SUB-007",
+                        "EXR-001", "EXR-002", "AUTH-002",
                         "VAL-001", "SYS-001"
                 );
         assertThat(values).allSatisfy(errorCode -> {

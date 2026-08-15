@@ -168,4 +168,35 @@ class SmartGymApiApplicationTests {
                 .andExpect(jsonPath("$.components.schemas.ErrorResponse.required", not(hasItem("data"))));
     }
 
+    @Test
+    void openApiDocument_ShouldExposeExerciseContractsAndErrors() throws Exception {
+        mockMvc.perform(get("/v3/api-docs"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.paths['/api/v1/exercises'].get.responses['200']").exists())
+                .andExpect(jsonPath("$.components.schemas.ExercisePageSuccessResponse").exists())
+                .andExpect(jsonPath("$.paths['/api/v1/exercises'].get.responses['401']").exists())
+                .andExpect(jsonPath("$.paths['/api/v1/exercises/{id}'].get.responses['200']").exists())
+                .andExpect(jsonPath("$.components.schemas.ExerciseSuccessResponse").exists())
+                .andExpect(jsonPath("$.paths['/api/v1/exercises/{id}'].get.responses['400']").exists())
+                .andExpect(jsonPath("$.paths['/api/v1/exercises/{id}'].get.responses['401']").exists())
+                .andExpect(jsonPath("$.paths['/api/v1/exercises/{id}'].get.responses['404']").exists())
+                .andExpect(jsonPath("$.paths['/api/v1/admin/exercises'].get.responses['200']").exists())
+                .andExpect(jsonPath("$.paths['/api/v1/admin/exercises'].get.responses['400']").exists())
+                .andExpect(jsonPath("$.paths['/api/v1/admin/exercises'].get.responses['401']").exists())
+                .andExpect(jsonPath("$.paths['/api/v1/admin/exercises'].get.responses['403']").exists())
+                .andExpect(jsonPath("$.paths['/api/v1/admin/exercises'].post.responses['201']").exists())
+                .andExpect(jsonPath("$.paths['/api/v1/admin/exercises'].post.responses['409']").exists())
+                .andExpect(jsonPath("$.paths['/api/v1/admin/exercises/{id}'].put.responses['200']").exists())
+                .andExpect(jsonPath("$.paths['/api/v1/admin/exercises/{id}'].put.responses['400']").exists())
+                .andExpect(jsonPath("$.paths['/api/v1/admin/exercises/{id}'].put.responses['401']").exists())
+                .andExpect(jsonPath("$.paths['/api/v1/admin/exercises/{id}'].put.responses['403']").exists())
+                .andExpect(jsonPath("$.paths['/api/v1/admin/exercises/{id}'].put.responses['404']").exists())
+                .andExpect(jsonPath("$.paths['/api/v1/admin/exercises/{id}'].put.responses['409']").exists())
+                .andExpect(jsonPath("$.paths['/api/v1/admin/exercises/{id}'].delete.responses['200']").exists())
+                .andExpect(jsonPath("$.paths['/api/v1/admin/exercises/{id}'].delete.responses['400']").exists())
+                .andExpect(jsonPath("$.paths['/api/v1/admin/exercises/{id}'].delete.responses['401']").exists())
+                .andExpect(jsonPath("$.paths['/api/v1/admin/exercises/{id}'].delete.responses['403']").exists())
+                .andExpect(jsonPath("$.paths['/api/v1/admin/exercises/{id}'].delete.responses['404']").exists());
+    }
+
 }

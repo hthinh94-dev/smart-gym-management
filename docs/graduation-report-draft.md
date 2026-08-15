@@ -554,7 +554,7 @@ Thiết kế này giữ được subscription, workout plan, workout log, Body P
 
 ### 3.3.1. BaseEntity và JPA Auditing
 
-Thiết kế ORM đích xác định 17 bảng nghiệp vụ được ánh xạ thành Entity dùng `BaseEntity` hoặc JPA Auditing để quản lý `createdAt` và `updatedAt`. `@CreatedDate` ghi thời điểm tạo; `@LastModifiedDate` ghi thời điểm cập nhật. Mười bảng collection không có vòng đời độc lập được thiết kế bằng `@ElementCollection`; timestamp của các bảng này do MySQL điền trong cùng transaction. Đến Ngày 19, source đã hiện thực 9 Entity; 8 Entity Exercise/Workout/AI thuộc các mốc sau.
+Thiết kế ORM đích xác định 17 bảng nghiệp vụ được ánh xạ thành Entity dùng `BaseEntity` hoặc JPA Auditing để quản lý `createdAt` và `updatedAt`. `@CreatedDate` ghi thời điểm tạo; `@LastModifiedDate` ghi thời điểm cập nhật. Mười bảng collection không có vòng đời độc lập được thiết kế bằng `@ElementCollection`; timestamp của các bảng này do MySQL điền trong cùng transaction. Đến Ngày 22, source đã hiện thực 10 Entity, gồm `Exercise` và bốn collection metadata; 7 Entity Workout/AI thuộc các mốc sau.
 
 ### 3.3.2. Danh sách Entity và Element Collection
 
@@ -747,13 +747,13 @@ Bảng trạng thái trên được dùng để phân biệt kết quả đã c�
 
 Datasource nhận thông tin kết nối từ `DB_URL` hoặc các biến `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER` và `DB_PASSWORD`. Mật khẩu không có fallback trong source code. Kết nối đặt timezone UTC; Hibernate dùng `ddl-auto=validate` và `open-in-view=false`.
 
-Flyway được bật tại `classpath:db/migration`. Baseline Ngày 5 dùng V1–V8 với 25 bảng; V9–V10 mở rộng Profile/Body Progress và V11 bổ sung PT-Member ownership. Mười một migration hiện tạo 27 bảng vật lý và seed ba role hệ thống. Các migration đã chạy thành công trên MySQL 8.0.44; Hibernate khởi tạo `EntityManagerFactory` với schema version 11.
+Flyway được bật tại `classpath:db/migration`. Baseline Ngày 5 dùng V1–V8 với 25 bảng; V9–V10 mở rộng Profile/Body Progress, V11 bổ sung PT-Member ownership, V12–V13 hardening Membership và V14–V15 seed/hiệu chỉnh Exercise Library. Mười lăm migration hiện quản lý 27 bảng vật lý, seed ba role hệ thống và 36 bài tập. Các migration đã chạy thành công trên MySQL 8.0.44; Hibernate khởi tạo `EntityManagerFactory` với schema version 15.
 
 ### 4.2.2. JPA Auditing và ORM Auth đã triển khai
 
 `JpaAuditingConfiguration` bật `@EnableJpaAuditing`. `BaseEntity` dùng `@MappedSuperclass`, `@CreatedDate` và `@LastModifiedDate` để quản lý timestamp cho các Entity.
 
-Tại baseline Ngày 5, mã nguồn ánh xạ `User`, `Role`, `UserRole` và `UserRoleId`. Đến Ngày 19, source có thêm `MemberProfile`, `MembershipPackage`, `MemberSubscription`, `SubscriptionRenewalRequest`, `PtMemberAssignment` và `BodyProgress`, tương ứng 9 Entity đã hiện thực. Các Entity Exercise/Workout/AI còn lại mới ở mức thiết kế.
+Tại baseline Ngày 5, mã nguồn ánh xạ `User`, `Role`, `UserRole` và `UserRoleId`. Đến Ngày 22, source có thêm `MemberProfile`, `MembershipPackage`, `MemberSubscription`, `SubscriptionRenewalRequest`, `PtMemberAssignment`, `BodyProgress` và `Exercise`, tương ứng 10 Entity đã hiện thực. Các Entity Workout/AI còn lại mới ở mức thiết kế.
 
 `UserRole` dùng `@EmbeddedId` kết hợp `@MapsId`. Thiết kế này ánh xạ đúng khóa chính `(user_id, role_id)` và vẫn giữ auditing của bảng liên kết.
 
@@ -1389,6 +1389,35 @@ Docker image Backend cũng được build lại thành công bằng Java 21 và 
 không đặc quyền. Theo phạm vi điều chỉnh do chủ dự án xác nhận, các flow Internet
 cần tài khoản Member/Admin/PT được hoãn sang đợt sau; báo cáo chỉ xác nhận smoke
 hạ tầng/public và không tuyên bố các flow có đăng nhập đã pass trên môi trường deploy.
+
+## 4.17. Hiện thực Exercise Library Ngày 22
+
+Ngày 22 mở đầu M4 bằng phân hệ Exercise Library. Backend ánh xạ `Exercise` vào
+bảng `exercises` và bốn `@ElementCollection` cho nhóm cơ phụ, vùng cơ thể, thiết
+bị và chống chỉ định. Flyway V14 seed 36 bài tập; V15 hiệu chỉnh phân loại nhóm
+cơ phụ của Burpee theo nguyên tắc không sửa migration đã áp dụng. Tên bài tập
+được trim, gom khoảng trắng và lowercase thành `normalizedName`; unique constraint
+và ánh xạ `DataIntegrityViolationException` cùng bảo vệ mã `EXR-002` khi có race.
+
+Public API gồm list/detail có phân trang, search, filter nhóm cơ/thiết bị/độ khó
+và thứ tự ổn định. `ExerciseSpecifications.activeLibrary` chỉ trả bài active cho
+Member/PT; Admin API có list riêng đọc cả active/inactive, tạo, cập nhật và vô
+hiệu hóa. Soft inactive do Service thực hiện trong transaction, không xóa bản ghi
+và không dùng entity-level `@Where`, nhờ đó dữ liệu lịch sử tương lai vẫn tham
+chiếu được và Admin không cần native query. JWT, RBAC và `AccountStatusGuard` tiếp
+tục áp dụng; Guest nhận `ACC-005`, Member/PT gọi Admin API nhận `AUTH-002`, không
+tìm thấy nhận `EXR-001`.
+
+Frontend có thư viện dùng chung cho Member/PT với search debounce, filter,
+pagination, detail và đủ loading/error/empty state. Admin có list cả hai trạng
+thái, form create/update, dialog xác nhận soft inactive, chống submit lặp và
+không cho vô hiệu hóa lần hai. Targeted Backend đạt **25/25 test**, gồm Entity,
+repository MySQL thật, Service và controller chạy Spring Security filter thật;
+targeted Frontend đạt **15/15 test**. Flyway validate **15 migration**, schema
+version 15. Postman có **66 request**, trong đó folder Ngày 22 có 11 request cho
+luồng đúng/sai của Exercise. Regression bổ sung đạt **408/408 Backend test** và
+**180/180 Frontend test** trên 41 test files; Vite production build thành công.
+Quality gate và tag toàn M4 vẫn thuộc Ngày 26.
 
 ## Phần thiết kế tương lai - Notification Center M6/M7
 

@@ -113,7 +113,13 @@ allowlist đã pass smoke test. Direct navigation tới `/member/profile` trả 
 React và điều hướng khách chưa xác thực về `/login`, xác nhận SPA rewrite hoạt động.
 Deploy Gate 1 đã pass ngày 13/08/2026.
 
-Các API AI/Workout chưa được triển khai. Thứ tự tiếp theo được quản lý tại
+Source M4 Ngày 22 đã bổ sung Exercise Library: Entity và bốn collection metadata,
+36 bài seed, public list/detail có search/filter/page/sort, Admin list/CRUD và
+soft inactive. Member/PT chỉ đọc bài active; Admin xem được cả active/inactive.
+Targeted Backend đạt **25/25 test**, targeted Frontend đạt **15/15 test**;
+full regression đạt **408 Backend test** và **180 Frontend test**, Vite build
+thành công; Flyway validate **15 migration** và Postman có **66 request**. Workout Plan và
+AI chưa được triển khai. Thứ tự tiếp theo được quản lý tại
 [Implementation Plan](./docs/14-implementation-plan.md).
 
 ## Công nghệ
@@ -158,14 +164,14 @@ smart-gym-management/
 |   `-- erd-gym-management.mmd
 |-- docs/                    # Đặc tả, API, dữ liệu, kiến trúc và tiến độ
 |-- frontend/                # React + TypeScript cho Guest, Admin, Member và PT
-|-- postman/                 # 55 request Auth/Profile/Progress/Membership/PT/Cancellation
+|-- postman/                 # 66 request Auth/Profile/Progress/Membership/PT/Exercise
 |-- .env.example             # Mẫu biến môi trường cấp repository
 `-- README.md
 ```
 
 Phân loại file:
 
-- `backend/src/**`, `backend/pom.xml`, Maven Wrapper và 13 migration là thành phần
+- `backend/src/**`, `backend/pom.xml`, Maven Wrapper và 15 migration là thành phần
   chạy thực tế của Backend.
 - `database/schema-draft.sql` là tài liệu DDL tổng hợp; Flyway migration vẫn là
   nguồn thực thi schema khi ứng dụng chạy.
@@ -245,8 +251,9 @@ Chạy riêng test M2 trước khi chạy regression toàn bộ:
 .\mvnw.cmd clean test
 ```
 
-Targeted backend Ngày 19 chạy 22 test thành công. Flyway validate đủ 11 migration
-hiện hành và Hibernate khởi tạo `EntityManagerFactory` thành công trên MySQL 8.0.44.
+Targeted backend Exercise Ngày 22 chạy 25 test thành công. Flyway validate đủ 15
+migration hiện hành và Hibernate khởi tạo `EntityManagerFactory` thành công trên
+MySQL 8.0.44.
 
 Frontend:
 
@@ -257,8 +264,8 @@ npm run test -- --run
 npm run build
 ```
 
-Targeted frontend Ngày 19 chạy 57 test thành công; Vite production build gần nhất
-thành công. Full regression M1–M3 thuộc quality gate Ngày 20.
+Targeted frontend Exercise Ngày 22 chạy 15 test thành công; full regression và
+production build được chạy lại ở bước rà soát cuối Ngày 22.
 
 Gate M1 local ngày 01/08/2026 cũng xác nhận Frontend phục vụ được các route
 `/login`, `/register`, `/member`, `/admin/users`; API health `UP`, OpenAPI có đúng
@@ -282,6 +289,9 @@ Các endpoint nền:
 - Unlock user: `PATCH http://localhost:8080/api/v1/admin/users/{id}/unlock`
 - Member profile: `GET/PUT http://localhost:8080/api/v1/member/profile`
 - Body progress: `GET/POST http://localhost:8080/api/v1/member/body-progress`
+- Exercise library: `GET http://localhost:8080/api/v1/exercises`
+- Exercise detail: `GET http://localhost:8080/api/v1/exercises/{id}`
+- Admin exercises: `GET/POST/PUT/DELETE http://localhost:8080/api/v1/admin/exercises`
 - OpenAPI JSON: `http://localhost:8080/v3/api-docs`
 - Swagger UI: `http://localhost:8080/swagger-ui/index.html`
 
@@ -297,7 +307,9 @@ npm run dev
 - Member home: `http://localhost:5173/member`
 - Member profile: `http://localhost:5173/member/profile`
 - Member progress: `http://localhost:5173/member/progress`
+- Member exercises: `http://localhost:5173/member/exercises`
 - Admin users: `http://localhost:5173/admin/users`
+- Admin exercises: `http://localhost:5173/admin/exercises`
 - API base URL local: `http://localhost:8080/api/v1`
 
 ## Deploy demo với Aiven, Render và Vercel

@@ -1,0 +1,7 @@
+import { useEffect } from "react";
+import type { Exercise } from "../../../exercises/types/exercise.types";
+
+export function DeactivateExerciseDialog({ item, isPending, error, onCancel, onConfirm }: { item: Exercise; isPending: boolean; error?: string; onCancel: () => void; onConfirm: () => void }) {
+    useEffect(() => { const handler = (event: KeyboardEvent) => { if (event.key === "Escape" && !isPending) onCancel(); }; document.addEventListener("keydown", handler); return () => document.removeEventListener("keydown", handler); }, [isPending, onCancel]);
+    return <div className="admin-dialog-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !isPending) onCancel(); }}><section className="admin-dialog admin-dialog-danger" role="dialog" aria-modal="true" aria-labelledby="deactivateExerciseTitle"><p className="page-eyebrow">Xác nhận thao tác</p><h2 id="deactivateExerciseTitle">Vô hiệu hóa bài tập</h2><p>Bạn có chắc muốn vô hiệu hóa bài “{item.name}”? Bài tập sẽ không còn xuất hiện trong thư viện nhưng dữ liệu lịch sử vẫn được giữ nguyên</p>{error && <div className="admin-dialog-error" role="alert">{error}</div>}<div className="admin-dialog-actions"><button type="button" onClick={onCancel} disabled={isPending}>Quay lại</button><button className="admin-danger-action" type="button" onClick={onConfirm} disabled={isPending}>{isPending ? "Đang xử lý" : "Xác nhận vô hiệu hóa"}</button></div></section></div>;
+}

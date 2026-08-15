@@ -74,6 +74,21 @@ public enum ErrorCode {
             HttpStatus.CONFLICT,
             "Tên gói tập đã tồn tại."
     ),
+    EXERCISE_NOT_FOUND(
+            "EXR-001",
+            HttpStatus.NOT_FOUND,
+            "Không tìm thấy bài tập."
+    ),
+    EXERCISE_NAME_ALREADY_EXISTS(
+            "EXR-002",
+            HttpStatus.CONFLICT,
+            "Tên bài tập đã tồn tại."
+    ),
+    ACCESS_DENIED(
+            "AUTH-002",
+            HttpStatus.FORBIDDEN,
+            "Tài khoản không có quyền thực hiện thao tác này."
+    ),
     VALIDATION_ERROR(
             "VAL-001",
             HttpStatus.BAD_REQUEST,
