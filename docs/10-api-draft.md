@@ -1718,10 +1718,12 @@ Nếu Fallback được kích hoạt do AI trả sai JSON Schema, chứa `exerci
       {
         "dayNumber": 1,
         "dayName": "Buổi 1: Toàn thân",
+        "focus": "Sức mạnh nền tảng",
         "exercises": [
           {
             "exerciseId": 12,
             "exerciseName": "Dumbbell Bench Press",
+            "exerciseOrder": 1,
             "plannedSets": 4,
             "plannedReps": 10,
             "plannedRpe": 8,
@@ -1734,6 +1736,12 @@ Nếu Fallback được kích hoạt do AI trả sai JSON Schema, chứa `exerci
   }
 }
 ```
+
+`workoutSchedule` luôn được sắp xếp tăng dần theo `dayNumber`; danh sách
+`exercises` trong từng buổi tăng dần theo `exerciseOrder`. Backend lấy Member ID
+từ JWT principal và không nhận `memberId` từ query/path. Truy vấn current plan
+không phụ thuộc Subscription còn hiệu lực và vẫn trả Exercise đã inactive nếu
+bài tập đang được tham chiếu bởi giáo án lịch sử.
 
 **Response lỗi - Không tìm thấy giáo án ACTIVE (HTTP 404 Not Found):**
 ```json

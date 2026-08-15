@@ -837,11 +837,9 @@ public class BodyProgress {
     @UniqueConstraint(name = "uk_workout_plans_one_active",
                       columnNames = "active_member_key")
 })
-@EntityListeners(AuditingEntityListener.class)
 @Getter
-@Setter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
-public class WorkoutPlan {
+public class WorkoutPlan extends BaseEntity {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -872,7 +870,7 @@ public class WorkoutPlan {
 
     @Enumerated(EnumType.STRING)
     @Column(name = "recommendation_source", nullable = false, length = 30)
-    private WorkoutPlanSource recommendationSource;
+    private WorkoutPlanSource recommendationSource = WorkoutPlanSource.AI_GENERATED;
 
     @Column(name = "activated_at")
     private Instant activatedAt;
@@ -884,22 +882,9 @@ public class WorkoutPlan {
     @Column(name = "active_member_key", insertable = false, updatable = false)
     private Long activeMemberKey;
 
-    @OneToMany(mappedBy = "workoutPlan", fetch = FetchType.LAZY,
-               cascade = CascadeType.ALL, orphanRemoval = true)
-    @OrderBy("dayNumber ASC")
-    @Size(min = 1, max = 7)
-    private List<WorkoutDay> workoutDays = new ArrayList<>();
-
-    @OneToOne(mappedBy = "workoutPlan", fetch = FetchType.LAZY)
-    private AiRecommendation aiRecommendation;
-
-    @CreatedDate
-    @Column(name = "created_at", nullable = false, updatable = false)
-    private Instant createdAt;
-
-    @LastModifiedDate
-    @Column(name = "updated_at", nullable = false)
-    private Instant updatedAt;
+    @OneToMany(mappedBy = "workoutPlan", cascade = CascadeType.ALL,
+               orphanRemoval = true)
+    private Set<WorkoutDay> workoutDays = new LinkedHashSet<>();
 
     @Override
     public boolean equals(Object object) {
@@ -914,11 +899,6 @@ public class WorkoutPlan {
         return Hibernate.getClass(this).hashCode();
     }
 
-    @Override
-    public String toString() {
-        return "WorkoutPlan{id=" + id + ", status=" + status
-            + ", recommendationSource=" + recommendationSource + "}";
-    }
 }
 ```
 
@@ -930,11 +910,9 @@ public class WorkoutPlan {
     @UniqueConstraint(name = "uk_workout_days_plan_number",
                       columnNames = {"workout_plan_id", "day_number"})
 })
-@EntityListeners(AuditingEntityListener.class)
 @Getter
-@Setter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
-public class WorkoutDay {
+public class WorkoutDay extends BaseEntity {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -949,7 +927,7 @@ public class WorkoutDay {
     @Column(name = "day_number", nullable = false)
     @Min(1)
     @Max(7)
-    private Integer dayNumber;
+    private Byte dayNumber;
 
     @Column(name = "day_name", nullable = false, length = 100)
     private String dayName;
@@ -957,22 +935,9 @@ public class WorkoutDay {
     @Column(name = "focus", length = 150)
     private String focus;
 
-    @OneToMany(mappedBy = "workoutDay", fetch = FetchType.LAZY,
-               cascade = CascadeType.ALL, orphanRemoval = true)
-    @OrderBy("exerciseOrder ASC")
-    @Size(min = 1)
-    private List<WorkoutPlanExercise> plannedExercises = new ArrayList<>();
-
-    @OneToMany(mappedBy = "workoutDay", fetch = FetchType.LAZY)
-    private List<WorkoutSession> workoutSessions = new ArrayList<>();
-
-    @CreatedDate
-    @Column(name = "created_at", nullable = false, updatable = false)
-    private Instant createdAt;
-
-    @LastModifiedDate
-    @Column(name = "updated_at", nullable = false)
-    private Instant updatedAt;
+    @OneToMany(mappedBy = "workoutDay", cascade = CascadeType.ALL,
+               orphanRemoval = true)
+    private Set<WorkoutPlanExercise> planExercises = new LinkedHashSet<>();
 
     @Override
     public boolean equals(Object object) {
@@ -987,11 +952,6 @@ public class WorkoutDay {
         return Hibernate.getClass(this).hashCode();
     }
 
-    @Override
-    public String toString() {
-        return "WorkoutDay{id=" + id + ", dayNumber=" + dayNumber
-            + ", dayName='" + dayName + "'}";
-    }
 }
 ```
 
@@ -1005,11 +965,9 @@ public class WorkoutDay {
     @UniqueConstraint(name = "uk_workout_plan_exercises_day_exercise",
                       columnNames = {"workout_day_id", "exercise_id"})
 })
-@EntityListeners(AuditingEntityListener.class)
 @Getter
-@Setter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
-public class WorkoutPlanExercise {
+public class WorkoutPlanExercise extends BaseEntity {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -1027,18 +985,18 @@ public class WorkoutPlanExercise {
     private Exercise exercise;
 
     @Column(name = "exercise_order", nullable = false)
-    @Positive
-    private Integer exerciseOrder;
+    @Min(1)
+    private Short exerciseOrder;
 
     @Column(name = "planned_sets", nullable = false)
     @Min(1)
     @Max(5)
-    private Integer plannedSets;
+    private Byte plannedSets;
 
     @Column(name = "planned_reps", nullable = false)
     @Min(1)
     @Max(30)
-    private Integer plannedReps;
+    private Short plannedReps;
 
     @Column(name = "planned_rpe", nullable = false, precision = 3, scale = 1)
     @DecimalMin("6.0")
@@ -1048,21 +1006,10 @@ public class WorkoutPlanExercise {
     @Column(name = "rest_seconds", nullable = false)
     @Min(30)
     @Max(300)
-    private Integer restSeconds;
+    private Short restSeconds;
 
     @Column(name = "notes", columnDefinition = "TEXT")
     private String notes;
-
-    @OneToMany(mappedBy = "workoutPlanExercise", fetch = FetchType.LAZY)
-    private List<WorkoutLog> workoutLogs = new ArrayList<>();
-
-    @CreatedDate
-    @Column(name = "created_at", nullable = false, updatable = false)
-    private Instant createdAt;
-
-    @LastModifiedDate
-    @Column(name = "updated_at", nullable = false)
-    private Instant updatedAt;
 
     @Override
     public boolean equals(Object object) {
@@ -1077,11 +1024,6 @@ public class WorkoutPlanExercise {
         return Hibernate.getClass(this).hashCode();
     }
 
-    @Override
-    public String toString() {
-        return "WorkoutPlanExercise{id=" + id + ", exerciseOrder=" + exerciseOrder
-            + ", plannedSets=" + plannedSets + ", plannedReps=" + plannedReps + "}";
-    }
 }
 ```
 
@@ -2107,7 +2049,7 @@ public class MembershipPackage {
 | Tiêu chí | Kết quả yêu cầu |
 | :--- | :--- |
 | Bảng vật lý | 27/27 bảng hiện hành được truy vết trong Mục 9, gồm `member_fitness_goals` và `pt_member_assignments`. |
-| Entity JPA | Mô hình đích có 17 Entity: `User`, `Role`, `UserRole`, `MemberProfile`, `MembershipPackage`, `MemberSubscription`, `SubscriptionRenewalRequest`, `PtMemberAssignment`, `Exercise`, `WorkoutPlan`, `WorkoutDay`, `WorkoutPlanExercise`, `WorkoutSession`, `WorkoutLog`, `BodyProgress`, `AiRecommendation`, `NutritionMealSuggestion`. Source đến Ngày 22 đã có 10 Entity; 7 Entity Workout/AI được giữ ở trạng thái designed. |
+| Entity JPA | Mô hình đích có 17 Entity: `User`, `Role`, `UserRole`, `MemberProfile`, `MembershipPackage`, `MemberSubscription`, `SubscriptionRenewalRequest`, `PtMemberAssignment`, `Exercise`, `WorkoutPlan`, `WorkoutDay`, `WorkoutPlanExercise`, `WorkoutSession`, `WorkoutLog`, `BodyProgress`, `AiRecommendation`, `NutritionMealSuggestion`. Source đến Ngày 23 đã có 13 Entity; `WorkoutSession`, `WorkoutLog` và hai Entity AI/Nutrition vẫn ở trạng thái designed. |
 | Collection table | Mô hình đích có 10 `@ElementCollection`: 6 thuộc `MemberProfile`, 4 thuộc `Exercise`. Source Ngày 22 đã hiện thực đủ 10 collection; timestamp do MySQL quản lý bằng default/on-update. |
 | Fetch | Mọi `@ManyToOne`, `@OneToMany`, `@OneToOne` đều khai báo LAZY tường minh. |
 | Cascade sở hữu | `WorkoutPlan → WorkoutDay → WorkoutPlanExercise` và `AiRecommendation → NutritionMealSuggestion` dùng `ALL + orphanRemoval`. |
@@ -2119,6 +2061,23 @@ public class MembershipPackage {
 | DDL ownership | Flyway quản lý schema; Hibernate `ddl-auto=validate`; Open Session in View bị tắt. |
 
 File 12 chỉ được xem là hoàn thành khi các quy ước trên được phản ánh nguyên vẹn trong mã nguồn Entity, Repository và Service thực tế, đồng thời migration SQL vượt qua kiểm thử khởi tạo từ database rỗng.
+
+## Mapping hiện thực Ngày 23 - Workout Plan current read model
+
+- `WorkoutPlan.member`, `WorkoutDay.workoutPlan`,
+  `WorkoutPlanExercise.workoutDay/exercise` đều LAZY; không cascade từ plan sang
+  `User` hoặc từ chi tiết plan sang `Exercise`.
+- `activeMemberKey` được ánh xạ read-only và `version` dùng `@Version`; status
+  chỉ gồm `DRAFT`, `ACTIVE`, `ARCHIVED`, nguồn gồm `MANUAL`, `AI_GENERATED`,
+  `FALLBACK_TEMPLATE`.
+- Các kiểu `TINYINT/SMALLINT` của V5 được ánh xạ bằng `Byte/Short`; Hibernate
+  `ddl-auto=validate` đã xác nhận schema khớp MySQL mà không cần migration mới.
+- Current query ràng buộc đồng thời `memberId` từ principal và status `ACTIVE`,
+  fetch Plan → Day → PlanExercise → Exercise trong một SQL. Service sắp xếp Day
+  và Exercise trước khi tạo DTO, không serialize Entity và vẫn giữ Exercise
+  inactive trong dữ liệu lịch sử.
+- API đọc không gọi `SubscriptionGuard`. `AccountStatusGuard`, JWT và RBAC vẫn
+  áp dụng; không có API activate trong phạm vi Ngày 23.
 ## Mapping cập nhật sau M3
 
 - `MembershipPackage.durationMonths` -> `duration_months`.

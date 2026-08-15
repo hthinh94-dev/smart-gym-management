@@ -1,8 +1,8 @@
 {
   "info": {
     "_postman_id": "97c29ec9-3170-4e38-9395-b1653996e1e8",
-    "name": "Smart Gym - M1 and M2 Local API Verification",
-    "description": "Local verification for Auth, Admin account status, Member Profile and Body Progress. Fill local-only variables before running protected folders. Do not commit real credentials or tokens.",
+    "name": "Smart Gym - Local API Verification through Day 23",
+    "description": "Local verification through M4 Day 23: Auth/RBAC, Profile/Progress, Membership/PT, Exercise Library and Current Workout Plan. Fill local-only variables before running protected folders. Do not commit real credentials or tokens.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
@@ -96,6 +96,14 @@
     },
     {
       "key": "exerciseName",
+      "value": ""
+    },
+    {
+      "key": "memberWithoutPlanToken",
+      "value": ""
+    },
+    {
+      "key": "currentWorkoutPlanId",
       "value": ""
     }
   ],
@@ -1952,6 +1960,81 @@
           "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
             "pm.test('Deactivate returns HTTP 200', () => pm.response.to.have.status(200));",
             "const body = pm.response.json(); pm.expect(body.data.isActive).to.eql(false);"
+          ] } }]
+        }
+      ]
+    },
+    {
+      "name": "Day 23 - Current Workout Plan",
+      "item": [
+        {
+          "name": "01 - Member Current Plan Success",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{memberToken}}" }],
+            "url": "{{baseUrl}}/member/workout-plans/current"
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Current plan returns HTTP 200', () => pm.response.to.have.status(200));",
+            "const body = pm.response.json(); pm.expect(body.success).to.eql(true); pm.expect(body.data.status).to.eql('ACTIVE'); pm.expect(body.data.workoutSchedule).to.be.an('array');",
+            "body.data.workoutSchedule.forEach((day, index, days) => { if (index) pm.expect(day.dayNumber).to.be.above(days[index - 1].dayNumber); day.exercises.forEach((exercise, exerciseIndex, exercises) => { if (exerciseIndex) pm.expect(exercise.exerciseOrder).to.be.above(exercises[exerciseIndex - 1].exerciseOrder); }); });",
+            "pm.collectionVariables.set('currentWorkoutPlanId', body.data.workoutPlanId);"
+          ] } }]
+        },
+        {
+          "name": "02 - No Active Plan WRK-001",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{memberWithoutPlanToken}}" }],
+            "url": "{{baseUrl}}/member/workout-plans/current"
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('No active plan returns HTTP 404', () => pm.response.to.have.status(404));",
+            "const body = pm.response.json(); pm.expect(body.errorCode).to.eql('WRK-001'); pm.expect(body.details.requiredPlanStatus).to.eql('ACTIVE');"
+          ] } }]
+        },
+        {
+          "name": "03 - Query Member ID Cannot Override Ownership",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{memberToken}}" }],
+            "url": "{{baseUrl}}/member/workout-plans/current?memberId={{memberId}}"
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Ownership remains principal-scoped', () => pm.response.to.have.status(200));",
+            "const body = pm.response.json(); pm.expect(String(body.data.workoutPlanId)).to.eql(String(pm.collectionVariables.get('currentWorkoutPlanId'))); pm.expect(body.data).not.to.have.property('memberId');"
+          ] } }]
+        },
+        {
+          "name": "04 - Missing Token ACC-005",
+          "request": { "method": "GET", "header": [], "url": "{{baseUrl}}/member/workout-plans/current" },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Missing token returns HTTP 401', () => pm.response.to.have.status(401));",
+            "const body = pm.response.json(); pm.expect(body.errorCode).to.eql('ACC-005');"
+          ] } }]
+        },
+        {
+          "name": "05 - Admin Wrong Role AUTH-002",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+            "url": "{{baseUrl}}/member/workout-plans/current"
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Admin receives HTTP 403', () => pm.response.to.have.status(403));",
+            "const body = pm.response.json(); pm.expect(body.errorCode).to.eql('AUTH-002');"
+          ] } }]
+        },
+        {
+          "name": "06 - Locked Member Old Token ACC-004",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{memberOldToken}}" }],
+            "url": "{{baseUrl}}/member/workout-plans/current"
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Locked member receives HTTP 403', () => pm.response.to.have.status(403));",
+            "const body = pm.response.json(); pm.expect(body.errorCode).to.eql('ACC-004'); pm.expect(body.details.accountStatus).to.eql('LOCKED');"
           ] } }]
         }
       ]

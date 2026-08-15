@@ -456,6 +456,15 @@ package API, OpenAPI và CORS allowlist đều đạt smoke test.
 **Kết luận Ngày 22:** Hoàn thành persistence/API/UI nền của Exercise Library và
 đủ điều kiện chuyển Ngày 23 sang Workout Plan persistence theo kế hoạch.
 
+### Trạng thái thực hiện Ngày 23 - 15/08/2026
+
+Ngày 23 đã hoàn thành ba Entity Workout Plan trên schema V5, current repository
+owner-scoped không N+1, API `GET /api/v1/member/workout-plans/current`, frontend
+shell `/member/workout`, OpenAPI và `WRK-001`. Backend đạt 430/430 test, frontend
+đạt 190/190 test và production build pass; Flyway giữ nguyên 15 migration.
+Activation transaction và archive plan cũ không được đưa sớm vào Ngày 23, tiếp
+tục thực hiện trong Ngày 24. Full local QA và tag M4 vẫn thuộc Ngày 26.
+
 ## Kế hoạch bổ sung Notification Center sau M3
 
 Không sửa trạng thái M1-M3. Notification phụ thuộc Auth/RBAC M1, Profile M2 và

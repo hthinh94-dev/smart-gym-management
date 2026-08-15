@@ -118,8 +118,15 @@ Source M4 Ngày 22 đã bổ sung Exercise Library: Entity và bốn collection 
 soft inactive. Member/PT chỉ đọc bài active; Admin xem được cả active/inactive.
 Targeted Backend đạt **25/25 test**, targeted Frontend đạt **15/15 test**;
 full regression đạt **408 Backend test** và **180 Frontend test**, Vite build
-thành công; Flyway validate **15 migration** và Postman có **66 request**. Workout Plan và
-AI chưa được triển khai. Thứ tự tiếp theo được quản lý tại
+thành công; Flyway validate **15 migration** và Postman có **66 request**.
+
+Ngày 23 đã ánh xạ `WorkoutPlan`, `WorkoutDay`, `WorkoutPlanExercise` trên schema
+V5 hiện hữu và triển khai `GET /api/v1/member/workout-plans/current`. API lấy
+ownership từ JWT principal, tải nested schedule bằng một query, không yêu cầu
+Subscription ACTIVE và trả `WRK-001` khi chưa có plan hiện hành. Frontend route
+`/member/workout` đã kết nối API với loading/error/empty state. Regression hiện
+hành đạt **430 Backend test** và **190 Frontend test**; Postman có **72 request**.
+Activation, AI recommendation và Workout Log chưa được triển khai. Thứ tự tiếp theo được quản lý tại
 [Implementation Plan](./docs/14-implementation-plan.md).
 
 ## Công nghệ

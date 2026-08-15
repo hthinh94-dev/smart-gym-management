@@ -951,3 +951,35 @@ phạm vi nghiệm thu; kết quả deploy được ghi bằng URL và smoke-tes
 
 **Kết luận:** Source và contract Ngày 22 đã hoàn thành. Full local QA M4 vẫn giữ
 đúng lịch Ngày 26; Ngày 23 tiếp tục Workout Plan persistence và current endpoint.
+
+## Ngày 23 — Workout Plan Persistence và Current Plan (15/08/2026)
+
+### Phạm vi đã hoàn thành
+
+- [x] Ánh xạ `WorkoutPlan`, `WorkoutDay`, `WorkoutPlanExercise` đúng V5; thêm
+  `WorkoutPlanStatus`, `WorkoutPlanSource`, `@Version`, generated key read-only
+  và các boundary sets/reps/RPE/rest.
+- [x] Không sửa V5 và không tạo migration; Flyway vẫn validate 15 migration.
+- [x] Repository current plan lọc `memberId + ACTIVE`, fetch toàn bộ nested graph
+  trong một SQL, sắp xếp Day/Exercise và vẫn đọc Exercise inactive lịch sử.
+- [x] Thêm `GET /api/v1/member/workout-plans/current`, lấy ownership từ principal,
+  gọi `AccountStatusGuard`, không yêu cầu Subscription và trả `WRK-001` đúng
+  response contract khi chưa có plan.
+- [x] Frontend `/member/workout` đã kết nối API, có loading/error/empty/current
+  state, link Exercise Library và không có nút Activate trước Ngày 24.
+- [x] OpenAPI, API Draft, ER mapping, README, báo cáo và Postman được đồng bộ;
+  folder Ngày 23 có 6 request đúng/sai.
+
+### Kiểm thử Ngày 23
+
+- [x] Backend Workout Plan **22/22 test pass**; repository integration chạy trên
+  MySQL thật và xác nhận nested graph dùng một prepared statement.
+- [x] Backend full regression **430/430 test pass**; Flyway/Hibernate khởi động
+  và schema validation thành công trên schema version 15.
+- [x] Frontend feature **10/10 test pass**; full regression **190/190** trên 44
+  test files; Vite production build pass. Cảnh báo chunk trên 500 kB không làm
+  thất bại build và được giữ cho đợt tối ưu bundle.
+
+**Kết luận:** Ngày 23 hoàn thành persistence và current read flow. Activation,
+archive plan cũ, AI recommendation, fallback và Workout Log vẫn thuộc các ngày
+tiếp theo; chưa tạo tag M4 trước quality gate Ngày 26.

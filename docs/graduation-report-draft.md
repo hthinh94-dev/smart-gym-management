@@ -1419,6 +1419,30 @@ luồng đúng/sai của Exercise. Regression bổ sung đạt **408/408 Backend
 **180/180 Frontend test** trên 41 test files; Vite production build thành công.
 Quality gate và tag toàn M4 vẫn thuộc Ngày 26.
 
+## 4.18. Hiện thực Workout Plan persistence và current read flow Ngày 23
+
+Ba thực thể `WorkoutPlan`, `WorkoutDay` và `WorkoutPlanExercise` được ánh xạ trực
+tiếp lên schema V5 hiện hữu, không tạo migration mới. Quan hệ tới `User` và
+`Exercise` dùng LAZY và không cascade xóa master data; cây aggregate từ Plan tới
+Day và PlanExercise dùng cascade/orphan removal. `WorkoutPlan` có optimistic lock,
+generated key read-only và ba trạng thái `DRAFT`, `ACTIVE`, `ARCHIVED`.
+
+API `GET /api/v1/member/workout-plans/current` lấy Member ID từ principal, kiểm
+tra trạng thái tài khoản và truy vấn duy nhất plan `ACTIVE` của chính Member.
+Fetch join tải toàn bộ Day, PlanExercise và Exercise trong một SQL; Service sắp
+xếp theo `dayNumber`/`exerciseOrder` rồi tạo nested DTO. Vì đây là quyền đọc dữ
+liệu đã phát sinh, API không phụ thuộc Subscription còn hiệu lực. Exercise đã
+inactive vẫn được trả tên khi còn nằm trong giáo án lịch sử. Không có plan hiện
+hành trả HTTP 404 `WRK-001` với `requiredPlanStatus=ACTIVE`.
+
+Frontend route `/member/workout` hiển thị tên, nguồn, thời điểm kích hoạt, lịch
+tập và thông số sets/reps/RPE/rest; có loading, lỗi, empty state riêng cho
+`WRK-001` và link tới Exercise Library. Không có thao tác Activate trong Ngày 23.
+Kiểm thử đạt 22/22 ca Workout Plan backend, 430/430 backend regression, 10/10 ca
+frontend feature và 190/190 frontend regression; Vite build pass, Flyway validate
+15 migration và Hibernate xác nhận mapping tương thích MySQL. Activation/archive,
+AI recommendation và Workout Log chưa được tuyên bố hoàn thành.
+
 ## Phần thiết kế tương lai - Notification Center M6/M7
 
 Phần này là thiết kế được phê duyệt, chưa thuộc kết quả hiện thực. Hệ thống dự
@@ -1429,10 +1453,11 @@ list phân trang, unread count, mark-read và mark-all.
 
 Kiến trúc chọn application event với listener AFTER_COMMIT cho các sự kiện
 Membership/Renewal/PT assignment và scheduled producer cho hạn 30/5/1/expired.
-Lựa chọn này giữ transaction nghiệp vụ độc lập; unique dedup key ngăn job/listener
-tạo trùng. Frontend dùng chuông, badge, dropdown và trang tất cả thông báo dùng
-chung giữa ba layout, poll 45 giây và refetch khi focus. WebSocket, SSE, broker,
-push, email/SMS và microservice riêng được giữ cho hướng phát triển sau MVP.
+Lựa chọn này giữ transaction nghiệp vụ chính độc lập; unique dedup key ngăn
+job/listener tạo trùng. Frontend dùng chuông, badge, dropdown và trang tất cả
+thông báo dùng chung giữa ba layout, poll 45 giây và refetch khi focus.
+WebSocket, SSE, broker, push, email/SMS và microservice riêng được giữ cho hướng
+phát triển sau MVP.
 
 Kế hoạch triển khai chia hai phần: nền persistence/API/UI ở Ngày 34 M6; producer
 và hardening ở Ngày 37 M7; full QA ở Ngày 35 và 39. Chưa có test result,
