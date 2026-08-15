@@ -20,6 +20,7 @@ import com.thinh.smartgym.membership.subscription.dto.RenewalRequestResponse;
 import com.thinh.smartgym.membership.subscription.dto.ExpiringSubscriptionResponse;
 import com.thinh.smartgym.progress.dto.BodyProgressResponse;
 import com.thinh.smartgym.exercise.dto.ExerciseResponse;
+import com.thinh.smartgym.workout.plan.dto.WorkoutPlanCurrentResponse;
 import io.swagger.v3.oas.annotations.media.Schema;
 
 /**
@@ -124,5 +125,10 @@ public final class OpenApiResponseSchemas {
     @Schema(name = "ExercisePageSuccessResponse")
     public static final class ExercisePageSuccessResponse
             extends ApiResponse<PageResponse<ExerciseResponse>> {
+    }
+
+    @Schema(name = "WorkoutPlanCurrentSuccessResponse")
+    public static final class WorkoutPlanCurrentSuccessResponse
+            extends ApiResponse<WorkoutPlanCurrentResponse> {
     }
 }

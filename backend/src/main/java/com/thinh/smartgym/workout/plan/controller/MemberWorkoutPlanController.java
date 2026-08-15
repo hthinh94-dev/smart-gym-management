@@ -1,0 +1,68 @@
+package com.thinh.smartgym.workout.plan.controller;
+
+import com.thinh.smartgym.common.config.OpenApiResponseSchemas;
+import com.thinh.smartgym.common.response.ApiResponse;
+import com.thinh.smartgym.common.response.ErrorResponse;
+import com.thinh.smartgym.security.AuthenticatedUserPrincipal;
+import com.thinh.smartgym.workout.plan.dto.WorkoutPlanCurrentResponse;
+import com.thinh.smartgym.workout.plan.service.WorkoutPlanQueryService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.MediaType;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+@RestController
+@RequestMapping("/api/v1/member/workout-plans")
+@RequiredArgsConstructor
+@Tag(name = "Member Workout Plan", description = "Giáo án tập luyện hiện hành của hội viên")
+@SecurityRequirement(name = "bearerAuth")
+public class MemberWorkoutPlanController {
+
+    private final WorkoutPlanQueryService workoutPlanQueryService;
+
+    @GetMapping(value = "/current", produces = MediaType.APPLICATION_JSON_VALUE)
+    @Operation(
+            summary = "Lấy giáo án ACTIVE hiện hành",
+            description = "Đọc giáo án theo User ID trong principal; không nhận memberId từ client và không yêu cầu Subscription ACTIVE."
+    )
+    @ApiResponses({
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(
+                responseCode = "200",
+                description = "Lấy giáo án hiện hành thành công",
+                content = @Content(schema = @Schema(
+                        implementation = OpenApiResponseSchemas.WorkoutPlanCurrentSuccessResponse.class
+                ))
+        ),
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(
+                responseCode = "401",
+                description = "JWT thiếu, sai hoặc hết hạn (ACC-005)",
+                content = @Content(schema = @Schema(implementation = ErrorResponse.class))
+        ),
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(
+                responseCode = "403",
+                description = "Thiếu ROLE_MEMBER (AUTH-002) hoặc tài khoản bị chặn (ACC-004/ACC-006)",
+                content = @Content(schema = @Schema(implementation = ErrorResponse.class))
+        ),
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(
+                responseCode = "404",
+                description = "Chưa có giáo án ACTIVE (WRK-001)",
+                content = @Content(schema = @Schema(implementation = ErrorResponse.class))
+        )
+    })
+    public ApiResponse<WorkoutPlanCurrentResponse> getCurrentPlan(
+            @AuthenticationPrincipal AuthenticatedUserPrincipal principal
+    ) {
+        return ApiResponse.success(
+                "Lấy giáo án hiện hành thành công",
+                workoutPlanQueryService.getCurrentPlan(principal)
+        );
+    }
+}

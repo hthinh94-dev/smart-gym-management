@@ -84,6 +84,11 @@ public enum ErrorCode {
             HttpStatus.CONFLICT,
             "Tên bài tập đã tồn tại."
     ),
+    CURRENT_WORKOUT_PLAN_NOT_FOUND(
+            "WRK-001",
+            HttpStatus.NOT_FOUND,
+            "Bạn chưa có giáo án tập luyện hiện hành."
+    ),
     ACCESS_DENIED(
             "AUTH-002",
             HttpStatus.FORBIDDEN,
