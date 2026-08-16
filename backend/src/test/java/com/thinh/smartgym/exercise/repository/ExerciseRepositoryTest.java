@@ -6,6 +6,7 @@ import com.thinh.smartgym.common.enums.MuscleGroup;
 import com.thinh.smartgym.common.enums.BodyRegion;
 import com.thinh.smartgym.common.enums.MovementPattern;
 import com.thinh.smartgym.exercise.entity.Exercise;
+import org.hibernate.Hibernate;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -87,5 +88,25 @@ class ExerciseRepositoryTest {
         assertThat(burpee.getSecondaryMuscleGroups())
                 .contains(MuscleGroup.SHOULDERS)
                 .doesNotContain(MuscleGroup.FULL_BODY);
+    }
+
+    @Test
+    void fallbackWhitelistQueryLoadsSafetyMetadataAndExcludesInactiveExercises() {
+        Exercise inactive = new Exercise("Fallback Inactive", "fallback inactive", MuscleGroup.CORE,
+                java.util.Set.of(), MovementPattern.CARRY, java.util.Set.of(BodyRegion.CORE),
+                java.util.Set.of(Equipment.DUMBBELL), DifficultyLevel.BEGINNER,
+                java.util.Set.of(), "Keep the torso stable.");
+        inactive.deactivate();
+        exerciseRepository.saveAndFlush(inactive);
+
+        var exercises = exerciseRepository.findAllByActiveTrueOrderByIdAsc();
+
+        assertThat(exercises).isNotEmpty().allMatch(Exercise::isActive);
+        assertThat(exercises).extracting(Exercise::getId).isSorted();
+        assertThat(exercises).noneMatch(exercise -> exercise.getNormalizedName().equals("fallback inactive"));
+        assertThat(exercises).allSatisfy(exercise -> {
+            assertThat(Hibernate.isInitialized(exercise.getEquipmentRequired())).isTrue();
+            assertThat(Hibernate.isInitialized(exercise.getContraindicationTags())).isTrue();
+        });
     }
 }
