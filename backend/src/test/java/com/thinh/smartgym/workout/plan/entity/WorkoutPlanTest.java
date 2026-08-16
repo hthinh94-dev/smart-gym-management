@@ -45,6 +45,37 @@ class WorkoutPlanTest {
                 .isInstanceOf(IllegalArgumentException.class);
     }
 
+    @Test
+    void activationLifecycleArchivesOldPlanAndSetsUtcTimestamp() {
+        User member = member();
+        WorkoutPlan active = new WorkoutPlan(member, "Active", "Full Body", FitnessGoal.BULK,
+                null, WorkoutPlanStatus.ACTIVE, WorkoutPlanSource.MANUAL,
+                Instant.parse("2026-08-15T03:00:00Z"));
+        WorkoutPlan draft = new WorkoutPlan(member, "Draft", "Upper/Lower", FitnessGoal.CUT,
+                null, WorkoutPlanStatus.DRAFT, WorkoutPlanSource.AI_GENERATED, null);
+        Instant activationTime = Instant.parse("2026-08-16T03:00:00Z");
+
+        active.archive();
+        draft.activate(activationTime);
+
+        assertThat(active.getStatus()).isEqualTo(WorkoutPlanStatus.ARCHIVED);
+        assertThat(draft.getStatus()).isEqualTo(WorkoutPlanStatus.ACTIVE);
+        assertThat(draft.getActivatedAt()).isEqualTo(activationTime);
+    }
+
+    @Test
+    void lifecycleRejectsInvalidStateTransitions() {
+        User member = member();
+        WorkoutPlan draft = new WorkoutPlan(member, "Draft", "Upper/Lower", FitnessGoal.CUT,
+                null, WorkoutPlanStatus.DRAFT, WorkoutPlanSource.AI_GENERATED, null);
+        WorkoutPlan active = new WorkoutPlan(member, "Active", "Full Body", FitnessGoal.BULK,
+                null, WorkoutPlanStatus.ACTIVE, WorkoutPlanSource.MANUAL,
+                Instant.parse("2026-08-15T03:00:00Z"));
+
+        assertThatThrownBy(() -> draft.archive()).isInstanceOf(IllegalStateException.class);
+        assertThatThrownBy(() -> active.activate(Instant.now())).isInstanceOf(IllegalStateException.class);
+    }
+
     private User member() {
         return new User("Member", "workout-plan@test.local", "hash", AccountStatus.ACTIVE);
     }

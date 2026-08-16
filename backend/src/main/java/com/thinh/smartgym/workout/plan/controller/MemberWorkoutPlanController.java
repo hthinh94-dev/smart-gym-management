@@ -5,6 +5,8 @@ import com.thinh.smartgym.common.response.ApiResponse;
 import com.thinh.smartgym.common.response.ErrorResponse;
 import com.thinh.smartgym.security.AuthenticatedUserPrincipal;
 import com.thinh.smartgym.workout.plan.dto.WorkoutPlanCurrentResponse;
+import com.thinh.smartgym.workout.plan.dto.WorkoutPlanActivationResponse;
+import com.thinh.smartgym.workout.plan.service.WorkoutPlanActivationService;
 import com.thinh.smartgym.workout.plan.service.WorkoutPlanQueryService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
@@ -16,6 +18,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.MediaType;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -27,6 +31,7 @@ import org.springframework.web.bind.annotation.RestController;
 public class MemberWorkoutPlanController {
 
     private final WorkoutPlanQueryService workoutPlanQueryService;
+    private final WorkoutPlanActivationService workoutPlanActivationService;
 
     @GetMapping(value = "/current", produces = MediaType.APPLICATION_JSON_VALUE)
     @Operation(
@@ -63,6 +68,55 @@ public class MemberWorkoutPlanController {
         return ApiResponse.success(
                 "Lấy giáo án hiện hành thành công",
                 workoutPlanQueryService.getCurrentPlan(principal)
+        );
+    }
+
+    @PatchMapping(value = "/{id}/activate", produces = MediaType.APPLICATION_JSON_VALUE)
+    @Operation(
+            summary = "Kích hoạt giáo án DRAFT",
+            description = "Kích hoạt giáo án thuộc Member hiện tại và archive giáo án ACTIVE cũ trong cùng transaction."
+    )
+    @ApiResponses({
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(
+                responseCode = "200",
+                description = "Kích hoạt giáo án thành công",
+                content = @Content(schema = @Schema(
+                        implementation = OpenApiResponseSchemas.WorkoutPlanActivationSuccessResponse.class
+                ))
+        ),
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(
+                responseCode = "400",
+                description = "ID, trạng thái hoặc cấu trúc giáo án không hợp lệ (VAL-001)",
+                content = @Content(schema = @Schema(implementation = ErrorResponse.class))
+        ),
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(
+                responseCode = "401",
+                description = "JWT thiếu, sai hoặc hết hạn (ACC-005)",
+                content = @Content(schema = @Schema(implementation = ErrorResponse.class))
+        ),
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(
+                responseCode = "403",
+                description = "Thiếu ROLE_MEMBER, tài khoản bị chặn hoặc không có Subscription hợp lệ",
+                content = @Content(schema = @Schema(implementation = ErrorResponse.class))
+        ),
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(
+                responseCode = "404",
+                description = "Không tìm thấy hoặc không sở hữu giáo án (WRK-001)",
+                content = @Content(schema = @Schema(implementation = ErrorResponse.class))
+        ),
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(
+                responseCode = "409",
+                description = "Xung đột cập nhật đồng thời (CON-001)",
+                content = @Content(schema = @Schema(implementation = ErrorResponse.class))
+        )
+    })
+    public ApiResponse<WorkoutPlanActivationResponse> activate(
+            @AuthenticationPrincipal AuthenticatedUserPrincipal principal,
+            @PathVariable Long id
+    ) {
+        return ApiResponse.success(
+                "Kích hoạt giáo án thành công",
+                workoutPlanActivationService.activate(principal, id)
         );
     }
 }

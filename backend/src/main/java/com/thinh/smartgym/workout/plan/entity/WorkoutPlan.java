@@ -108,6 +108,21 @@ public class WorkoutPlan extends BaseEntity {
         workoutDays.add(workoutDay);
     }
 
+    public void archive() {
+        if (status != WorkoutPlanStatus.ACTIVE) {
+            throw new IllegalStateException("Only an ACTIVE workout plan can be archived");
+        }
+        status = WorkoutPlanStatus.ARCHIVED;
+    }
+
+    public void activate(Instant activationTime) {
+        if (status != WorkoutPlanStatus.DRAFT) {
+            throw new IllegalStateException("Only a DRAFT workout plan can be activated");
+        }
+        status = WorkoutPlanStatus.ACTIVE;
+        activatedAt = Objects.requireNonNull(activationTime, "activationTime is required");
+    }
+
     private FitnessGoal requireWorkoutGoal(FitnessGoal value) {
         if (value != FitnessGoal.BULK && value != FitnessGoal.CUT && value != FitnessGoal.MAINTAIN) {
             throw new IllegalArgumentException("Workout plan goal must be BULK, CUT or MAINTAIN");

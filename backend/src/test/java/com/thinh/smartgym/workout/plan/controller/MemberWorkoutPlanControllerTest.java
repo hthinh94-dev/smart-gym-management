@@ -12,9 +12,11 @@ import com.thinh.smartgym.common.exception.ErrorCode;
 import com.thinh.smartgym.security.AccountStatusAccessDeniedException;
 import com.thinh.smartgym.security.AuthenticatedUserPrincipal;
 import com.thinh.smartgym.workout.plan.dto.WorkoutDayResponse;
+import com.thinh.smartgym.workout.plan.dto.WorkoutPlanActivationResponse;
 import com.thinh.smartgym.workout.plan.dto.WorkoutPlanCurrentResponse;
 import com.thinh.smartgym.workout.plan.dto.WorkoutPlanExerciseResponse;
 import com.thinh.smartgym.workout.plan.service.WorkoutPlanQueryService;
+import com.thinh.smartgym.workout.plan.service.WorkoutPlanActivationService;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
@@ -35,6 +37,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.authentication;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -47,6 +50,9 @@ class MemberWorkoutPlanControllerTest {
 
     @MockitoBean
     private WorkoutPlanQueryService workoutPlanQueryService;
+
+    @MockitoBean
+    private WorkoutPlanActivationService workoutPlanActivationService;
 
     @Test
     void memberReadsCurrentPlanWithNestedSchedule() throws Exception {
@@ -125,6 +131,85 @@ class MemberWorkoutPlanControllerTest {
                 .andExpect(jsonPath("$.paths['/api/v1/member/workout-plans/current'].get.responses['401']").exists())
                 .andExpect(jsonPath("$.paths['/api/v1/member/workout-plans/current'].get.responses['403']").exists())
                 .andExpect(jsonPath("$.paths['/api/v1/member/workout-plans/current'].get.responses['404']").exists());
+    }
+
+    @Test
+    void memberActivatesDraftPlan() throws Exception {
+        AuthenticatedUserPrincipal member = principal(RoleName.ROLE_MEMBER);
+        when(workoutPlanActivationService.activate(member, 200L)).thenReturn(
+                new WorkoutPlanActivationResponse(200L, WorkoutPlanStatus.DRAFT,
+                        WorkoutPlanStatus.ACTIVE, 100L, Instant.parse("2026-08-16T03:00:00Z")));
+
+        mockMvc.perform(patch("/api/v1/member/workout-plans/{id}/activate", 200L)
+                        .with(authentication(token(member))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.success").value(true))
+                .andExpect(jsonPath("$.data.workoutPlanId").value(200))
+                .andExpect(jsonPath("$.data.previousStatus").value("DRAFT"))
+                .andExpect(jsonPath("$.data.status").value("ACTIVE"))
+                .andExpect(jsonPath("$.data.archivedWorkoutPlanId").value(100));
+    }
+
+    @Test
+    void activationWithoutJwtReturnsAcc005() throws Exception {
+        mockMvc.perform(patch("/api/v1/member/workout-plans/{id}/activate", 200L))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.errorCode").value("ACC-005"));
+        verify(workoutPlanActivationService, never()).activate(null, 200L);
+    }
+
+    @Test
+    void activationWithWrongRoleReturnsAuth002() throws Exception {
+        AuthenticatedUserPrincipal admin = principal(RoleName.ROLE_ADMIN);
+        mockMvc.perform(patch("/api/v1/member/workout-plans/{id}/activate", 200L)
+                        .with(authentication(token(admin))))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.errorCode").value("AUTH-002"));
+        verify(workoutPlanActivationService, never()).activate(admin, 200L);
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = AccountStatus.class, names = {"LOCKED", "DISABLED"})
+    void activationWithBlockedAccountReturnsSpecificAccountCode(AccountStatus status) throws Exception {
+        AuthenticatedUserPrincipal member = principal(RoleName.ROLE_MEMBER);
+        when(workoutPlanActivationService.activate(member, 200L))
+                .thenThrow(new AccountStatusAccessDeniedException(status));
+
+        mockMvc.perform(patch("/api/v1/member/workout-plans/{id}/activate", 200L)
+                        .with(authentication(token(member))))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.errorCode").value(status == AccountStatus.LOCKED
+                        ? "ACC-004" : "ACC-006"));
+    }
+
+    @Test
+    void activationMapsSubscriptionRequired() throws Exception {
+        AuthenticatedUserPrincipal member = principal(RoleName.ROLE_MEMBER);
+        when(workoutPlanActivationService.activate(member, 200L))
+                .thenThrow(new BusinessException(ErrorCode.ACTIVE_SUBSCRIPTION_REQUIRED));
+
+        mockMvc.perform(patch("/api/v1/member/workout-plans/{id}/activate", 200L)
+                        .with(authentication(token(member))))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.errorCode").value("SUB-001"));
+    }
+
+    @Test
+    void activationOpenApiExposesAllRequiredResponses() throws Exception {
+        mockMvc.perform(get("/v3/api-docs"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.paths['/api/v1/member/workout-plans/{id}/activate'].patch.responses['200']")
+                        .exists())
+                .andExpect(jsonPath("$.paths['/api/v1/member/workout-plans/{id}/activate'].patch.responses['400']")
+                        .exists())
+                .andExpect(jsonPath("$.paths['/api/v1/member/workout-plans/{id}/activate'].patch.responses['401']")
+                        .exists())
+                .andExpect(jsonPath("$.paths['/api/v1/member/workout-plans/{id}/activate'].patch.responses['403']")
+                        .exists())
+                .andExpect(jsonPath("$.paths['/api/v1/member/workout-plans/{id}/activate'].patch.responses['404']")
+                        .exists())
+                .andExpect(jsonPath("$.paths['/api/v1/member/workout-plans/{id}/activate'].patch.responses['409']")
+                        .exists());
     }
 
     private WorkoutPlanCurrentResponse response() {

@@ -26,6 +26,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.Set;
+import java.util.List;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -86,6 +87,29 @@ class WorkoutPlanRepositoryTest {
         } finally {
             statistics.setStatisticsEnabled(wasEnabled);
         }
+    }
+
+    @Test
+    void activationQueriesSnapshotAndLockAllPlansWithinMemberBoundary() {
+        User owner = userRepository.save(member("activation-owner"));
+        User other = userRepository.save(member("activation-other"));
+        WorkoutPlan ownerDraft = workoutPlanRepository.saveAndFlush(new WorkoutPlan(
+                owner, "Owner Draft", "Full Body", FitnessGoal.MAINTAIN,
+                null, WorkoutPlanStatus.DRAFT, WorkoutPlanSource.MANUAL, null));
+        workoutPlanRepository.saveAndFlush(new WorkoutPlan(
+                other, "Other Draft", "Full Body", FitnessGoal.MAINTAIN,
+                null, WorkoutPlanStatus.DRAFT, WorkoutPlanSource.MANUAL, null));
+        entityManager.clear();
+
+        assertThat(workoutPlanRepository.findLockSnapshotsByMemberId(owner.getId()))
+                .extracting(snapshot -> snapshot.id())
+                .containsExactly(ownerDraft.getId());
+        List<WorkoutPlan> locked = workoutPlanRepository.findAllByMemberIdForUpdate(owner.getId());
+        assertThat(locked).extracting(WorkoutPlan::getId).containsExactly(ownerDraft.getId());
+        assertThat(workoutPlanRepository.findDetailedByIdAndMemberId(ownerDraft.getId(), owner.getId()))
+                .isPresent();
+        assertThat(workoutPlanRepository.findDetailedByIdAndMemberId(ownerDraft.getId(), other.getId()))
+                .isEmpty();
     }
 
     private User member(String suffix) {
