@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { httpClient } from "../../../../lib/httpClient";
 import { currentWorkoutPlan } from "../test/workoutPlanTestData";
-import { getCurrentWorkoutPlan, isCurrentWorkoutPlan, MemberWorkoutPlanApiError } from "./memberWorkoutPlanApi";
+import { activateWorkoutPlan, getCurrentWorkoutPlan, isCurrentWorkoutPlan, MemberWorkoutPlanApiError } from "./memberWorkoutPlanApi";
 
 afterEach(() => vi.restoreAllMocks());
 
@@ -27,5 +27,18 @@ describe("memberWorkoutPlanApi", () => {
     it("từ chối bài tập thiếu dữ liệu định lượng", () => {
         const invalid = { ...currentWorkoutPlan, workoutSchedule: [{ ...currentWorkoutPlan.workoutSchedule[0], exercises: [{ exerciseId: 12, exerciseName: "Press" }] }] };
         expect(isCurrentWorkoutPlan(invalid)).toBe(false);
+    });
+
+    it("gọi PATCH activation đúng plan ID và không gửi memberId", async () => {
+        const patch = vi.spyOn(httpClient, "patch").mockResolvedValue({ status: 200, data: { success: true, message: "Kích hoạt giáo án thành công", data: { workoutPlanId: 302, previousStatus: "DRAFT", status: "ACTIVE", archivedWorkoutPlanId: 301, activatedAt: "2026-08-16T08:00:00Z" } } });
+        await expect(activateWorkoutPlan(302)).resolves.toMatchObject({ workoutPlanId: 302, status: "ACTIVE" });
+        expect(patch).toHaveBeenCalledWith("/member/workout-plans/302/activate");
+    });
+
+    it("giữ SUB-001, CON-001 và VAL-001 cho giao diện activation", async () => {
+        for (const errorCode of ["SUB-001", "CON-001", "VAL-001"]) {
+            vi.spyOn(httpClient, "patch").mockRejectedValueOnce({ isAxiosError: true, response: { status: 400, data: { success: false, errorCode, message: "Lỗi activation" } } });
+            await expect(activateWorkoutPlan(302)).rejects.toMatchObject({ errorCode });
+        }
     });
 });

@@ -1,6 +1,7 @@
 export const WORKOUT_PLAN_SOURCES = ["AI_GENERATED", "MANUAL", "FALLBACK_TEMPLATE"] as const;
 export type WorkoutPlanSource = typeof WORKOUT_PLAN_SOURCES[number];
-export type WorkoutPlanStatus = "ACTIVE";
+export const WORKOUT_PLAN_STATUSES = ["DRAFT", "ACTIVE", "ARCHIVED"] as const;
+export type WorkoutPlanStatus = typeof WORKOUT_PLAN_STATUSES[number];
 
 export interface WorkoutPlanExercise {
     exerciseId: number;
@@ -20,13 +21,29 @@ export interface WorkoutDay {
     exercises: WorkoutPlanExercise[];
 }
 
-export interface CurrentWorkoutPlan {
+export interface WorkoutPlanDetails {
     workoutPlanId: number;
     planName: string;
-    status: WorkoutPlanStatus;
     recommendationSource: WorkoutPlanSource;
-    activatedAt: string;
     workoutSchedule: WorkoutDay[];
+}
+
+export interface CurrentWorkoutPlan extends WorkoutPlanDetails {
+    status: "ACTIVE";
+    activatedAt: string;
+}
+
+export interface WorkoutPlanPreview extends WorkoutPlanDetails {
+    status: WorkoutPlanStatus;
+    activatedAt?: string | null;
+}
+
+export interface WorkoutPlanActivationResponse {
+    workoutPlanId: number;
+    previousStatus: "DRAFT";
+    status: "ACTIVE";
+    archivedWorkoutPlanId: number | null;
+    activatedAt: string;
 }
 
 export interface WorkoutPlanErrorResponse {

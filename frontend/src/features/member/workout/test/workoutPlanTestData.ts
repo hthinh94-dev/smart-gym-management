@@ -1,4 +1,4 @@
-import type { CurrentWorkoutPlan } from "../types/workoutPlan.types";
+import type { CurrentWorkoutPlan, WorkoutPlanPreview } from "../types/workoutPlan.types";
 
 export const currentWorkoutPlan: CurrentWorkoutPlan = {
     workoutPlanId: 301,
@@ -22,4 +22,12 @@ export const currentWorkoutPlan: CurrentWorkoutPlan = {
             exercises: [{ exerciseId: 22, exerciseName: "Seated Row", exerciseOrder: 1, plannedSets: 4, plannedReps: 10, plannedRpe: 8, restSeconds: 90 }],
         },
     ],
+};
+
+export const draftWorkoutPlan: WorkoutPlanPreview = {
+    ...currentWorkoutPlan,
+    workoutPlanId: 302,
+    planName: "Upper Lower 4 buổi",
+    status: "DRAFT",
+    activatedAt: null,
 };

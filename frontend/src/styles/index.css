@@ -3387,3 +3387,147 @@ a {
     padding: 22px 24px;
     color: #94a3b9;
 }
+
+.workout-preview {
+    margin-top: 30px;
+}
+
+.workout-preview .workout-plan-header {
+    border-top-color: #d8ae48;
+}
+
+.workout-header-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 10px;
+}
+
+.workout-activate-button,
+.workout-dialog-actions button,
+.workout-activation-result button {
+    min-height: 42px;
+    padding: 0 16px;
+    border: 1px solid #84c900;
+    color: #101b2d;
+    font: inherit;
+    font-weight: 800;
+    background: #b9f218;
+    cursor: pointer;
+}
+
+.workout-activate-button:disabled,
+.workout-dialog-actions button:disabled {
+    cursor: not-allowed;
+    opacity: .55;
+}
+
+.workout-status-draft {
+    border-color: #d8ae48;
+    color: #ffd36e;
+}
+
+.workout-status-active {
+    border-color: #84c900;
+    color: #b9f218;
+}
+
+.workout-status-archived {
+    border-color: #6d7d95;
+    color: #a7b5c8;
+}
+
+.workout-dialog-backdrop {
+    position: fixed;
+    z-index: 60;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    padding: 28px;
+    background: rgba(5, 10, 19, .78);
+    backdrop-filter: blur(3px);
+}
+
+.workout-activate-dialog {
+    width: min(560px, 92vw);
+    padding: 28px;
+    color: #dce5f0;
+    background: #1b2a3f;
+    border: 1px solid #53657d;
+    border-top: 3px solid #d8ae48;
+    border-radius: 6px;
+}
+
+.workout-activate-dialog h2 {
+    margin: 6px 0 0;
+    color: #f6f8fb;
+    font-size: 24px;
+}
+
+.workout-activate-dialog > p:not(.page-eyebrow) {
+    margin: 18px 0 0;
+    color: #b8c5d6;
+    line-height: 1.6;
+}
+
+.workout-activate-dialog .workout-dialog-warning {
+    padding: 12px 14px;
+    color: #ffd36e;
+    background: rgba(216, 174, 72, .11);
+    border-left: 3px solid #d8ae48;
+}
+
+.workout-dialog-error {
+    margin-top: 16px;
+    padding: 12px 14px;
+    color: #ffb1b1;
+    background: rgba(185, 47, 65, .14);
+    border: 1px solid #b94858;
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+.workout-dialog-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    margin-top: 24px;
+}
+
+.workout-dialog-actions button:first-child,
+.workout-activation-result button {
+    color: #d7e0ec;
+    background: #24344d;
+    border-color: #52657e;
+}
+
+.workout-activation-result {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+    margin-top: 30px;
+    padding: 22px 24px;
+    background: rgba(86, 177, 113, .12);
+    border: 1px solid #4bb97a;
+    border-left: 3px solid #7ade9d;
+}
+
+.workout-activation-result h2,
+.workout-activation-result p {
+    margin: 0;
+}
+
+.workout-activation-result h2 {
+    margin-top: 4px;
+    color: #d8ffe4;
+    font-size: 20px;
+}
+
+.workout-activation-result h2 + p {
+    margin-top: 8px;
+    color: #a9d8b8;
+    font-size: 14px;
+    line-height: 1.5;
+}

@@ -1,6 +1,6 @@
 import axios from "axios";
 import { httpClient } from "../../../../lib/httpClient";
-import { WORKOUT_PLAN_SOURCES, type CurrentWorkoutPlan, type WorkoutDay, type WorkoutPlanErrorResponse, type WorkoutPlanExercise } from "../types/workoutPlan.types";
+import { WORKOUT_PLAN_SOURCES, WORKOUT_PLAN_STATUSES, type CurrentWorkoutPlan, type WorkoutDay, type WorkoutPlanActivationResponse, type WorkoutPlanErrorResponse, type WorkoutPlanExercise, type WorkoutPlanPreview } from "../types/workoutPlan.types";
 
 function isRecord(value: unknown): value is Record<string, unknown> {
     return value !== null && typeof value === "object";
@@ -37,8 +37,28 @@ export function isCurrentWorkoutPlan(value: unknown): value is CurrentWorkoutPla
         && Array.isArray(value.workoutSchedule) && value.workoutSchedule.every(isWorkoutDay);
 }
 
-function isSuccess(value: unknown): value is { success: true; message: string; data: CurrentWorkoutPlan } {
-    return isRecord(value) && value.success === true && typeof value.message === "string" && isCurrentWorkoutPlan(value.data);
+export function isWorkoutPlanPreview(value: unknown): value is WorkoutPlanPreview {
+    return isRecord(value)
+        && Number.isInteger(value.workoutPlanId) && value.workoutPlanId > 0
+        && typeof value.planName === "string" && value.planName.trim().length > 0
+        && typeof value.status === "string" && WORKOUT_PLAN_STATUSES.includes(value.status as typeof WORKOUT_PLAN_STATUSES[number])
+        && typeof value.recommendationSource === "string"
+        && WORKOUT_PLAN_SOURCES.includes(value.recommendationSource as typeof WORKOUT_PLAN_SOURCES[number])
+        && (value.activatedAt === undefined || value.activatedAt === null || typeof value.activatedAt === "string")
+        && Array.isArray(value.workoutSchedule) && value.workoutSchedule.every(isWorkoutDay);
+}
+
+function isWorkoutPlanActivationResponse(value: unknown): value is WorkoutPlanActivationResponse {
+    return isRecord(value)
+        && Number.isInteger(value.workoutPlanId) && value.workoutPlanId > 0
+        && value.previousStatus === "DRAFT"
+        && value.status === "ACTIVE"
+        && (value.archivedWorkoutPlanId === null || (Number.isInteger(value.archivedWorkoutPlanId) && value.archivedWorkoutPlanId > 0))
+        && typeof value.activatedAt === "string";
+}
+
+function isSuccess<T>(value: unknown, check: (data: unknown) => data is T): value is { success: true; message: string; data: T } {
+    return isRecord(value) && value.success === true && typeof value.message === "string" && check(value.data);
 }
 
 function isError(value: unknown): value is WorkoutPlanErrorResponse {
@@ -74,7 +94,7 @@ export async function executeWorkoutPlanRequest<T>(
     if (isError(response.data)) {
         throw new MemberWorkoutPlanApiError(response.data.errorCode, response.data.message, response.data.details ?? {});
     }
-    if (response.status < 200 || response.status >= 300 || !isSuccess(response.data) || !check(response.data.data)) {
+    if (response.status < 200 || response.status >= 300 || !isSuccess(response.data, check)) {
         throw new MemberWorkoutPlanApiError("SYS-001", contractMessage);
     }
     return response.data.data;
@@ -85,6 +105,14 @@ export function getCurrentWorkoutPlan() {
         () => httpClient.get("/member/workout-plans/current"),
         isCurrentWorkoutPlan,
         "Phản hồi giáo án hiện hành không đúng contract",
+    );
+}
+
+export function activateWorkoutPlan(workoutPlanId: number) {
+    return executeWorkoutPlanRequest(
+        () => httpClient.patch(`/member/workout-plans/${workoutPlanId}/activate`),
+        isWorkoutPlanActivationResponse,
+        "Phản hồi kích hoạt giáo án không đúng contract",
     );
 }
 
@@ -102,4 +130,21 @@ export function workoutPlanErrorMessage(error: unknown) {
     return messages[error.errorCode] ?? error.message.replace(/[.]+$/, "");
 }
 
-export { isError as isWorkoutPlanError, isWorkoutPlanExercise, isWorkoutDay };
+export function workoutPlanActivationErrorMessage(error: unknown) {
+    if (!(error instanceof MemberWorkoutPlanApiError)) return "Không thể kích hoạt giáo án lúc này";
+    const messages: Record<string, string> = {
+        "SUB-001": "Bạn cần có gói tập ACTIVE còn hiệu lực để kích hoạt giáo án",
+        "CON-001": "Giáo án vừa được cập nhật ở nơi khác, vui lòng tải lại dữ liệu",
+        "VAL-001": "Chỉ giáo án DRAFT hợp lệ mới được kích hoạt",
+        "WRK-001": "Không tìm thấy giáo án hoặc giáo án không thuộc tài khoản của bạn",
+        "ACC-004": "Tài khoản đang bị khóa",
+        "ACC-005": "Phiên đăng nhập đã hết hạn",
+        "ACC-006": "Tài khoản đã bị vô hiệu hóa",
+        "AUTH-002": "Tài khoản không có quyền kích hoạt giáo án",
+        "NETWORK-001": "Không thể kết nối đến hệ thống",
+        "SYS-001": "Phản hồi hệ thống không đúng contract",
+    };
+    return messages[error.errorCode] ?? error.message.replace(/[.]+$/, "");
+}
+
+export { isError as isWorkoutPlanError, isWorkoutPlanExercise, isWorkoutDay, isWorkoutPlanActivationResponse };

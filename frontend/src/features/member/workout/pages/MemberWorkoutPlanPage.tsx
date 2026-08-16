@@ -1,8 +1,12 @@
-import { useQuery } from "@tanstack/react-query";
-import { Link } from "react-router-dom";
-import { getCurrentWorkoutPlan, MemberWorkoutPlanApiError, workoutPlanErrorMessage } from "../api/memberWorkoutPlanApi";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect, useState } from "react";
+import { Link, useLocation, useNavigate } from "react-router-dom";
+import { activateWorkoutPlan, getCurrentWorkoutPlan, isWorkoutPlanPreview, MemberWorkoutPlanApiError, workoutPlanActivationErrorMessage, workoutPlanErrorMessage } from "../api/memberWorkoutPlanApi";
+import { ActivateWorkoutPlanDialog } from "../components/ActivateWorkoutPlanDialog";
 import { WorkoutDaySection } from "../components/WorkoutDaySection";
+import { WorkoutPlanActivationResult } from "../components/WorkoutPlanActivationResult";
 import { WorkoutPlanHeader } from "../components/WorkoutPlanHeader";
+import type { WorkoutPlanActivationResponse, WorkoutPlanPreview } from "../types/workoutPlan.types";
 
 const CURRENT_WORKOUT_PLAN_KEY = ["member-current-workout-plan"] as const;
 
@@ -10,12 +14,56 @@ function isMissingWorkoutPlan(error: unknown) {
     return error instanceof MemberWorkoutPlanApiError && error.errorCode === "WRK-001";
 }
 
+function getDraftPreview(state: unknown): WorkoutPlanPreview | undefined {
+    if (state === null || typeof state !== "object") return undefined;
+    const preview = (state as Record<string, unknown>).workoutPlanPreview;
+    return isWorkoutPlanPreview(preview) && preview.status === "DRAFT" ? preview : undefined;
+}
+
 export function MemberWorkoutPlanPage() {
+    const location = useLocation();
+    const navigate = useNavigate();
+    const client = useQueryClient();
+    const [draftPreview, setDraftPreview] = useState(() => getDraftPreview(location.state));
+    const [activationTarget, setActivationTarget] = useState<WorkoutPlanPreview>();
+    const [activationResult, setActivationResult] = useState<WorkoutPlanActivationResponse>();
     const query = useQuery({
         queryKey: CURRENT_WORKOUT_PLAN_KEY,
         queryFn: getCurrentWorkoutPlan,
         retry: false,
     });
+    const activationMutation = useMutation({
+        mutationFn: activateWorkoutPlan,
+        retry: false,
+        onSuccess: async (result) => {
+            setActivationResult(result);
+            setActivationTarget(undefined);
+            setDraftPreview(undefined);
+            await client.invalidateQueries({ queryKey: CURRENT_WORKOUT_PLAN_KEY });
+        },
+    });
+
+    useEffect(() => {
+        if (getDraftPreview(location.state)) {
+            void navigate(location.pathname, { replace: true, state: null });
+        }
+    }, [location.pathname, location.state, navigate]);
+
+    function openActivationDialog(plan: WorkoutPlanPreview) {
+        activationMutation.reset();
+        setActivationTarget(plan);
+    }
+
+    function closeActivationDialog() {
+        if (activationMutation.isPending) return;
+        activationMutation.reset();
+        setActivationTarget(undefined);
+    }
+
+    function confirmActivation() {
+        if (!activationTarget || activationMutation.isPending) return;
+        activationMutation.mutate(activationTarget.workoutPlanId);
+    }
 
     return <main className="member-page workout-page" id="main-content">
         <header className="member-page-heading">
@@ -26,6 +74,11 @@ export function MemberWorkoutPlanPage() {
             </div>
         </header>
 
+        {activationResult && <WorkoutPlanActivationResult result={activationResult} onDismiss={() => setActivationResult(undefined)} />}
+        {draftPreview && <section className="workout-preview" aria-label="Bản xem trước giáo án DRAFT">
+            <WorkoutPlanHeader plan={draftPreview} label="Bản xem trước giáo án" onActivate={() => openActivationDialog(draftPreview)} isActivating={activationMutation.isPending} />
+            <div className="workout-schedule">{draftPreview.workoutSchedule.map((day) => <WorkoutDaySection key={day.dayNumber} day={day} />)}</div>
+        </section>}
         {query.isLoading && <div className="workout-state" role="status">Đang tải giáo án hiện hành</div>}
         {query.isError && isMissingWorkoutPlan(query.error) && <section className="workout-state workout-empty-state" aria-labelledby="workout-empty-title">
             <h2 id="workout-empty-title">Chưa có giáo án hiện hành</h2>
@@ -42,6 +95,13 @@ export function MemberWorkoutPlanPage() {
                 ? <div className="workout-schedule">{query.data.workoutSchedule.map((day) => <WorkoutDaySection key={day.dayNumber} day={day} />)}</div>
                 : <section className="workout-state workout-empty-state"><h2>Giáo án chưa có buổi tập</h2><p>Thông tin buổi tập sẽ được cập nhật sau</p></section>}
         </div>}
+        {activationTarget && <ActivateWorkoutPlanDialog
+            plan={activationTarget}
+            isPending={activationMutation.isPending}
+            error={activationMutation.isError ? workoutPlanActivationErrorMessage(activationMutation.error) : undefined}
+            onCancel={closeActivationDialog}
+            onConfirm={confirmActivation}
+        />}
     </main>;
 }
 
