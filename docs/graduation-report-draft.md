@@ -745,7 +745,7 @@ Bảng trạng thái trên được dùng để phân biệt kết quả đã c�
 
 ### 4.2.1. Cấu hình Database và Flyway
 
-Datasource nhận thông tin kết nối từ `DB_URL` hoặc các biến `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER` và `DB_PASSWORD`. Mật khẩu không có fallback trong source code. Kết nối đặt timezone UTC; Hibernate dùng `ddl-auto=validate` và `open-in-view=false`.
+Datasource nhận thông tin kết nối từ `DB_URL` hoặc các biến `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER` và `DB_PASSWORD`. Mật khẩu không có fallback trong source code. Kết nối đặt timezone UTC; Hibernate dùng `ddl-auto=validate` và `open-in-view=false`. Để integration test local có thể chạy tái lập bằng Maven, test resources import optional file `.env` đã bị Git ignore; cơ chế này không nằm trong artifact runtime và environment của CI/production vẫn là nguồn cấu hình ưu tiên.
 
 Flyway được bật tại `classpath:db/migration`. Baseline Ngày 5 dùng V1–V8 với 25 bảng; V9–V10 mở rộng Profile/Body Progress, V11 bổ sung PT-Member ownership, V12–V13 hardening Membership và V14–V15 seed/hiệu chỉnh Exercise Library. Mười lăm migration hiện quản lý 27 bảng vật lý, seed ba role hệ thống và 36 bài tập. Các migration đã chạy thành công trên MySQL 8.0.44; Hibernate khởi tạo `EntityManagerFactory` với schema version 15.
 
@@ -1468,6 +1468,31 @@ Vite production build thành công, Flyway giữ nguyên 15 migration. Integrati
 test MySQL bao phủ ownership, ngày hiệu lực subscription, archive/activate,
 rollback database thực tế và hai request đồng thời một winner. Full manual QA,
 ảnh evidence và tag toàn M4 được giữ cho Ngày 26 theo kế hoạch.
+
+## 4.20. Hiện thực rule-based fallback Workout Plan Ngày 25
+
+Fallback được tách thành ba trách nhiệm. `ExerciseWhitelistService` đọc Exercise
+active cùng equipment và contraindication metadata, sau đó chỉ giữ bài mà Member
+có đủ thiết bị và không giao với injury constraints. Các bài thuộc nhóm cơ mục
+tiêu được ưu tiên, còn ID bảo đảm thứ tự xác định được giữa các lần chạy.
+
+`RuleBasedWorkoutPlanGenerator` tạo đúng số ngày theo hồ sơ, xoay vòng danh sách
+bài an toàn và không lặp Exercise trong cùng ngày. Số bài mỗi buổi bị giới hạn
+theo `maxSessionMinutes`; sets, reps, RPE và thời gian nghỉ dùng tham số phù hợp
+trình độ. Mục tiêu hồ sơ được ánh xạ về ba goal mà schema Workout Plan hỗ trợ.
+Kết quả luôn là `DRAFT` nguồn `FALLBACK_TEMPLATE`. Khi whitelist rỗng, generator
+trả kết quả không khả dụng và không thực hiện bất kỳ thao tác persist nào.
+
+`WorkoutPlanDraftValidator` là cổng hậu kiểm trước bước lưu của M5. Validator
+kiểm tra số ngày, day/order liên tiếp, Exercise thuộc whitelist, không duplicate
+trong ngày và ngưỡng BR-09A: sets 1-5, reps 1-30, RPE 6-9, nghỉ 30-300 giây.
+Frontend Ngày 25 chuẩn bị component preview nguồn fallback, thiết bị và dialog
+kích hoạt; fixture chỉ dùng cho test, không tạo dữ liệu giả trong production.
+
+Kiểm thử repository/fallback đạt 17/17; full Backend đạt 467/467. Frontend workout
+đạt 24/24, full Frontend đạt 204/204 trên 46 test files và Vite build thành công.
+Flyway giữ 15 migration. Recommendation API, orchestration AI và transaction lưu
+Workout Plan DRAFT tiếp tục thuộc M5 nên chưa có endpoint hay Postman request mới.
 
 ## Phần thiết kế tương lai - Notification Center M6/M7
 

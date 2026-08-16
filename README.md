@@ -221,8 +221,8 @@ Các biến được hỗ trợ:
 | `CORS_ALLOWED_ORIGINS` | Không | Danh sách origin cụ thể, phân tách bằng dấu phẩy; mặc định `http://localhost:5173` |
 | `AI_API_KEY` | Chưa dùng | Dành cho milestone AI |
 
-File `.env` bị Git ignore và Spring Boot không tự động nạp file này. Trên
-PowerShell, có thể nạp các biến vào process hiện tại từ project root:
+File `.env` bị Git ignore. Runtime Spring Boot không tự động nạp file này; khi
+chạy ứng dụng local, có thể nạp các biến vào process PowerShell từ project root:
 
 ```powershell
 Get-Content -Encoding UTF8 .env | ForEach-Object {
@@ -236,20 +236,19 @@ Không commit `.env`, JWT thật, password hoặc API key.
 
 ## Build và kiểm thử
 
-Nạp biến môi trường vào đúng PowerShell process trước khi chạy Backend. Spring
-Boot không tự đọc file `.env`:
+Test scope có `backend/src/test/resources/application.properties` import
+optional `.env` từ repository root. Vì vậy, sau khi tạo `.env` local từ
+`.env.example`, Maven có thể chạy trực tiếp mà không cần nạp biến thủ công:
 
 ```powershell
-cd "F:\DO AN TOT NGHIEP\Smart-gym-management"
-Get-Content -Encoding UTF8 .env | ForEach-Object {
-    if ($_ -match '^\s*([^#][^=]*)=(.*)$') {
-        [Environment]::SetEnvironmentVariable($matches[1].Trim(), $matches[2], 'Process')
-    }
-}
-
-cd backend
+cd "F:\DO AN TOT NGHIEP\Smart-gym-management\backend"
 .\mvnw.cmd clean test
 ```
+
+File import chỉ nằm trong test resources, không được đóng gói vào ứng dụng.
+Biến môi trường thật vẫn có độ ưu tiên cao hơn file local trong CI. Production
+và lệnh `spring-boot:run` tiếp tục bắt buộc nhận secret từ environment hoặc từ
+shell/IDE đã nạp `.env`; không có credential fallback trong source.
 
 Regression backend M2 đã xác nhận sau khi hoàn tất source Ngày 14:
 
@@ -268,6 +267,17 @@ Chạy riêng test M2 trước khi chạy regression toàn bộ:
 Targeted backend Exercise Ngày 22 chạy 25 test thành công. Flyway validate đủ 15
 migration hiện hành và Hibernate khởi tạo `EntityManagerFactory` thành công trên
 MySQL 8.0.44.
+
+Quality gate Ngày 24 chạy trực tiếp `mvnw.cmd clean test` đạt **455/455 test**;
+6/6 integration test Workout Plan Activation kết nối MySQL thành công mà không
+cần lệnh PowerShell nạp `DB_USER`/`DB_PASSWORD` riêng.
+
+Ngày 25 bổ sung rule-based fallback nội bộ cho Workout Plan: whitelist chỉ lấy
+Exercise active, đủ thiết bị và không giao với injury constraints; generator tạo
+draft `FALLBACK_TEMPLATE` đúng số buổi và validator kiểm tra whitelist,
+duplicate, sets/reps/RPE/rest. Recommendation API vẫn thuộc M5, vì vậy Ngày 25
+không mở endpoint fallback hoặc request Postman giả. Regression hiện đạt
+**467/467 Backend test**, **204/204 Frontend test** và Vite build thành công.
 
 Frontend:
 

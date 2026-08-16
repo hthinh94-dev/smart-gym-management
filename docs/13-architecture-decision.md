@@ -25,7 +25,7 @@ Kiến trúc đề xuất ban đầu được giữ về hướng tổng thể, 
 | Dữ liệu thời gian | Audit timestamp dùng `Instant`/UTC; ngày nghiệp vụ dùng `LocalDate` với `Clock` cấu hình `Asia/Ho_Chi_Minh`. |
 | AI | Backend sở hữu tính toán số học, whitelist và hậu kiểm; LLM chỉ tạo đề xuất có cấu trúc. |
 | Độ tin cậy AI | Mỗi lần gọi tối đa 15 giây, tối đa một retry và toàn bộ endpoint tối đa 30 giây; sau đó fallback theo NFR-02/NFR-04/NFR-13. |
-| Bảo mật | `DB_PASSWORD`, JWT secret và AI API key chỉ từ biến môi trường; `.env` bị ignore chỉ dùng để Docker Compose hoặc IDE/shell nạp biến cục bộ. JWT filter nạp identity/roles qua `CustomUserDetailsService` nhưng không quyết định `accountStatus` hoặc subscription; các guard kiểm tra riêng. |
+| Bảo mật | `DB_PASSWORD`, JWT secret và AI API key không có fallback trong source; `.env` bị ignore chỉ dùng cục bộ. Runtime/production nhận secret từ environment hoặc shell/IDE. Test resources được phép import optional `.env` để Maven integration test tái lập được trên local; file này không được đóng gói và environment của CI vẫn có độ ưu tiên cao hơn. JWT filter nạp identity/roles qua `CustomUserDetailsService` nhưng không quyết định `accountStatus` hoặc subscription; các guard kiểm tra riêng. |
 
 ---
 

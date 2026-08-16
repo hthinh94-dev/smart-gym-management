@@ -479,7 +479,24 @@ Frontend đã nối đúng `PATCH /member/workout-plans/{id}/activate`, không g
 state theo contract. Preview DRAFT được nhận qua navigation state để sẵn sàng
 nối Recommendation Ngày 25, không tạo API sớm. Regression đạt 455 Backend test,
 200 Frontend test và production build pass; Flyway giữ 15 migration. Full local
-QA, evidence và tag M4 vẫn thuộc Ngày 26.
+QA, evidence và tag M4 vẫn thuộc Ngày 26. Backend quality gate được chạy lại bằng
+lệnh chuẩn `mvnw.cmd clean test`; test-scope config import optional `.env` local
+nên không cần shell nạp DB credential thủ công và không ảnh hưởng runtime deploy.
+
+### Trạng thái thực hiện Ngày 25 - 16/08/2026
+
+Backend đã có Exercise whitelist theo active/equipment/injury, rule-based
+generator xác định được và validator dùng giới hạn BR-09A/BR-10. Kết quả chỉ là
+draft nội bộ `FALLBACK_TEMPLATE`; whitelist rỗng trả unavailable, không persist
+một phần và không mở Recommendation API trước M5.
+
+Frontend đã có preview fallback desktop/laptop, hiển thị nguồn, DRAFT, lịch tập,
+sets/reps/rest và thiết bị, đồng thời tái sử dụng activation dialog Ngày 24.
+Fixture chỉ nằm trong test; production nhận preview qua navigation state nên
+không có dữ liệu giả chạy thật. Backend targeted đạt 17/17, full 467/467;
+Frontend workout đạt 24/24, full 204/204 và production build pass. Flyway giữ
+15 migration, Postman không đổi vì không có endpoint mới. Ngày 26 vẫn dành riêng
+cho full manual QA, evidence và tag M4.
 
 ## Kế hoạch bổ sung Notification Center sau M3
 

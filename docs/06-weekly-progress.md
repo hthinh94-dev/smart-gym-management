@@ -1010,6 +1010,9 @@ tiếp theo; chưa tạo tag M4 trước quality gate Ngày 26.
 
 - [x] Backend full regression **455/455**, không failure/error/skipped; Flyway
   validate 15 migration và schema giữ nguyên version 15.
+- [x] Bổ sung test-scope config import optional `.env`; lệnh chuẩn
+  `mvnw.cmd clean test` tự nhận DB/JWT local, không còn truyền nguyên chuỗi
+  `${DB_USER}` vào datasource và không thêm credential fallback production.
 - [x] Integration MySQL xác nhận archive/activate, subscription hết hạn/chưa bắt
   đầu, ownership, rollback thật và concurrency một winner/một `CON-001`.
 - [x] Frontend targeted **18/18**, full regression **200/200** trên 45 test files;
@@ -1020,3 +1023,37 @@ tiếp theo; chưa tạo tag M4 trước quality gate Ngày 26.
 
 **Kết luận:** Code và contract Backend/Frontend Ngày 24 đã đồng bộ. Full manual
 QA M4, evidence và tag vẫn giữ đúng Ngày 26; không deploy Internet trong Ngày 24.
+
+## Ngày 25 — Rule-based Fallback và Preview M4 (16/08/2026)
+
+### Phạm vi đã hoàn thành
+
+- [x] `ExerciseWhitelistService` chỉ đọc Exercise active, đủ toàn bộ thiết bị
+  Member có thể dùng và không giao với injury constraints; thứ tự ưu tiên nhóm
+  cơ mục tiêu rồi ID ổn định.
+- [x] Repository dùng EntityGraph nạp equipment/contraindication metadata trong
+  transaction read-only; integration test MySQL xác nhận inactive bị loại và
+  collection an toàn đã được khởi tạo.
+- [x] `RuleBasedWorkoutPlanGenerator` tạo đúng `workoutDaysPerWeek`, không lặp
+  Exercise trong cùng ngày, giới hạn số bài theo thời lượng buổi và chỉ trả
+  `DRAFT` nguồn `FALLBACK_TEMPLATE`.
+- [x] `WorkoutPlanDraftValidator` hậu kiểm số ngày, thứ tự liên tiếp, whitelist,
+  duplicate và planned sets 1-5, reps 1-30, RPE 6-9, rest 30-300 giây.
+- [x] Whitelist rỗng trả fallback không khả dụng bằng `Optional.empty()`; không
+  có repository lưu plan trong generator nên không thể phát sinh dữ liệu dở dang.
+- [x] Frontend có preview desktop/laptop cho nguồn fallback, ngày/bài tập,
+  sets/reps/rest/thiết bị và tái sử dụng dialog activation Ngày 24.
+- [x] Fixture fallback chỉ được import trong test. Runtime production nhận draft
+  qua navigation state; không mở Recommendation API hoặc API giả trước M5.
+
+### Kiểm thử Ngày 25
+
+- [x] Backend repository/fallback targeted **17/17**, activation + fallback
+  targeted **26/26**, full regression **467/467**; Flyway giữ 15 migration.
+- [x] Frontend workout targeted **24/24**, full regression **204/204** trên 46
+  test files và Vite production build pass.
+- [x] Không thêm Postman request vì chưa có public fallback endpoint.
+
+**Kết luận:** Source Backend/Frontend Ngày 25 đã hoàn thành đúng phạm vi M4.
+Recommendation orchestration, persist DRAFT và kết nối API runtime thuộc M5;
+Ngày 26 tiếp tục full manual QA/evidence/tag M4, không phát triển tính năng mới.

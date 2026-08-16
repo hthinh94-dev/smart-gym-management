@@ -1271,6 +1271,13 @@ exception parser hoặc tên class Java.
 
 ## 7. Recommendation API
 
+> **Trạng thái hiện thực Ngày 25:** rule-based workout fallback, Exercise
+> whitelist và draft validator là component nội bộ, chưa phải public API.
+> Frontend chỉ chuẩn bị preview bằng fixture test; fixture không được import vào
+> runtime production. Hai endpoint Recommendation trong mục này tiếp tục thuộc
+> M5 và chỉ được mở khi orchestration AI/fallback, transaction lưu DRAFT và
+> response contract hoàn chỉnh.
+
 ### POST /api/v1/member/recommendations
 **Mô tả:** Hội viên yêu cầu AI tạo lịch tập luyện và thực đơn dinh dưỡng cá nhân hóa. Backend tự tính toán cứng các chỉ số Calories/Macros, lọc bài tập Whitelist, gọi AI Engine, hậu kiểm và ghép kết quả cuối cùng. Yêu cầu hội viên có Subscription hợp lệ theo BR-25. Giáo án sinh ra được lưu ở trạng thái `DRAFT`; Member chủ động kích hoạt bằng Workout Plan API.
 
