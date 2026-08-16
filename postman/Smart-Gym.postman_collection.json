@@ -1,8 +1,8 @@
 {
   "info": {
     "_postman_id": "97c29ec9-3170-4e38-9395-b1653996e1e8",
-    "name": "Smart Gym - Local API Verification through Day 23",
-    "description": "Local verification through M4 Day 23: Auth/RBAC, Profile/Progress, Membership/PT, Exercise Library and Current Workout Plan. Fill local-only variables before running protected folders. Do not commit real credentials or tokens.",
+    "name": "Smart Gym - Local API Verification through Day 24",
+    "description": "Local verification through M4 Day 24: Auth/RBAC, Profile/Progress, Membership/PT, Exercise Library, Current Workout Plan and Plan Activation. Fill local-only variables before running protected folders. Do not commit real credentials or tokens.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
@@ -104,6 +104,34 @@
     },
     {
       "key": "currentWorkoutPlanId",
+      "value": ""
+    },
+    {
+      "key": "draftWorkoutPlanId",
+      "value": ""
+    },
+    {
+      "key": "otherMemberDraftWorkoutPlanId",
+      "value": ""
+    },
+    {
+      "key": "archivedWorkoutPlanId",
+      "value": ""
+    },
+    {
+      "key": "expiredMemberToken",
+      "value": ""
+    },
+    {
+      "key": "expiredMemberDraftWorkoutPlanId",
+      "value": ""
+    },
+    {
+      "key": "concurrentDraftWorkoutPlanIdA",
+      "value": ""
+    },
+    {
+      "key": "concurrentDraftWorkoutPlanIdB",
       "value": ""
     }
   ],
@@ -2035,6 +2063,129 @@
           "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
             "pm.test('Locked member receives HTTP 403', () => pm.response.to.have.status(403));",
             "const body = pm.response.json(); pm.expect(body.errorCode).to.eql('ACC-004'); pm.expect(body.details.accountStatus).to.eql('LOCKED');"
+          ] } }]
+        }
+      ]
+    },
+    {
+      "name": "Day 24 - Workout Plan Activation",
+      "description": "Prepare local-only plan IDs and tokens before running. Requests 08A and 08B must be sent at the same time from two Postman tabs to verify concurrency.",
+      "item": [
+        {
+          "name": "01 - Activate DRAFT Success",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Authorization", "value": "Bearer {{memberToken}}" }],
+            "url": "{{baseUrl}}/member/workout-plans/{{draftWorkoutPlanId}}/activate"
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Activation returns HTTP 200', () => pm.response.to.have.status(200));",
+            "const body = pm.response.json(); pm.expect(body.success).to.eql(true); pm.expect(body.data.workoutPlanId).to.eql(Number(pm.collectionVariables.get('draftWorkoutPlanId'))); pm.expect(body.data.previousStatus).to.eql('DRAFT'); pm.expect(body.data.status).to.eql('ACTIVE'); pm.expect(body.data.activatedAt).to.be.a('string');",
+            "if (body.data.archivedWorkoutPlanId) pm.collectionVariables.set('archivedWorkoutPlanId', body.data.archivedWorkoutPlanId);"
+          ] } }]
+        },
+        {
+          "name": "02 - Current Plan Is Newly Activated",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{memberToken}}" }],
+            "url": "{{baseUrl}}/member/workout-plans/current"
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Current plan returns newly activated plan', () => pm.response.to.have.status(200));",
+            "const body = pm.response.json(); pm.expect(body.data.status).to.eql('ACTIVE'); pm.expect(body.data.workoutPlanId).to.eql(Number(pm.collectionVariables.get('draftWorkoutPlanId')));"
+          ] } }]
+        },
+        {
+          "name": "03 - Other Member Plan WRK-001",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Authorization", "value": "Bearer {{memberToken}}" }],
+            "url": "{{baseUrl}}/member/workout-plans/{{otherMemberDraftWorkoutPlanId}}/activate"
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Wrong ownership returns HTTP 404 WRK-001', () => pm.response.to.have.status(404));",
+            "const body = pm.response.json(); pm.expect(body.success).to.eql(false); pm.expect(body.errorCode).to.eql('WRK-001');"
+          ] } }]
+        },
+        {
+          "name": "04 - Activate ARCHIVED Plan VAL-001",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Authorization", "value": "Bearer {{memberToken}}" }],
+            "url": "{{baseUrl}}/member/workout-plans/{{archivedWorkoutPlanId}}/activate"
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Archived plan returns HTTP 400 VAL-001', () => pm.response.to.have.status(400));",
+            "const body = pm.response.json(); pm.expect(body.errorCode).to.eql('VAL-001'); pm.expect(body.details.currentStatus).to.eql('ARCHIVED');"
+          ] } }]
+        },
+        {
+          "name": "05 - Expired Subscription SUB-001",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Authorization", "value": "Bearer {{expiredMemberToken}}" }],
+            "url": "{{baseUrl}}/member/workout-plans/{{expiredMemberDraftWorkoutPlanId}}/activate"
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Expired subscription returns HTTP 403 SUB-001', () => pm.response.to.have.status(403));",
+            "const body = pm.response.json(); pm.expect(body.errorCode).to.eql('SUB-001');"
+          ] } }]
+        },
+        {
+          "name": "06 - Missing Token ACC-005",
+          "request": { "method": "PATCH", "header": [], "url": "{{baseUrl}}/member/workout-plans/{{draftWorkoutPlanId}}/activate" },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Missing token returns HTTP 401 ACC-005', () => pm.response.to.have.status(401));",
+            "const body = pm.response.json(); pm.expect(body.errorCode).to.eql('ACC-005');"
+          ] } }]
+        },
+        {
+          "name": "07 - Admin Wrong Role AUTH-002",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+            "url": "{{baseUrl}}/member/workout-plans/{{draftWorkoutPlanId}}/activate"
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Admin receives HTTP 403 AUTH-002', () => pm.response.to.have.status(403));",
+            "const body = pm.response.json(); pm.expect(body.errorCode).to.eql('AUTH-002');"
+          ] } }]
+        },
+        {
+          "name": "08A - Concurrent Activation A (send with 08B)",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Authorization", "value": "Bearer {{memberToken}}" }],
+            "url": "{{baseUrl}}/member/workout-plans/{{concurrentDraftWorkoutPlanIdA}}/activate"
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Concurrent result is one allowed outcome', () => pm.expect([200, 409]).to.include(pm.response.code));",
+            "const body = pm.response.json(); if (pm.response.code === 200) pm.expect(body.data.status).to.eql('ACTIVE'); else pm.expect(body.errorCode).to.eql('CON-001');"
+          ] } }]
+        },
+        {
+          "name": "08B - Concurrent Activation B (send with 08A)",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Authorization", "value": "Bearer {{memberToken}}" }],
+            "url": "{{baseUrl}}/member/workout-plans/{{concurrentDraftWorkoutPlanIdB}}/activate"
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Concurrent result is one allowed outcome', () => pm.expect([200, 409]).to.include(pm.response.code));",
+            "const body = pm.response.json(); if (pm.response.code === 200) pm.expect(body.data.status).to.eql('ACTIVE'); else pm.expect(body.errorCode).to.eql('CON-001');"
+          ] } }]
+        },
+        {
+          "name": "09 - Current Plan After Concurrent Activation",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{memberToken}}" }],
+            "url": "{{baseUrl}}/member/workout-plans/current"
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Exactly one current endpoint result remains ACTIVE', () => pm.response.to.have.status(200));",
+            "const body = pm.response.json(); pm.expect(body.data.status).to.eql('ACTIVE'); pm.expect([Number(pm.collectionVariables.get('concurrentDraftWorkoutPlanIdA')), Number(pm.collectionVariables.get('concurrentDraftWorkoutPlanIdB'))]).to.include(body.data.workoutPlanId);"
           ] } }]
         }
       ]

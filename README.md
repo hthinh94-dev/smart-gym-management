@@ -126,7 +126,14 @@ ownership từ JWT principal, tải nested schedule bằng một query, không y
 Subscription ACTIVE và trả `WRK-001` khi chưa có plan hiện hành. Frontend route
 `/member/workout` đã kết nối API với loading/error/empty state. Regression hiện
 hành đạt **430 Backend test** và **190 Frontend test**; Postman có **72 request**.
-Activation, AI recommendation và Workout Log chưa được triển khai. Thứ tự tiếp theo được quản lý tại
+Ngày 24 đã triển khai activation owner-scoped cho plan `DRAFT`: kiểm tra
+Subscription, archive plan `ACTIVE` cũ và activate plan mới trong một transaction,
+đồng thời dùng pessimistic lock + `@Version` để trả `CON-001` khi cạnh tranh.
+Frontend có preview/status/dialog, chống gửi lặp, refresh current plan và error
+state đúng contract. Regression hiện hành đạt **455 Backend test** và
+**200 Frontend test**; Flyway vẫn validate **15 migration**, Vite build pass và
+Postman có **82 request**. AI recommendation và Workout Log chưa được triển khai.
+Thứ tự tiếp theo được quản lý tại
 [Implementation Plan](./docs/14-implementation-plan.md).
 
 ## Công nghệ
@@ -171,7 +178,7 @@ smart-gym-management/
 |   `-- erd-gym-management.mmd
 |-- docs/                    # Đặc tả, API, dữ liệu, kiến trúc và tiến độ
 |-- frontend/                # React + TypeScript cho Guest, Admin, Member và PT
-|-- postman/                 # 66 request Auth/Profile/Progress/Membership/PT/Exercise
+|-- postman/                 # 82 request xuyên suốt M1-M4 đến Workout Plan activation
 |-- .env.example             # Mẫu biến môi trường cấp repository
 `-- README.md
 ```

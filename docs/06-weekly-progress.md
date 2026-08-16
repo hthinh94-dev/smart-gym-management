@@ -983,3 +983,40 @@ phạm vi nghiệm thu; kết quả deploy được ghi bằng URL và smoke-tes
 **Kết luận:** Ngày 23 hoàn thành persistence và current read flow. Activation,
 archive plan cũ, AI recommendation, fallback và Workout Log vẫn thuộc các ngày
 tiếp theo; chưa tạo tag M4 trước quality gate Ngày 26.
+
+## Ngày 24 — Workout Plan Activation (16/08/2026)
+
+### Phạm vi đã hoàn thành
+
+- [x] Thêm `PATCH /api/v1/member/workout-plans/{id}/activate`, lấy ownership từ
+  JWT principal và không nhận `memberId` từ client.
+- [x] Chỉ kích hoạt plan `DRAFT` có ít nhất một ngày tập và mỗi ngày có ít nhất
+  một bài; sai ownership trả `WRK-001`, sai trạng thái/cấu trúc trả `VAL-001`.
+- [x] `SubscriptionGuard` kiểm tra động `ACTIVE`,
+  `startDate <= businessDate < endDate`; gói hết hạn/chưa bắt đầu trả `SUB-001`.
+- [x] Archive plan `ACTIVE` cũ, flush generated `active_member_key`, activate
+  plan mới và ghi `activatedAt` UTC trong cùng một transaction.
+- [x] Pessimistic lock toàn bộ plan của Member kết hợp `@Version` và aggregate
+  snapshot; hai request đồng thời chỉ một request thành công, request còn lại
+  nhận `CON-001` và không thể tồn tại hai plan `ACTIVE`.
+- [x] Frontend đã nối endpoint activation, có preview/status, dialog xác nhận,
+  cảnh báo archive, pending/disabled state, chống double-submit, refresh current
+  plan và thông báo riêng cho `SUB-001`, `CON-001`, `VAL-001`.
+- [x] OpenAPI/API Draft và Postman folder Ngày 24 được đồng bộ. Preview `DRAFT`
+  nhận qua navigation state từ Recommendation Ngày 25; Ngày 24 không tạo API AI
+  hoặc API preview giả ngoài kế hoạch.
+
+### Kiểm thử Ngày 24
+
+- [x] Backend full regression **455/455**, không failure/error/skipped; Flyway
+  validate 15 migration và schema giữ nguyên version 15.
+- [x] Integration MySQL xác nhận archive/activate, subscription hết hạn/chưa bắt
+  đầu, ownership, rollback thật và concurrency một winner/một `CON-001`.
+- [x] Frontend targeted **18/18**, full regression **200/200** trên 45 test files;
+  Vite production build pass.
+- [x] UI route protection trên localhost vẫn chuyển khách chưa xác thực từ
+  `/member/workout` về Login; luồng có dữ liệu DRAFT được bao phủ bằng component
+  test vì Recommendation API thuộc Ngày 25.
+
+**Kết luận:** Code và contract Backend/Frontend Ngày 24 đã đồng bộ. Full manual
+QA M4, evidence và tag vẫn giữ đúng Ngày 26; không deploy Internet trong Ngày 24.

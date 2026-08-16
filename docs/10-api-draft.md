@@ -1785,7 +1785,7 @@ bài tập đang được tham chiếu bởi giáo án lịch sử.
 {
   "success": false,
   "errorCode": "WRK-001",
-  "message": "Không tìm thấy giáo án hoặc giáo án không thuộc hội viên hiện hành.",
+  "message": "Không tìm thấy giáo án thuộc hội viên hiện tại.",
   "details": {
     "workoutPlanId": 999
   }
@@ -1797,7 +1797,7 @@ bài tập đang được tham chiếu bởi giáo án lịch sử.
 {
   "success": false,
   "errorCode": "VAL-001",
-  "message": "Chỉ giáo án DRAFT mới được phép kích hoạt.",
+  "message": "Chỉ giáo án DRAFT mới có thể được kích hoạt.",
   "details": {
     "workoutPlanId": 301,
     "currentStatus": "ARCHIVED"
@@ -1810,9 +1810,10 @@ bài tập đang được tham chiếu bởi giáo án lịch sử.
 {
   "success": false,
   "errorCode": "SUB-001",
-  "message": "Bạn cần có Subscription ACTIVE còn hiệu lực để kích hoạt giáo án.",
+  "message": "Bạn cần có gói tập còn hiệu lực để sử dụng chức năng này.",
   "details": {
-    "requiredCondition": "status = ACTIVE and startDate <= currentDate < endDate"
+    "memberId": 42,
+    "businessDate": "2026-08-16"
   }
 }
 ```
@@ -1822,10 +1823,9 @@ bài tập đang được tham chiếu bởi giáo án lịch sử.
 {
   "success": false,
   "errorCode": "CON-001",
-  "message": "Danh sách giáo án đã được request khác cập nhật. Vui lòng tải lại giáo án hiện hành trước khi thử lại.",
+  "message": "Dữ liệu yêu cầu đã được một transaction khác cập nhật. Vui lòng tải lại trạng thái trước khi thử lại.",
   "details": {
     "workoutPlanId": 301,
-    "resourceType": "WORKOUT_PLAN",
     "retryAfterReload": true
   }
 }

@@ -1443,6 +1443,32 @@ frontend feature và 190/190 frontend regression; Vite build pass, Flyway valida
 15 migration và Hibernate xác nhận mapping tương thích MySQL. Activation/archive,
 AI recommendation và Workout Log chưa được tuyên bố hoàn thành.
 
+## 4.19. Hiện thực kích hoạt Workout Plan Ngày 24
+
+API `PATCH /api/v1/member/workout-plans/{id}/activate` lấy Member ID từ JWT
+principal, tải giáo án theo ownership và chỉ chấp nhận trạng thái `DRAFT` có cấu
+trúc hoàn chỉnh. `SubscriptionGuard` tiếp tục áp dụng BR-25 theo ngày nghiệp vụ
+Việt Nam; tài khoản bị khóa/vô hiệu hóa và gói hết hạn hoặc chưa bắt đầu đều bị
+chặn bằng error contract hiện hành.
+
+Service kích hoạt dùng một transaction cho toàn bộ vòng đời. Danh sách plan của
+Member được khóa pessimistic theo thứ tự ổn định, plan `ACTIVE` cũ chuyển thành
+`ARCHIVED` và được flush để giải phóng generated unique key trước khi plan mới
+chuyển thành `ACTIVE`. `activatedAt` lấy từ `Clock` dưới dạng UTC. `@Version` và
+snapshot aggregate phát hiện thay đổi giữa bước đọc và bước khóa; request thua
+trong cạnh tranh nhận HTTP 409 `CON-001`, không để hai plan ACTIVE đồng thời.
+
+Frontend nhận preview `DRAFT` từ luồng Recommendation, hiển thị trạng thái plan,
+dialog xác nhận và cảnh báo plan cũ sẽ được archive. Trong lúc gọi API, nút bị
+khóa để ngăn gửi lặp. Thành công làm mới current plan; `SUB-001`, `CON-001` và
+`VAL-001` có thông báo riêng và client không tự retry thao tác ghi.
+
+Kết quả kiểm thử đạt **455/455 Backend test** và **200/200 Frontend test**;
+Vite production build thành công, Flyway giữ nguyên 15 migration. Integration
+test MySQL bao phủ ownership, ngày hiệu lực subscription, archive/activate,
+rollback database thực tế và hai request đồng thời một winner. Full manual QA,
+ảnh evidence và tag toàn M4 được giữ cho Ngày 26 theo kế hoạch.
+
 ## Phần thiết kế tương lai - Notification Center M6/M7
 
 Phần này là thiết kế được phê duyệt, chưa thuộc kết quả hiện thực. Hệ thống dự

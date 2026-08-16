@@ -465,6 +465,22 @@ shell `/member/workout`, OpenAPI và `WRK-001`. Backend đạt 430/430 test, fro
 Activation transaction và archive plan cũ không được đưa sớm vào Ngày 23, tiếp
 tục thực hiện trong Ngày 24. Full local QA và tag M4 vẫn thuộc Ngày 26.
 
+### Trạng thái thực hiện Ngày 24 - 16/08/2026
+
+Ngày 24 đã hoàn thành activation transaction owner-scoped, cấu trúc DRAFT,
+SubscriptionGuard, archive/flush/activate trong một transaction và UTC business
+clock. Repository khóa pessimistic toàn bộ plan của Member, kết hợp `@Version`
+và aggregate snapshot để bảo đảm một winner khi có hai request đồng thời; request
+còn lại nhận `CON-001`. Integration test MySQL chứng minh rollback khôi phục cả
+plan cũ và plan mới khi transaction thất bại sau activation.
+
+Frontend đã nối đúng `PATCH /member/workout-plans/{id}/activate`, không gửi
+`memberId`, có dialog, pending/disabled state, refresh current query và error
+state theo contract. Preview DRAFT được nhận qua navigation state để sẵn sàng
+nối Recommendation Ngày 25, không tạo API sớm. Regression đạt 455 Backend test,
+200 Frontend test và production build pass; Flyway giữ 15 migration. Full local
+QA, evidence và tag M4 vẫn thuộc Ngày 26.
+
 ## Kế hoạch bổ sung Notification Center sau M3
 
 Không sửa trạng thái M1-M3. Notification phụ thuộc Auth/RBAC M1, Profile M2 và
