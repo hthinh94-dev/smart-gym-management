@@ -4,6 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { httpClient } from "../../../../lib/httpClient";
+import { fallbackWorkoutPlan } from "../fixtures/fallbackWorkoutPlan";
 import { currentWorkoutPlan, draftWorkoutPlan } from "../test/workoutPlanTestData";
 import { MemberWorkoutPlanPage } from "./MemberWorkoutPlanPage";
 
@@ -65,6 +66,14 @@ describe("MemberWorkoutPlanPage", () => {
         await user.click(screen.getByRole("button", { name: "Quay lại" }));
         expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
         expect(screen.queryAllByRole("button", { name: "Kích hoạt giáo án" })).toHaveLength(1);
+    });
+
+    it("render preview fallback từ router state với thiết bị và activation có sẵn", async () => {
+        vi.spyOn(httpClient, "get").mockResolvedValue({ status: 200, data: { success: true, message: "ok", data: currentWorkoutPlan } });
+        renderPage({ workoutPlanPreview: fallbackWorkoutPlan });
+        expect(await screen.findByRole("heading", { name: "Giáo án fallback theo quy tắc" })).toBeInTheDocument();
+        expect(screen.getByText(/Tạ đơn, Ghế tập/)).toBeInTheDocument();
+        expect(screen.getByRole("button", { name: "Kích hoạt giáo án" })).toBeEnabled();
     });
 
     it("kích hoạt một lần, tải lại giáo án hiện hành và hiển thị kết quả", async () => {

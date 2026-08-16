@@ -1,3 +1,5 @@
+import type { Equipment } from "../../../exercises/types/exercise.types";
+
 export const WORKOUT_PLAN_SOURCES = ["AI_GENERATED", "MANUAL", "FALLBACK_TEMPLATE"] as const;
 export type WorkoutPlanSource = typeof WORKOUT_PLAN_SOURCES[number];
 export const WORKOUT_PLAN_STATUSES = ["DRAFT", "ACTIVE", "ARCHIVED"] as const;
@@ -11,6 +13,7 @@ export interface WorkoutPlanExercise {
     plannedReps: number;
     plannedRpe: number;
     restSeconds: number;
+    equipmentRequired?: Equipment[];
     notes?: string | null;
 }
 
@@ -36,6 +39,8 @@ export interface CurrentWorkoutPlan extends WorkoutPlanDetails {
 export interface WorkoutPlanPreview extends WorkoutPlanDetails {
     status: WorkoutPlanStatus;
     activatedAt?: string | null;
+    splitModel?: string;
+    explanation?: string | null;
 }
 
 export interface WorkoutPlanActivationResponse {

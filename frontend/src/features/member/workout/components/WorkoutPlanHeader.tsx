@@ -4,7 +4,7 @@ import type { WorkoutPlanPreview } from "../types/workoutPlan.types";
 const sourceLabels: Record<WorkoutPlanPreview["recommendationSource"], string> = {
     AI_GENERATED: "Đề xuất bằng AI",
     MANUAL: "Do huấn luyện viên thiết lập",
-    FALLBACK_TEMPLATE: "Mẫu giáo án mặc định",
+    FALLBACK_TEMPLATE: "Fallback theo quy tắc",
 };
 
 function formatActivatedAt(value: string) {

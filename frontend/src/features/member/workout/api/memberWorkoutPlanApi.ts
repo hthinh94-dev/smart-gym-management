@@ -1,9 +1,14 @@
 import axios from "axios";
 import { httpClient } from "../../../../lib/httpClient";
+import { EQUIPMENT, type Equipment } from "../../../exercises/types/exercise.types";
 import { WORKOUT_PLAN_SOURCES, WORKOUT_PLAN_STATUSES, type CurrentWorkoutPlan, type WorkoutDay, type WorkoutPlanActivationResponse, type WorkoutPlanErrorResponse, type WorkoutPlanExercise, type WorkoutPlanPreview } from "../types/workoutPlan.types";
 
 function isRecord(value: unknown): value is Record<string, unknown> {
     return value !== null && typeof value === "object";
+}
+
+function isEquipmentArray(value: unknown): value is Equipment[] {
+    return Array.isArray(value) && value.every((item) => typeof item === "string" && EQUIPMENT.includes(item as Equipment));
 }
 
 function isWorkoutPlanExercise(value: unknown): value is WorkoutPlanExercise {
@@ -15,6 +20,7 @@ function isWorkoutPlanExercise(value: unknown): value is WorkoutPlanExercise {
         && Number.isInteger(value.plannedReps) && value.plannedReps >= 1 && value.plannedReps <= 30
         && typeof value.plannedRpe === "number" && value.plannedRpe >= 6 && value.plannedRpe <= 9
         && Number.isInteger(value.restSeconds) && value.restSeconds >= 30 && value.restSeconds <= 300
+        && (value.equipmentRequired === undefined || isEquipmentArray(value.equipmentRequired))
         && (value.notes === undefined || value.notes === null || typeof value.notes === "string");
 }
 
@@ -45,6 +51,8 @@ export function isWorkoutPlanPreview(value: unknown): value is WorkoutPlanPrevie
         && typeof value.recommendationSource === "string"
         && WORKOUT_PLAN_SOURCES.includes(value.recommendationSource as typeof WORKOUT_PLAN_SOURCES[number])
         && (value.activatedAt === undefined || value.activatedAt === null || typeof value.activatedAt === "string")
+        && (value.splitModel === undefined || typeof value.splitModel === "string")
+        && (value.explanation === undefined || value.explanation === null || typeof value.explanation === "string")
         && Array.isArray(value.workoutSchedule) && value.workoutSchedule.every(isWorkoutDay);
 }
 

@@ -5,6 +5,7 @@ import { activateWorkoutPlan, getCurrentWorkoutPlan, isWorkoutPlanPreview, Membe
 import { ActivateWorkoutPlanDialog } from "../components/ActivateWorkoutPlanDialog";
 import { WorkoutDaySection } from "../components/WorkoutDaySection";
 import { WorkoutPlanActivationResult } from "../components/WorkoutPlanActivationResult";
+import { WorkoutPlanFallbackPreview } from "../components/WorkoutPlanFallbackPreview";
 import { WorkoutPlanHeader } from "../components/WorkoutPlanHeader";
 import type { WorkoutPlanActivationResponse, WorkoutPlanPreview } from "../types/workoutPlan.types";
 
@@ -75,7 +76,12 @@ export function MemberWorkoutPlanPage() {
         </header>
 
         {activationResult && <WorkoutPlanActivationResult result={activationResult} onDismiss={() => setActivationResult(undefined)} />}
-        {draftPreview && <section className="workout-preview" aria-label="Bản xem trước giáo án DRAFT">
+        {draftPreview?.recommendationSource === "FALLBACK_TEMPLATE" && <WorkoutPlanFallbackPreview
+            plan={draftPreview}
+            isActivating={activationMutation.isPending}
+            onActivate={() => openActivationDialog(draftPreview)}
+        />}
+        {draftPreview && draftPreview.recommendationSource !== "FALLBACK_TEMPLATE" && <section className="workout-preview" aria-label="Bản xem trước giáo án DRAFT">
             <WorkoutPlanHeader plan={draftPreview} label="Bản xem trước giáo án" onActivate={() => openActivationDialog(draftPreview)} isActivating={activationMutation.isPending} />
             <div className="workout-schedule">{draftPreview.workoutSchedule.map((day) => <WorkoutDaySection key={day.dayNumber} day={day} />)}</div>
         </section>}

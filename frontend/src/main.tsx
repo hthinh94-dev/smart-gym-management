@@ -2,6 +2,7 @@ import React from "react";
 import { createRoot } from "react-dom/client";
 import App from "./App";
 import "./styles/index.css";
+import "./features/member/workout/styles/workout-plan.css";
 
 createRoot(document.getElementById("root") as HTMLElement).render(
     <React.StrictMode>

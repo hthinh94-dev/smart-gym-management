@@ -1,7 +1,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { httpClient } from "../../../../lib/httpClient";
+import { fallbackWorkoutPlan } from "../fixtures/fallbackWorkoutPlan";
 import { currentWorkoutPlan } from "../test/workoutPlanTestData";
-import { activateWorkoutPlan, getCurrentWorkoutPlan, isCurrentWorkoutPlan, MemberWorkoutPlanApiError } from "./memberWorkoutPlanApi";
+import { activateWorkoutPlan, getCurrentWorkoutPlan, isCurrentWorkoutPlan, isWorkoutPlanPreview, MemberWorkoutPlanApiError } from "./memberWorkoutPlanApi";
 
 afterEach(() => vi.restoreAllMocks());
 
@@ -27,6 +28,14 @@ describe("memberWorkoutPlanApi", () => {
     it("từ chối bài tập thiếu dữ liệu định lượng", () => {
         const invalid = { ...currentWorkoutPlan, workoutSchedule: [{ ...currentWorkoutPlan.workoutSchedule[0], exercises: [{ exerciseId: 12, exerciseName: "Press" }] }] };
         expect(isCurrentWorkoutPlan(invalid)).toBe(false);
+    });
+
+    it("chấp nhận thiết bị của fallback preview và từ chối mã thiết bị lạ", () => {
+        expect(isWorkoutPlanPreview(fallbackWorkoutPlan)).toBe(true);
+        expect(isWorkoutPlanPreview({
+            ...fallbackWorkoutPlan,
+            workoutSchedule: [{ ...fallbackWorkoutPlan.workoutSchedule[0], exercises: [{ ...fallbackWorkoutPlan.workoutSchedule[0].exercises[0], equipmentRequired: ["UNKNOWN"] }] }],
+        })).toBe(false);
     });
 
     it("gọi PATCH activation đúng plan ID và không gửi memberId", async () => {
