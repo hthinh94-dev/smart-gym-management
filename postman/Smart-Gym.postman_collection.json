@@ -2189,6 +2189,72 @@
           ] } }]
         }
       ]
+    },
+    {
+      "name": "Recommendation M5",
+      "item": [
+        {
+          "name": "01 - Generate Recommendation",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{memberToken}}" }],
+            "body": { "mode": "raw", "raw": "{}", "options": { "raw": { "language": "json" } } },
+            "url": "{{baseUrl}}/member/recommendations"
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Generate returns success or safe AI fallback', () => pm.expect([200, 502]).to.include(pm.response.code));",
+            "const body = pm.response.json(); if (pm.response.code === 200) { pm.expect(['AI_GENERATED', 'FALLBACK_TEMPLATE']).to.include(body.data.recommendationSource); pm.expect(body.data.workoutPlanStatus).to.eql('DRAFT'); } else pm.expect(body.errorCode).to.eql('AI-001');"
+          ] } }]
+        },
+        {
+          "name": "02 - Latest Recommendation",
+          "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{memberToken}}" }], "url": "{{baseUrl}}/member/recommendations/latest" },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Latest returns recommendation or WRK-001', () => pm.expect([200, 404]).to.include(pm.response.code));",
+            "const body = pm.response.json(); if (pm.response.code === 404) pm.expect(body.errorCode).to.eql('WRK-001'); else pm.expect(body.data.recommendationId).to.exist;"
+          ] } }]
+        },
+        {
+          "name": "03 - Missing Token ACC-005",
+          "request": { "method": "GET", "header": [], "url": "{{baseUrl}}/member/recommendations/latest" },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Missing token returns ACC-005', () => pm.response.to.have.status(401));",
+            "pm.expect(pm.response.json().errorCode).to.eql('ACC-005');"
+          ] } }]
+        },
+        {
+          "name": "04 - Member Without Subscription SUB-001",
+          "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{memberWithoutSubscriptionToken}}" }], "body": { "mode": "raw", "raw": "{}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/member/recommendations" },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('No active subscription returns SUB-001', () => pm.response.to.have.status(403));",
+            "pm.expect(pm.response.json().errorCode).to.eql('SUB-001');"
+          ] } }]
+        },
+        {
+          "name": "05 - Incomplete Profile VAL-001",
+          "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{memberIncompleteProfileToken}}" }], "body": { "mode": "raw", "raw": "{}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/member/recommendations" },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Incomplete profile returns validation error', () => pm.response.to.have.status(400));",
+            "pm.expect(pm.response.json().errorCode).to.eql('VAL-001');"
+          ] } }]
+        },
+        {
+          "name": "06 - Wrong Role AUTH-002",
+          "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }], "body": { "mode": "raw", "raw": "{}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/member/recommendations" },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Wrong role returns AUTH-002', () => pm.response.to.have.status(403));",
+            "pm.expect(pm.response.json().errorCode).to.eql('AUTH-002');"
+          ] } }]
+        },
+        {
+          "name": "07 - AI/Fallback Failure AI-001",
+          "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{memberToken}}" }], "body": { "mode": "raw", "raw": "{}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/member/recommendations" },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('AI/fallback failure is either success or AI-001', () => pm.expect([200, 502]).to.include(pm.response.code));",
+            "if (pm.response.code === 502) pm.expect(pm.response.json().errorCode).to.eql('AI-001');"
+          ] } }]
+        }
+      ]
     }
   ]
 }

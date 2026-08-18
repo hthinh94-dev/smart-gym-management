@@ -103,6 +103,11 @@ public enum ErrorCode {
             "SYS-001",
             HttpStatus.INTERNAL_SERVER_ERROR,
             "Hệ thống chưa được cấu hình đầy đủ. Vui lòng liên hệ quản trị viên."
+    ),
+    RECOMMENDATION_GENERATION_FAILED(
+            "AI-001",
+            HttpStatus.BAD_GATEWAY,
+            "Không thể tạo lộ trình an toàn tại thời điểm hiện tại. Vui lòng thử lại sau."
     );
 
     private final String code;

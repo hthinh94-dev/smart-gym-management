@@ -8,6 +8,7 @@ import { WorkoutPlanActivationResult } from "../components/WorkoutPlanActivation
 import { WorkoutPlanFallbackPreview } from "../components/WorkoutPlanFallbackPreview";
 import { WorkoutPlanHeader } from "../components/WorkoutPlanHeader";
 import type { WorkoutPlanActivationResponse, WorkoutPlanPreview } from "../types/workoutPlan.types";
+import { RECOMMENDATION_QUERY_KEY } from "../../recommendation/api/memberRecommendationApi";
 
 const CURRENT_WORKOUT_PLAN_KEY = ["member-current-workout-plan"] as const;
 
@@ -41,6 +42,7 @@ export function MemberWorkoutPlanPage() {
             setActivationTarget(undefined);
             setDraftPreview(undefined);
             await client.invalidateQueries({ queryKey: CURRENT_WORKOUT_PLAN_KEY });
+            await client.invalidateQueries({ queryKey: RECOMMENDATION_QUERY_KEY });
         },
     });
 

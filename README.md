@@ -132,7 +132,9 @@ Subscription, archive plan `ACTIVE` cũ và activate plan mới trong một tran
 Frontend có preview/status/dialog, chống gửi lặp, refresh current plan và error
 state đúng contract. Regression hiện hành đạt **455 Backend test** và
 **200 Frontend test**; Flyway vẫn validate **15 migration**, Vite build pass và
-Postman có **82 request**. AI recommendation và Workout Log chưa được triển khai.
+Postman có các flow Auth, Profile, Membership, Exercise, Workout Plan và
+Recommendation. Recommendation M5 đã có generate/latest, AI/fallback warning,
+profile/subscription guard và preview DRAFT; provider thật vẫn tắt mặc định.
 Thứ tự tiếp theo được quản lý tại
 [Implementation Plan](./docs/14-implementation-plan.md).
 

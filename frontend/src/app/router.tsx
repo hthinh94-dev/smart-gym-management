@@ -12,6 +12,7 @@ import { useAuth } from "../features/auth/hooks/useAuth";
 import { MemberHomePage } from "../features/member/pages/MemberHomePage";
 import { MemberProfilePage } from "../features/member/profile/pages/MemberProfilePage";
 import { MemberBodyProgressPage } from "../features/member/progress/pages/MemberBodyProgressPage";
+import { MemberRecommendationPage } from "../features/member/recommendation/pages/MemberRecommendationPage";
 import { MemberSubscriptionPage } from "../features/membership/subscription/pages/MemberSubscriptionPage";
 import { MemberWorkoutPlanPage } from "../features/member/workout/pages/MemberWorkoutPlanPage";
 import { PtExpiringSubscriptionsPage } from "../features/pt/subscriptions/pages/PtExpiringSubscriptionsPage";
@@ -48,6 +49,7 @@ export function AppRouter() {
                         <Route index element={<MemberHomePage />} />
                         <Route path="profile" element={<MemberProfilePage />} />
                         <Route path="progress" element={<MemberBodyProgressPage />} />
+                        <Route path="recommendations" element={<MemberRecommendationPage />} />
                         <Route path="subscription" element={<MemberSubscriptionPage />} />
                         <Route path="workout" element={<MemberWorkoutPlanPage />} />
                     </Route>

@@ -32,8 +32,13 @@ public class RuleBasedWorkoutPlanGenerator {
 
     public Optional<FallbackPlanDraft> generate(MemberProfile profile) {
         Objects.requireNonNull(profile, "profile is required");
+        return generate(profile, exerciseWhitelistService.findSafeExercises(profile));
+    }
+
+    public Optional<FallbackPlanDraft> generate(MemberProfile profile, List<Exercise> whitelist) {
+        Objects.requireNonNull(profile, "profile is required");
         int workoutDays = requireWorkoutDays(profile.getWorkoutDaysPerWeek());
-        List<Exercise> whitelist = exerciseWhitelistService.findSafeExercises(profile);
+        whitelist = whitelist == null ? List.of() : List.copyOf(whitelist);
         if (whitelist.isEmpty()) {
             return Optional.empty();
         }

@@ -32,6 +32,7 @@ function renderLayout(user: AuthUser, initialEntry = "/member/profile", logout =
                     <Route path="/member" element={<MemberLayout />}>
                         <Route index element={<p id="main-content">Trang tổng quan</p>} />
                         <Route path="profile" element={<p id="main-content">Trang hồ sơ</p>} />
+                        <Route path="recommendations" element={<p id="main-content">Trang đề xuất AI</p>} />
                     </Route>
                     <Route path="/login" element={<p>Trang đăng nhập</p>} />
                     <Route path="/" element={<p>Landing Page</p>} />
@@ -70,5 +71,12 @@ describe("MemberLayout", () => {
         await user.click(screen.getByRole("link", { name: "Về trang chủ Smart Gym" }));
 
         expect(screen.getByText("Landing Page")).toBeInTheDocument();
+    });
+
+    it("hiển thị và đánh dấu đúng navigation Đề xuất AI", () => {
+        renderLayout(member, "/member/recommendations");
+
+        expect(screen.getByRole("link", { name: "Đề xuất AI" })).toHaveClass("active");
+        expect(screen.getByText("Trang đề xuất AI")).toBeInTheDocument();
     });
 });

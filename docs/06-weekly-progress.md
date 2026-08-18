@@ -1055,5 +1055,35 @@ QA M4, evidence và tag vẫn giữ đúng Ngày 26; không deploy Internet tron
 - [x] Không thêm Postman request vì chưa có public fallback endpoint.
 
 **Kết luận:** Source Backend/Frontend Ngày 25 đã hoàn thành đúng phạm vi M4.
-Recommendation orchestration, persist DRAFT và kết nối API runtime thuộc M5;
-Ngày 26 tiếp tục full manual QA/evidence/tag M4, không phát triển tính năng mới.
+Ngày 27 đã hoàn thiện source Recommendation M5: pre-check ownership/status/
+subscription/profile, AI port và provider adapter cấu hình bằng environment,
+schema/prompt sanitizer, fallback workout/nutrition, transaction persist DRAFT,
+latest endpoint và frontend generate/preview/activate flow. Automated regression
+đã pass; manual evidence, provider-mock E2E và tag vẫn chốt theo quality gate
+Ngày 31.
+
+### Trạng thái thực hiện Ngày 27 - 18/08/2026
+
+- [x] Backend có `POST /api/v1/member/recommendations` và
+  `GET /api/v1/member/recommendations/latest`; Member ID lấy từ JWT principal.
+- [x] Pre-check gọi `AccountStatusGuard`, `SubscriptionGuard`, kiểm tra profile,
+  tính targets tại Backend và tạo exercise whitelist.
+- [x] AI client không hard-code provider/secret; timeout/retry được giới hạn,
+  schema output được gửi từ resource và response được hậu kiểm bằng whitelist,
+  planned-value ranges, meal count, dietary restrictions và excluded foods.
+- [x] AI success lưu `AI_GENERATED`; timeout/429/5xx/invalid response dùng
+  `FALLBACK_TEMPLATE`; fallback không an toàn trả `AI-001` và không persist.
+- [x] Workout Plan DRAFT, AiRecommendation và meal suggestions được persist
+  trong một transaction; latest query có EntityGraph owner-scoped.
+- [x] Frontend gọi đúng hai endpoint, có loading tối đa 30 giây, chống double
+  submit, warning AI/fallback, calculated targets, disclaimer và chuyển DRAFT
+  sang màn hình kích hoạt giáo án.
+- [x] Frontend regression **218/218** và Vite production build pass.
+- [x] Backend full regression **485/485** pass, gồm Recommendation controller,
+  service, AI resilience, Flyway 15 migration và các integration test M1-M5.
+  Test-only Hikari pool được giới hạn ở 2 connection để suite local không vượt
+  giới hạn MySQL; không thay đổi cấu hình runtime/production.
+
+**Kết luận Ngày 27:** Source Recommendation Backend/Frontend và contract runtime
+đã đồng bộ; quality gate source và full regression local đạt. Evidence manual,
+provider-mock E2E và tag M5 vẫn thuộc quality gate Ngày 31 theo kế hoạch.

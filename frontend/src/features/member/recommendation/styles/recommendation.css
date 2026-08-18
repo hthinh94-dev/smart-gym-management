@@ -1,0 +1,520 @@
+.recommendation-page {
+    width: min(1240px, calc(100% - 80px));
+    margin: 0 auto;
+    padding: 48px 0 76px;
+}
+
+.recommendation-page-heading {
+    align-items: end;
+    justify-content: space-between;
+    gap: 36px;
+    padding-bottom: 32px;
+    border-bottom: 1px solid #3a475c;
+}
+
+.recommendation-page-heading h1 {
+    max-width: 760px;
+    margin: 0;
+    color: #f6f8fb;
+    font-size: 38px;
+    line-height: 1.2;
+}
+
+.recommendation-page-heading > div:first-child > p:last-child {
+    max-width: 710px;
+    margin: 14px 0 0;
+    color: #94a3b9;
+    font-size: 15px;
+    line-height: 1.6;
+}
+
+.recommendation-heading-actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.recommendation-stage,
+.recommendation-summary-actions > span,
+.recommendation-warning > span {
+    flex: 0 0 auto;
+    padding: 8px 11px;
+    color: #ffd36e;
+    border: 1px solid #d8ae48;
+    font-size: 11px;
+    font-weight: 800;
+    white-space: nowrap;
+}
+
+.recommendation-heading-actions button,
+.recommendation-empty button,
+.recommendation-summary-actions button,
+.recommendation-error-actions button,
+.recommendation-error-actions a {
+    display: inline-flex;
+    min-height: 44px;
+    align-items: center;
+    justify-content: center;
+    padding: 0 16px;
+    color: #fff;
+    background: #ff542d;
+    border: 1px solid #ff542d;
+    border-radius: 4px;
+    font: inherit;
+    font-size: 12px;
+    font-weight: 800;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.recommendation-heading-actions button:disabled,
+.recommendation-empty button:disabled {
+    color: #8e9caf;
+    background: #2a3548;
+    border-color: #46556c;
+    cursor: not-allowed;
+}
+
+.recommendation-loading,
+.recommendation-empty,
+.recommendation-error,
+.recommendation-warning,
+.recommendation-summary,
+.recommendation-targets,
+.recommendation-disclaimer {
+    background: #192538;
+    border: 1px solid #3a4a61;
+}
+
+.recommendation-loading {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(280px, .7fr);
+    align-items: center;
+    gap: 30px;
+    margin-top: 30px;
+    padding: 24px;
+    border-left: 3px solid #d8ae48;
+}
+
+.recommendation-loading h2,
+.recommendation-empty h2,
+.recommendation-error h2,
+.recommendation-warning h2,
+.recommendation-summary h2,
+.recommendation-targets h2,
+.recommendation-workout h2,
+.recommendation-nutrition h2,
+.recommendation-disclaimer h2 {
+    margin: 4px 0 0;
+    color: #f3f6fa;
+    font-size: 21px;
+    line-height: 1.35;
+}
+
+.recommendation-loading p:not(.page-eyebrow) {
+    max-width: 720px;
+    margin: 8px 0 0;
+    color: #9eacc0;
+    font-size: 13px;
+    line-height: 1.55;
+}
+
+.recommendation-loading-lines {
+    display: grid;
+    gap: 10px;
+}
+
+.recommendation-loading-lines span {
+    display: block;
+    height: 9px;
+    background: #2d3c52;
+    animation: recommendation-pulse 1.25s ease-in-out infinite alternate;
+}
+
+.recommendation-loading-lines span:nth-child(2) {
+    width: 82%;
+}
+
+.recommendation-loading-lines span:nth-child(3) {
+    width: 58%;
+}
+
+@keyframes recommendation-pulse {
+    from { opacity: .45; }
+    to { opacity: 1; }
+}
+
+.recommendation-empty {
+    margin-top: 30px;
+    padding: 36px;
+    border-left: 3px solid #ff542d;
+}
+
+.recommendation-empty > p:not(.page-eyebrow) {
+    max-width: 720px;
+    margin: 12px 0 0;
+    color: #9eacc0;
+    font-size: 14px;
+    line-height: 1.6;
+}
+
+.recommendation-empty button {
+    margin-top: 22px;
+}
+
+.recommendation-prerequisites {
+    display: flex;
+    align-items: end;
+    justify-content: space-between;
+    gap: 28px;
+    margin-top: 24px;
+    padding-top: 18px;
+    border-top: 1px solid #35445a;
+}
+
+.recommendation-prerequisites dl {
+    display: grid;
+    flex: 1 1 auto;
+    gap: 10px;
+    margin: 0;
+}
+
+.recommendation-prerequisites dl > div {
+    display: grid;
+    grid-template-columns: minmax(190px, .8fr) minmax(260px, 1.2fr);
+    gap: 18px;
+}
+
+.recommendation-prerequisites dt {
+    color: #dce4ef;
+    font-size: 12px;
+    font-weight: 800;
+}
+
+.recommendation-prerequisites dd {
+    margin: 0;
+    color: #8798af;
+    font-size: 12px;
+}
+
+.recommendation-prerequisites > div {
+    display: grid;
+    flex: 0 0 auto;
+    gap: 8px;
+}
+
+.recommendation-prerequisites a {
+    color: #ff7a55;
+    font-size: 12px;
+    font-weight: 800;
+    text-decoration: none;
+}
+
+.recommendation-error {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 28px;
+    margin-top: 30px;
+    padding: 24px;
+    background: rgba(93, 35, 50, .36);
+    border-color: #bf4b5b;
+    border-left: 3px solid #ff5963;
+}
+
+.recommendation-error > div:first-child > p:not(.page-eyebrow) {
+    margin: 8px 0 0;
+    color: #efb5bb;
+    font-size: 13px;
+    line-height: 1.55;
+}
+
+.recommendation-error-actions {
+    display: flex;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 9px;
+}
+
+.recommendation-error-actions button,
+.recommendation-error-actions a {
+    color: #ffd4d7;
+    background: #542c38;
+    border-color: #d75d69;
+}
+
+.recommendation-warning {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 28px;
+    margin-top: 30px;
+    padding: 22px 24px;
+    background: #222b39;
+    border-color: #927b42;
+    border-left: 3px solid #d8ae48;
+}
+
+.recommendation-warning > div > p:last-child {
+    max-width: 790px;
+    margin: 8px 0 0;
+    color: #cdbf98;
+    font-size: 13px;
+    line-height: 1.55;
+}
+
+.recommendation-preview {
+    display: grid;
+    gap: 22px;
+    margin-top: 30px;
+}
+
+.recommendation-summary {
+    display: flex;
+    align-items: end;
+    justify-content: space-between;
+    gap: 30px;
+    padding: 26px 28px;
+    border-top: 3px solid #ff542d;
+}
+
+.recommendation-summary > div:first-child > p:not(.page-eyebrow) {
+    max-width: 780px;
+    margin: 10px 0 0;
+    color: #b0bed0;
+    font-size: 14px;
+    line-height: 1.6;
+}
+
+.recommendation-summary small {
+    display: block;
+    margin-top: 12px;
+    color: #788aa3;
+    font-size: 11px;
+}
+
+.recommendation-summary-actions {
+    display: grid;
+    flex: 0 0 auto;
+    justify-items: end;
+    gap: 12px;
+}
+
+.recommendation-summary-actions > span.is-ai {
+    color: #bfff34;
+    border-color: #83b928;
+}
+
+.recommendation-summary-actions > span.is-fallback {
+    color: #ffd36e;
+    border-color: #d8ae48;
+}
+
+.recommendation-targets > header,
+.recommendation-workout > header,
+.recommendation-nutrition > header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+    padding: 20px 24px;
+    border-bottom: 1px solid #35445a;
+}
+
+.recommendation-targets dl {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    margin: 0;
+}
+
+.recommendation-targets dl > div {
+    min-width: 0;
+    padding: 18px 15px;
+    border-right: 1px solid #35445a;
+}
+
+.recommendation-targets dl > div:last-child {
+    border-right: 0;
+}
+
+.recommendation-targets dt {
+    min-height: 28px;
+    color: #8798af;
+    font-size: 10px;
+    font-weight: 800;
+    text-transform: uppercase;
+}
+
+.recommendation-targets dd {
+    margin: 7px 0 0;
+    color: #f0f4f9;
+    font-size: 21px;
+    font-weight: 800;
+}
+
+.recommendation-targets dl span {
+    display: block;
+    margin-top: 4px;
+    color: #788aa3;
+    font-size: 10px;
+}
+
+.recommendation-workout,
+.recommendation-nutrition {
+    border-top: 1px solid #3a4a61;
+    border-bottom: 1px solid #3a4a61;
+}
+
+.recommendation-workout > header,
+.recommendation-nutrition > header {
+    background: #192538;
+    border-right: 1px solid #3a4a61;
+    border-left: 1px solid #3a4a61;
+}
+
+.recommendation-workout > header > span,
+.recommendation-nutrition > header > span {
+    color: #aab7c9;
+    font-size: 12px;
+    font-weight: 800;
+    white-space: nowrap;
+}
+
+.recommendation-workout .workout-schedule {
+    margin-top: 14px;
+}
+
+.recommendation-meal-list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1px;
+    background: #35445a;
+    border-right: 1px solid #3a4a61;
+    border-left: 1px solid #3a4a61;
+}
+
+.recommendation-meal-list article {
+    min-width: 0;
+    padding: 22px 24px;
+    background: #141f31;
+}
+
+.recommendation-meal-heading {
+    display: flex;
+    align-items: start;
+    justify-content: space-between;
+    gap: 20px;
+}
+
+.recommendation-meal-heading span,
+.recommendation-meal-heading strong {
+    color: #ff7048;
+    font-size: 11px;
+    font-weight: 800;
+}
+
+.recommendation-meal-heading h3 {
+    margin: 5px 0 0;
+    color: #edf2f8;
+    font-size: 17px;
+}
+
+.recommendation-meal-list article > p {
+    margin: 12px 0 0;
+    color: #99a9bd;
+    font-size: 12px;
+    line-height: 1.55;
+}
+
+.recommendation-meal-list ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+    margin: 15px 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+.recommendation-meal-list li {
+    padding: 6px 8px;
+    color: #cbd5e1;
+    background: #202d41;
+    border: 1px solid #3f4f66;
+    font-size: 11px;
+}
+
+.recommendation-disclaimer {
+    margin-top: 22px;
+    padding: 24px;
+    border-top: 3px solid #ff542d;
+}
+
+.recommendation-disclaimer > p:not(.page-eyebrow) {
+    margin: 14px 0 0;
+    color: #aebbd0;
+    font-size: 13px;
+    line-height: 1.6;
+}
+
+.recommendation-disclaimer-list {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0;
+    margin: 20px 0 0;
+    border-top: 1px solid #35445a;
+    border-bottom: 1px solid #35445a;
+}
+
+.recommendation-disclaimer-list p {
+    margin: 0;
+    padding: 13px 16px;
+    color: #c2cddd;
+    border-right: 1px solid #35445a;
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+.recommendation-disclaimer-list p:last-child {
+    border-right: 0;
+}
+
+@media (max-width: 1366px) {
+    .member-topbar {
+        grid-template-columns: minmax(190px, 1fr) auto minmax(250px, 1fr);
+        padding: 0 20px;
+    }
+
+    .member-nav a {
+        padding-right: 9px;
+        padding-left: 9px;
+        font-size: 11px;
+    }
+
+    .member-session {
+        gap: 10px;
+    }
+
+    .recommendation-page {
+        width: min(1180px, calc(100% - 48px));
+        padding-top: 38px;
+    }
+
+    .recommendation-targets dl > div {
+        padding-right: 11px;
+        padding-left: 11px;
+    }
+
+    .recommendation-targets dd {
+        font-size: 18px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .recommendation-loading-lines span {
+        animation: none;
+    }
+}

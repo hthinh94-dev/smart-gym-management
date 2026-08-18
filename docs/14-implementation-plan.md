@@ -292,6 +292,16 @@ chuyển M4.
 | **Ngày 30 - 21/08** | Persist và frontend integration | Transaction lưu DRAFT plan/recommendation/nutrition; latest endpoint; OpenAPI | Generate, preview, targets, warning, latest và activate | Targeted rollback/`AI-001`/component integration tests; hoàn thiện source M5 |
 | **Ngày 31 - 22/08** | **Local QA và fix M5** | Full Backend regression M1-M5 với provider mock success/timeout/invalid; sửa lỗi | Full Frontend test/build; local E2E Profile + Subscription + Generate + Activate | Dành trọn ngày test/fix; docs/ảnh/Postman; tag `v0.5.0-m5-ai-recommendation` |
 
+### Ghi nhận source Ngày 27 - 18/08/2026
+
+Ngày 27 đã hoàn thành sớm phần source của Recommendation M5: hai endpoint
+generate/latest, pre-check theo principal, AI port/provider config, prompt
+sanitizer, output schema, validator, fallback, transaction persist DRAFT và
+frontend preview/activate integration. Provider thật mặc định disabled và không
+dùng API key trong automated test. Full M1-M5 automated regression đã được chạy
+bổ sung và pass; manual localhost QA, provider-mock E2E, evidence và tag vẫn giữ
+ở Ngày 31 theo quality gate.
+
 ### M6 - Workout Log và Progress Analytics
 
 | Ngày | Trọng tâm | Backend | Frontend | Test/QA và đầu ra |

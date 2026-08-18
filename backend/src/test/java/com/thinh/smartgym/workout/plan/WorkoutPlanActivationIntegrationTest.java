@@ -311,7 +311,7 @@ class WorkoutPlanActivationIntegrationTest {
     }
 
     private void activateSubscription(User member) {
-        LocalDate today = LocalDate.now(Clock.systemUTC().withZone(BUSINESS_ZONE));
+        LocalDate today = FIXED_INSTANT.atZone(BUSINESS_ZONE).toLocalDate();
         persistSubscription(member, today.minusDays(1));
     }
 

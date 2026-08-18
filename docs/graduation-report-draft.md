@@ -298,7 +298,7 @@ Hai nhánh phê duyệt dùng chung endpoint nhưng được phân biệt bằng
 
 **Luồng chính:** Backend kiểm tra tài khoản, subscription và hồ sơ; tính BMI, BMR, TDEE, calories và các chất dinh dưỡng đa lượng; tạo exercise whitelist theo thiết bị và hạn chế vận động; làm sạch dữ liệu rồi gọi AI bằng JSON Schema. AI chỉ trả `workoutSchedule` và `mealStructure`. Backend kiểm tra toàn bộ exercise ID, số ngày, số bữa, planned values và dietary constraints. Kết quả hợp lệ được lưu trong một transaction với nguồn `AI_GENERATED`.
 
-**Luồng fallback:** Response sai schema, sai whitelist hoặc sai planned values được từ chối toàn bộ và yêu cầu tái sinh tối đa một lần. Timeout, HTTP 429 hoặc 5xx cũng được retry tối đa một lần trong ngân sách tổng 30 giây. Nếu vẫn thất bại, Backend tạo fallback đã lọc và hậu kiểm. Fallback thành công trả HTTP 200 với `AI_TIMEOUT` hoặc `AI_RESPONSE_INVALID`; fallback không an toàn trả `AI-001` và HTTP 502, không lưu dữ liệu một phần.
+**Luồng fallback:** Response sai schema, sai whitelist hoặc sai planned values được từ chối toàn bộ và chuyển sang fallback đã lọc. Timeout, HTTP 429 hoặc 5xx được retry tối đa một lần trong ngân sách tổng 30 giây. Nếu vẫn thất bại, Backend tạo fallback đã lọc và hậu kiểm. Fallback thành công trả HTTP 200 với `AI_TIMEOUT` hoặc `AI_RESPONSE_INVALID`; fallback không an toàn trả `AI-001` và HTTP 502, không lưu dữ liệu một phần.
 
 ### 2.3.10. Đặc tả UC-08 – Ghi nhật ký tập luyện
 
@@ -597,7 +597,7 @@ Thiết kế sử dụng `GET` để truy vấn, `POST` để tạo tài nguyên
 
 ### 3.4.3. Định dạng phản hồi và mã lỗi
 
-Hợp đồng API quy định phản hồi thành công bằng `ApiResponse<T>`, lỗi bằng `ErrorResponse` và dữ liệu phân trang bằng `PageResponse<T>`. Controller chỉ nhận và trả DTO, không serialize JPA Entity. Registry hiện có 20 mã lỗi và hai mã cảnh báo fallback là `AI_TIMEOUT`, `AI_RESPONSE_INVALID`.
+Hợp đồng API quy định phản hồi thành công bằng `ApiResponse<T>`, lỗi bằng `ErrorResponse` và dữ liệu phân trang bằng `PageResponse<T>`. Controller chỉ nhận và trả DTO, không serialize JPA Entity. Registry hiện có 21 mã lỗi và hai mã cảnh báo fallback là `AI_TIMEOUT`, `AI_RESPONSE_INVALID`.
 
 HTTP 400 dành cho validation; 401 cho thiếu hoặc sai thông tin xác thực; 403 cho thiếu quyền, trạng thái tài khoản hoặc điều kiện subscription; 404 cho tài nguyên không tồn tại; 409 cho trùng dữ liệu và xung đột trạng thái. Error Code Registry được giữ ổn định để Frontend xử lý theo mã thay vì phụ thuộc vào nội dung thông báo.
 
@@ -1441,7 +1441,8 @@ tập và thông số sets/reps/RPE/rest; có loading, lỗi, empty state riêng
 Kiểm thử đạt 22/22 ca Workout Plan backend, 430/430 backend regression, 10/10 ca
 frontend feature và 190/190 frontend regression; Vite build pass, Flyway validate
 15 migration và Hibernate xác nhận mapping tương thích MySQL. Activation/archive,
-AI recommendation và Workout Log chưa được tuyên bố hoàn thành.
+Recommendation M5 đã hoàn thành source ở Ngày 27; Workout Log chưa được tuyên bố
+hoàn thành trước M6 quality gate.
 
 ## 4.19. Hiện thực kích hoạt Workout Plan Ngày 24
 
@@ -1489,10 +1490,13 @@ trong ngày và ngưỡng BR-09A: sets 1-5, reps 1-30, RPE 6-9, nghỉ 30-300 gi
 Frontend Ngày 25 chuẩn bị component preview nguồn fallback, thiết bị và dialog
 kích hoạt; fixture chỉ dùng cho test, không tạo dữ liệu giả trong production.
 
-Kiểm thử repository/fallback đạt 17/17; full Backend đạt 467/467. Frontend workout
-đạt 24/24, full Frontend đạt 204/204 trên 46 test files và Vite build thành công.
+Kiểm thử repository/fallback đạt 17/17; full Backend đạt 485/485 trên 80 test
+classes. Frontend workout đạt 24/24, full Frontend đạt 218/218 trên 48 test files
+và Vite production build thành công.
 Flyway giữ 15 migration. Recommendation API, orchestration AI và transaction lưu
-Workout Plan DRAFT tiếp tục thuộc M5 nên chưa có endpoint hay Postman request mới.
+Workout Plan DRAFT đã được hiện thực trong source Ngày 27; Postman đã bổ sung
+flow generate/latest và các nhánh lỗi. Full source regression đã pass; evidence
+manual/provider-mock E2E và tag M5 vẫn chờ quality gate Ngày 31.
 
 ## Phần thiết kế tương lai - Notification Center M6/M7
 
