@@ -280,27 +280,26 @@ chuyển M4.
 | **Ngày 23 - 14/08** | Exercise UI và Workout Plan persistence | Hoàn thiện Exercise query; tạo `WorkoutPlan`, `WorkoutDay`, `WorkoutPlanExercise`, current endpoint | Hoàn thiện Exercise UI; tạo Current Workout Plan shell | Targeted repository/service/controller tests; chưa chạy full local QA |
 | **Ngày 24 - 15/08** | Plan activation | Activation transaction, ownership, archive ACTIVE cũ và chỉ một ACTIVE | Preview/current/activate plan flow | Targeted lifecycle, rollback và concurrency tests |
 | **Ngày 25 - 16/08** | Fallback và tích hợp M4 | Rule-based generator, whitelist và planned-value validator; OpenAPI/query review | Preview fallback; hoàn thiện Exercise/Plan desktop/laptop | Targeted whitelist/day count/injury/no-duplicate tests; hoàn thiện source M4 |
-| **Ngày 26 - 17/08** | **Local QA và fix M4** | Full Backend regression M1-M4, Flyway/seed/N+1 review; sửa lỗi và chạy lại | Full Frontend test/build; test thủ công Exercise CRUD/Plan activation/fallback localhost | Dành trọn ngày test/fix; docs/ảnh/Postman; tag `v0.4.0-m4-exercise-workout` |
+| **Ngày 26 - 17/08** | Hoãn QA M4 | Không mở feature mới; giữ nguyên source M4 và danh sách kiểm thử | Không chạy manual gate riêng | QA M4 được gộp với QA M5 vào Ngày 31 - 22/08 |
 
 ### M5 - AI Hybrid Recommendation
 
 | Ngày | Trọng tâm | Backend | Frontend | Test/QA và đầu ra |
 | --- | --- | --- | --- | --- |
-| **Ngày 27 - 18/08** | Pipeline và AI port | Recommendation pre-check; `AiRecommendationClient` và provider adapter | Recommendation shell, disclaimer và loading nền | Targeted `SUB-001`, profile completeness và port tests |
+| **Ngày 27 - 18/08** | Pipeline và AI port | Recommendation pre-check; `AiRecommendationClient` và provider adapter | Recommendation shell, disclaimer và loading nền | Targeted `SUB-001`, profile completeness và port tests; hoàn thành source Ngày 27 |
 | **Ngày 28 - 19/08** | Prompt và resilience | Sanitizer, prompt builder, JSON schema, timeout/retry/circuit breaker | Loading 30s và chống submit trùng | Targeted sanitizer/allowlist/secret tests |
 | **Ngày 29 - 20/08** | Validator và fallback | Validator dùng chung, tái sinh tối đa một lần, warning code và fallback | Preview nguồn AI/fallback và warning state | Targeted timeout/429/5xx/invalid payload/whitelist tests |
 | **Ngày 30 - 21/08** | Persist và frontend integration | Transaction lưu DRAFT plan/recommendation/nutrition; latest endpoint; OpenAPI | Generate, preview, targets, warning, latest và activate | Targeted rollback/`AI-001`/component integration tests; hoàn thiện source M5 |
-| **Ngày 31 - 22/08** | **Local QA và fix M5** | Full Backend regression M1-M5 với provider mock success/timeout/invalid; sửa lỗi | Full Frontend test/build; local E2E Profile + Subscription + Generate + Activate | Dành trọn ngày test/fix; docs/ảnh/Postman; tag `v0.5.0-m5-ai-recommendation` |
+| **Ngày 31 - 22/08** | **Local QA và fix gộp M4 + M5** | Full Backend regression M1-M5; provider-mock success/timeout/invalid; Flyway/seed/N+1; sửa lỗi | Full Frontend test/build; local E2E Exercise/Plan/Recommendation/Activate | Dành trọn ngày test/fix; docs/ảnh/Postman; tag `v0.4.0-m4-exercise-workout` và `v0.5.0-m5-ai-recommendation` |
 
 ### Ghi nhận source Ngày 27 - 18/08/2026
 
-Ngày 27 đã hoàn thành sớm phần source của Recommendation M5: hai endpoint
-generate/latest, pre-check theo principal, AI port/provider config, prompt
-sanitizer, output schema, validator, fallback, transaction persist DRAFT và
-frontend preview/activate integration. Provider thật mặc định disabled và không
-dùng API key trong automated test. Full M1-M5 automated regression đã được chạy
-bổ sung và pass; manual localhost QA, provider-mock E2E, evidence và tag vẫn giữ
-ở Ngày 31 theo quality gate.
+Ngày 27 hoàn thành phạm vi coding Pipeline và AI port: pre-check theo principal,
+provider adapter, Recommendation shell, disclaimer và loading nền. Đây mới là
+source của Ngày 27, chưa phải nghiệm thu toàn bộ M5. Prompt/resilience,
+validator/fallback, persist DRAFT và frontend integration tiếp tục ở Ngày 28-30.
+Full QA M4+M5, provider-mock E2E, manual localhost, evidence và tag được gộp
+vào Ngày 31 - 22/08.
 
 ### M6 - Workout Log và Progress Analytics
 
@@ -331,7 +330,7 @@ bổ sung và pass; manual localhost QA, provider-mock E2E, evidence và tag v�
 | Gate | Áp dụng | Điều kiện đạt |
 | --- | --- | --- |
 | Coding Day Check | Ngày phát triển feature | Viết test cùng code và chạy targeted unit/integration/component test cho phần vừa thay đổi; không yêu cầu full regression hoặc manual localhost. |
-| Module Local QA | Ngày 06, 11, 17, 22, 26 và 30/08 | Dành trọn ngày chạy full Backend regression, Frontend test/build, manual localhost và fix; chạy lại toàn bộ sau mỗi lỗi ảnh hưởng rộng. |
+| Module Local QA | Ngày 06, 11, 15, 20, 22, 26 và 30/08 | Dành trọn ngày chạy full Backend regression, Frontend test/build, manual localhost và fix; Ngày 22 gộp M4+M5; chạy lại toàn bộ sau mỗi lỗi ảnh hưởng rộng. |
 | API Contract | Endpoint mới | Prefix `/api/v1`, DTO đúng File 10, error/warning code đúng File 05, OpenAPI cập nhật. |
 | Security | Endpoint bảo vệ | JWT, role, AccountStatus, subscription và ownership được kiểm tra đúng tầng. |
 | Database | Persistence | Entity/Repository khớp Flyway; migration mới có test; không sửa migration cũ. |
