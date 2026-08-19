@@ -44,7 +44,13 @@ public class RecommendationService {
             schemaValidator.validate(suggestion, preparation);
             source = WorkoutPlanSource.AI_GENERATED;
             warningCode = null;
-        } catch (AiProviderException | IllegalStateException exception) {
+        } catch (AiProviderException exception) {
+            warningCode = exception.getFailure() == AiProviderException.Failure.INVALID_RESPONSE
+                    ? "AI_RESPONSE_INVALID"
+                    : "AI_TIMEOUT";
+            suggestion = fallback(preparation, warningCode);
+            source = WorkoutPlanSource.FALLBACK_TEMPLATE;
+        } catch (IllegalStateException exception) {
             suggestion = fallback(preparation, "AI_TIMEOUT");
             source = WorkoutPlanSource.FALLBACK_TEMPLATE;
             warningCode = "AI_TIMEOUT";

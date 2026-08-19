@@ -7,7 +7,10 @@ public class AiProviderException extends RuntimeException {
     public enum Failure {
         TIMEOUT,
         RATE_LIMITED,
-        SERVER_ERROR
+        SERVER_ERROR,
+        AUTHENTICATION,
+        CLIENT_ERROR,
+        INVALID_RESPONSE
     }
 
     private final Failure failure;
@@ -19,5 +22,11 @@ public class AiProviderException extends RuntimeException {
 
     public Failure getFailure() {
         return failure;
+    }
+
+    public boolean isRetryable() {
+        return failure == Failure.TIMEOUT
+                || failure == Failure.RATE_LIMITED
+                || failure == Failure.SERVER_ERROR;
     }
 }

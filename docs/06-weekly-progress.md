@@ -1087,3 +1087,23 @@ Ngày 31.
 **Kết luận Ngày 27:** Source Recommendation Backend/Frontend và contract runtime
 đã đồng bộ; quality gate source và full regression local đạt. Evidence manual,
 provider-mock E2E và tag M5 vẫn thuộc quality gate Ngày 31 theo kế hoạch.
+
+### Trạng thái thực hiện Ngày 28 - 19/08/2026
+
+- [x] Backend bổ sung sanitizer cho text/collection, prompt builder dạng JSON có
+  whitelist, equipment, injury constraints, mobility notes, dietary restrictions
+  và không đưa secret hoặc calculated targets vào prompt AI.
+- [x] Provider adapter gửi JSON Schema từ resource, strict-deserialize response,
+  timeout tổng tối đa 25 giây, tối đa một lần retry cho timeout/429/5xx và
+  Circuit Breaker/TimeLimiter của Resilience4j; `AI_MAX_ATTEMPTS` được giới hạn
+  tối đa 2 qua environment.
+- [x] Frontend Recommendation giữ request timeout 30 giây, hiển thị countdown,
+  chống double submit, giữ đúng Authorization interceptor và dùng cùng contract
+  generate/latest với Backend.
+- [x] Backend full regression **494/494**, frontend full regression **219/219**;
+  Vite production build pass và targeted prompt/schema/transport/resilience tests
+  pass. Không có thay đổi migration hay thay đổi mã lỗi nghiệp vụ.
+
+**Kết luận Ngày 28:** Backend và Frontend đã kết nối đúng contract Recommendation
+M5 và hoàn thành phạm vi Prompt/Resilience của ngày. Provider-mock E2E, manual
+localhost, evidence và tag vẫn thực hiện tại quality gate Ngày 31.

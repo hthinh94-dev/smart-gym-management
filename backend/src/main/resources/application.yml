@@ -48,6 +48,7 @@ application:
       base-url: ${AI_BASE_URL:}
       model: ${AI_MODEL:}
       timeout-ms: ${AI_TIMEOUT_MS:25000}
+      max-attempts: ${AI_MAX_ATTEMPTS:2}
       circuit-failure-threshold: ${AI_CIRCUIT_FAILURE_THRESHOLD:3}
       circuit-open-ms: ${AI_CIRCUIT_OPEN_MS:30000}
       api-key: ${AI_API_KEY:}

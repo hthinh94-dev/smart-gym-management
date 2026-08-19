@@ -105,7 +105,8 @@ public class RecommendationPrecheckService {
                         exercise.getName(),
                         exercise.getPrimaryMuscleGroup(),
                         exercise.getMovementPattern(),
-                        exercise.getDifficultyLevel()
+                        exercise.getDifficultyLevel(),
+                        exercise.getEquipmentRequired()
                 ))
                 .toList();
 
@@ -115,6 +116,9 @@ public class RecommendationPrecheckService {
                 profile.getFitnessLevel(),
                 profile.getWorkoutDaysPerWeek(),
                 profile.getMaxSessionMinutes(),
+                profile.getAvailableEquipment(),
+                profile.getInjuryConstraints(),
+                profile.getMobilityLimitNotes(),
                 profile.getDietaryPreference(),
                 profile.getMealsPerDay(),
                 profile.getFoodAllergies(),

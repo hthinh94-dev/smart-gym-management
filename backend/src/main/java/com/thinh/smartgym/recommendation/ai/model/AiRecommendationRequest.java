@@ -2,6 +2,8 @@ package com.thinh.smartgym.recommendation.ai.model;
 
 import com.thinh.smartgym.common.enums.DietaryPreference;
 import com.thinh.smartgym.common.enums.DifficultyLevel;
+import com.thinh.smartgym.common.enums.ContraindicationTag;
+import com.thinh.smartgym.common.enums.Equipment;
 import com.thinh.smartgym.common.enums.FitnessGoal;
 import com.thinh.smartgym.common.enums.FitnessLevel;
 import com.thinh.smartgym.common.enums.MovementPattern;
@@ -17,6 +19,9 @@ public record AiRecommendationRequest(
         FitnessLevel fitnessLevel,
         int workoutDaysPerWeek,
         int maxSessionMinutes,
+        Set<Equipment> availableEquipment,
+        Set<ContraindicationTag> injuryConstraints,
+        String mobilityLimitNotes,
         DietaryPreference dietaryPreference,
         int mealsPerDay,
         Set<String> foodAllergies,
@@ -27,6 +32,8 @@ public record AiRecommendationRequest(
 
     public AiRecommendationRequest {
         goals = goals == null ? Set.of() : Set.copyOf(goals);
+        availableEquipment = availableEquipment == null ? Set.of() : Set.copyOf(availableEquipment);
+        injuryConstraints = injuryConstraints == null ? Set.of() : Set.copyOf(injuryConstraints);
         foodAllergies = foodAllergies == null ? Set.of() : Set.copyOf(foodAllergies);
         excludedFoods = excludedFoods == null ? Set.of() : Set.copyOf(excludedFoods);
         exerciseWhitelist = exerciseWhitelist == null ? List.of() : List.copyOf(exerciseWhitelist);
@@ -37,7 +44,11 @@ public record AiRecommendationRequest(
             String name,
             MuscleGroup primaryMuscleGroup,
             MovementPattern movementPattern,
-            DifficultyLevel difficultyLevel
+            DifficultyLevel difficultyLevel,
+            Set<Equipment> equipmentRequired
     ) {
+        public AllowedExercise {
+            equipmentRequired = equipmentRequired == null ? Set.of() : Set.copyOf(equipmentRequired);
+        }
     }
 }

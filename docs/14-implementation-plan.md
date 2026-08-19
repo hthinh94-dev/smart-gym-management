@@ -301,6 +301,16 @@ validator/fallback, persist DRAFT và frontend integration tiếp tục ở Ngà
 Full QA M4+M5, provider-mock E2E, manual localhost, evidence và tag được gộp
 vào Ngày 31 - 22/08.
 
+### Ghi nhận source Ngày 28 - 19/08/2026
+
+Ngày 28 đã hoàn thiện prompt/resilience: sanitizer giới hạn text và collection,
+prompt builder tạo JSON có whitelist và ràng buộc an toàn, provider gửi strict
+JSON Schema, retry tối đa một lần cho lỗi tạm thời, TimeLimiter/Circuit Breaker
+Resilience4j và giới hạn tổng thời gian AI 25 giây. Frontend dùng timeout 30 giây,
+hiển thị countdown và chống submit trùng; contract generate/latest không thay đổi.
+Automated regression Backend 494/494 và Frontend 219/219 pass, Vite build pass.
+Provider-mock E2E, manual localhost, evidence và tag vẫn thuộc Ngày 31.
+
 ### M6 - Workout Log và Progress Analytics
 
 | Ngày | Trọng tâm | Backend | Frontend | Test/QA và đầu ra |

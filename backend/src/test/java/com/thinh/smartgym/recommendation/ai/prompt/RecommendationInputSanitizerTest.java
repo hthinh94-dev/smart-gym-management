@@ -21,4 +21,11 @@ class RecommendationInputSanitizerTest {
     void normalizeFoodTrimsAndLowercases() {
         assertThat(sanitizer.normalizeFood("  Chicken Breast  ")).isEqualTo("chicken breast");
     }
+
+    @Test
+    void sanitizeCollection_removesEmptyItemsControlsDuplicatesAndHonorsLimits() {
+        assertThat(sanitizer.sanitizeCollection(
+                java.util.List.of("", "  Peanut\u0000 ", "Peanut", "Milk", "Egg"), 2, 50))
+                .containsExactly("Peanut", "Milk");
+    }
 }

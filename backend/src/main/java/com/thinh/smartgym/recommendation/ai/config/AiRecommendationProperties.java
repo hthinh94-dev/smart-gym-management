@@ -14,6 +14,7 @@ public class AiRecommendationProperties {
     private String baseUrl = "";
     private String model = "";
     private long timeoutMs = 25000;
+    private int maxAttempts = 2;
     private int circuitFailureThreshold = 3;
     private long circuitOpenMs = 30000;
     private String apiKey = "";
@@ -69,6 +70,18 @@ public class AiRecommendationProperties {
 
     public void setTimeoutMs(long timeoutMs) {
         this.timeoutMs = timeoutMs < 1 ? 25000 : Math.min(timeoutMs, 25000);
+    }
+
+    public long getAttemptTimeoutMs() {
+        return Math.max(1, timeoutMs / maxAttempts);
+    }
+
+    public int getMaxAttempts() {
+        return maxAttempts;
+    }
+
+    public void setMaxAttempts(int maxAttempts) {
+        this.maxAttempts = maxAttempts <= 1 ? 1 : 2;
     }
 
     public int getCircuitFailureThreshold() {

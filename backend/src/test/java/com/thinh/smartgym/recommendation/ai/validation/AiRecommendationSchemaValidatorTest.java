@@ -57,7 +57,7 @@ class AiRecommendationSchemaValidatorTest {
                         com.thinh.smartgym.common.enums.FitnessGoal.MAINTAIN,
                         Set.of(com.thinh.smartgym.common.enums.FitnessGoal.MAINTAIN),
                         com.thinh.smartgym.common.enums.FitnessLevel.BEGINNER,
-                        1, 45, DietaryPreference.OMNIVORE, 1,
+                        1, 45, Set.of(), Set.of(), null, DietaryPreference.OMNIVORE, 1,
                         Set.of(), Set.of(),
                         new CalculatedTargets(BigDecimal.ONE, BigDecimal.ONE, BigDecimal.ONE,
                                 BigDecimal.ONE, BigDecimal.ONE, BigDecimal.ONE, BigDecimal.ONE),

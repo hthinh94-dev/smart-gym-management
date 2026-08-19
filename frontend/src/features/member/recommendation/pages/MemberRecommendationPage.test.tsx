@@ -123,6 +123,18 @@ describe("MemberRecommendationPage", () => {
         expect(screen.queryByRole("button", { name: "Tạo đề xuất cá nhân hóa" })).not.toBeInTheDocument();
     });
 
+    it("giữ loading có ngân sách tối đa 30 giây khi generate", async () => {
+        vi.mocked(getLatestMemberRecommendation).mockRejectedValue(
+            new MemberRecommendationApiError("WRK-001", "Chưa có đề xuất", {}, 404),
+        );
+        vi.mocked(generateMemberRecommendation).mockImplementation(() => new Promise<MemberRecommendation>(() => undefined));
+        const user = userEvent.setup();
+        renderPage();
+
+        await user.click(await screen.findByRole("button", { name: "Tạo đề xuất cá nhân hóa" }));
+        expect(screen.getByRole("status", { name: "Đang tạo đề xuất" })).toHaveTextContent("còn khoảng 30 giây");
+    });
+
     it("hiển thị preview sau khi generate thành công", async () => {
         vi.mocked(getLatestMemberRecommendation).mockRejectedValue(
             new MemberRecommendationApiError("WRK-001", "Chưa có đề xuất", {}, 404),

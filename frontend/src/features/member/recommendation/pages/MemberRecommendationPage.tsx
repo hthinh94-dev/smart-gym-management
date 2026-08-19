@@ -6,6 +6,7 @@ import {
     isMissingRecommendation,
     MemberRecommendationApiError,
     recommendationErrorMessage,
+    RECOMMENDATION_GENERATE_TIMEOUT_MS,
     RECOMMENDATION_QUERY_KEY,
 } from "../api/memberRecommendationApi";
 import { RecommendationDisclaimer } from "../components/RecommendationDisclaimer";
@@ -109,7 +110,7 @@ export function MemberRecommendationPage() {
         </header>
 
         {latestQuery.isLoading && <RecommendationLoadingState mode="LATEST" />}
-        {generateMutation.isPending && <RecommendationLoadingState />}
+        {generateMutation.isPending && <RecommendationLoadingState timeoutSeconds={RECOMMENDATION_GENERATE_TIMEOUT_MS / 1000} />}
 
         {!latestQuery.isLoading && !recommendation && !generateMutation.isPending && !generateMutation.isError
             && (latestIsEmpty

@@ -1,10 +1,13 @@
 package com.thinh.smartgym.recommendation.ai.adapter;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.thinh.smartgym.common.enums.DietaryPreference;
 import com.thinh.smartgym.common.enums.FitnessGoal;
 import com.thinh.smartgym.common.enums.FitnessLevel;
 import com.thinh.smartgym.recommendation.ai.config.AiRecommendationProperties;
 import com.thinh.smartgym.recommendation.ai.model.AiRecommendationRequest;
+import com.thinh.smartgym.recommendation.ai.model.AiRecommendationResponse;
+import com.thinh.smartgym.recommendation.ai.port.AiProviderException;
 import com.thinh.smartgym.recommendation.ai.prompt.RecommendationPromptBuilder;
 import com.thinh.smartgym.recommendation.calculator.CalculatedTargets;
 import org.springframework.beans.factory.ObjectProvider;
@@ -40,7 +43,7 @@ class ConfiguredAiRecommendationClientTest {
         ObjectProvider<com.thinh.smartgym.recommendation.ai.port.AiRecommendationTransport> provider =
                 org.mockito.Mockito.mock(ObjectProvider.class);
         ConfiguredAiRecommendationClient client = new ConfiguredAiRecommendationClient(
-                properties, provider, new RecommendationPromptBuilder());
+                properties, provider, promptBuilder());
 
         assertThat(client.isConfigured()).isTrue();
         assertThatThrownBy(() -> client.requestRecommendation(request()))
@@ -70,6 +73,7 @@ class ConfiguredAiRecommendationClientTest {
         properties.setModel("test-model");
         properties.setApiKey("secret");
         properties.setCircuitFailureThreshold(3);
+        properties.setMaxAttempts(1);
 
         var transport = org.mockito.Mockito.mock(
                 com.thinh.smartgym.recommendation.ai.port.AiRecommendationTransport.class);
@@ -83,22 +87,73 @@ class ConfiguredAiRecommendationClientTest {
         when(provider.getIfAvailable()).thenReturn(transport);
 
         ConfiguredAiRecommendationClient client = new ConfiguredAiRecommendationClient(
-                properties, provider, new RecommendationPromptBuilder());
+                properties, provider, promptBuilder());
 
         assertThatThrownBy(() -> client.requestRecommendation(request())).isInstanceOf(
                 com.thinh.smartgym.recommendation.ai.port.AiProviderException.class);
         assertThatThrownBy(() -> client.requestRecommendation(request())).isInstanceOf(
                 com.thinh.smartgym.recommendation.ai.port.AiProviderException.class);
-        int callsBeforeOpenRequest = org.mockito.Mockito.mockingDetails(transport).getInvocations().size();
         assertThatThrownBy(() -> client.requestRecommendation(request())).isInstanceOf(
                 com.thinh.smartgym.recommendation.ai.port.AiProviderException.class);
-
-        verify(transport, times(callsBeforeOpenRequest)).request(any(), eq(properties), anyString());
-        int callsAfterOpen = org.mockito.Mockito.mockingDetails(transport).getInvocations().size();
+        verify(transport, times(3)).request(any(), eq(properties), anyString());
         assertThatThrownBy(() -> client.requestRecommendation(request())).isInstanceOf(
-                com.thinh.smartgym.recommendation.ai.port.AiProviderException.class);
+                com.thinh.smartgym.recommendation.ai.port.AiProviderException.class)
+                .hasMessageContaining("circuit is open");
         verifyNoMoreInteractions(transport);
-        assertThat(org.mockito.Mockito.mockingDetails(transport).getInvocations().size()).isEqualTo(callsAfterOpen);
+    }
+
+    @Test
+    void retryableRateLimit_retriesOnceThenReturnsSuccess() {
+        AiRecommendationProperties properties = configuredProperties();
+        var transport = org.mockito.Mockito.mock(
+                com.thinh.smartgym.recommendation.ai.port.AiRecommendationTransport.class);
+        AiRecommendationResponse expected = org.mockito.Mockito.mock(AiRecommendationResponse.class);
+        when(transport.request(any(), eq(properties), anyString()))
+                .thenThrow(new AiProviderException(AiProviderException.Failure.RATE_LIMITED, "rate limited"))
+                .thenReturn(expected);
+
+        ConfiguredAiRecommendationClient client = client(properties, transport);
+
+        assertThat(client.requestRecommendation(request())).isSameAs(expected);
+        verify(transport, times(2)).request(any(), eq(properties), anyString());
+    }
+
+    @Test
+    void authenticationFailure_isNotRetried() {
+        AiRecommendationProperties properties = configuredProperties();
+        var transport = org.mockito.Mockito.mock(
+                com.thinh.smartgym.recommendation.ai.port.AiRecommendationTransport.class);
+        when(transport.request(any(), eq(properties), anyString()))
+                .thenThrow(new AiProviderException(AiProviderException.Failure.AUTHENTICATION,
+                        "authentication failed"));
+
+        ConfiguredAiRecommendationClient client = client(properties, transport);
+
+        assertThatThrownBy(() -> client.requestRecommendation(request()))
+                .isInstanceOf(AiProviderException.class)
+                .extracting(exception -> ((AiProviderException) exception).getFailure())
+                .isEqualTo(AiProviderException.Failure.AUTHENTICATION);
+        verify(transport, times(1)).request(any(), eq(properties), anyString());
+    }
+
+    @Test
+    void providerTimeout_retriesWithinTotalBudgetAndReturnsTimeout() {
+        AiRecommendationProperties properties = configuredProperties();
+        properties.setTimeoutMs(100);
+        var transport = org.mockito.Mockito.mock(
+                com.thinh.smartgym.recommendation.ai.port.AiRecommendationTransport.class);
+        when(transport.request(any(), eq(properties), anyString())).thenAnswer(invocation -> {
+            Thread.sleep(200);
+            return org.mockito.Mockito.mock(AiRecommendationResponse.class);
+        });
+
+        ConfiguredAiRecommendationClient client = client(properties, transport);
+
+        assertThatThrownBy(() -> client.requestRecommendation(request()))
+                .isInstanceOf(AiProviderException.class)
+                .extracting(exception -> ((AiProviderException) exception).getFailure())
+                .isEqualTo(AiProviderException.Failure.TIMEOUT);
+        verify(transport, times(2)).request(any(), eq(properties), anyString());
     }
 
     private AiRecommendationRequest request() {
@@ -112,6 +167,9 @@ class ConfiguredAiRecommendationClientTest {
                 FitnessLevel.INTERMEDIATE,
                 3,
                 60,
+                Set.of(),
+                Set.of(),
+                null,
                 DietaryPreference.OMNIVORE,
                 3,
                 Set.of(),
@@ -123,5 +181,30 @@ class ConfiguredAiRecommendationClientTest {
 
     private BigDecimal decimal(String value) {
         return new BigDecimal(value);
+    }
+
+    private AiRecommendationProperties configuredProperties() {
+        AiRecommendationProperties properties = new AiRecommendationProperties();
+        properties.setEnabled(true);
+        properties.setProvider("test");
+        properties.setBaseUrl("https://provider.invalid");
+        properties.setModel("test-model");
+        properties.setApiKey("secret");
+        return properties;
+    }
+
+    private ConfiguredAiRecommendationClient client(
+            AiRecommendationProperties properties,
+            com.thinh.smartgym.recommendation.ai.port.AiRecommendationTransport transport
+    ) {
+        @SuppressWarnings("unchecked")
+        ObjectProvider<com.thinh.smartgym.recommendation.ai.port.AiRecommendationTransport> provider =
+                org.mockito.Mockito.mock(ObjectProvider.class);
+        when(provider.getIfAvailable()).thenReturn(transport);
+        return new ConfiguredAiRecommendationClient(properties, provider, promptBuilder());
+    }
+
+    private RecommendationPromptBuilder promptBuilder() {
+        return new RecommendationPromptBuilder(new ObjectMapper());
     }
 }

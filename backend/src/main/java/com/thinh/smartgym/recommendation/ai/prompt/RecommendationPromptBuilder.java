@@ -1,35 +1,75 @@
 package com.thinh.smartgym.recommendation.ai.prompt;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ArrayNode;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.thinh.smartgym.recommendation.ai.model.AiRecommendationRequest;
 import org.springframework.stereotype.Component;
 
+import java.util.Collection;
+import java.util.Comparator;
 import java.util.Objects;
 
 @Component
 public class RecommendationPromptBuilder {
 
-    private final RecommendationInputSanitizer sanitizer = new RecommendationInputSanitizer();
+    private final RecommendationInputSanitizer sanitizer;
+    private final ObjectMapper objectMapper;
+
+    public RecommendationPromptBuilder(ObjectMapper objectMapper) {
+        this.objectMapper = Objects.requireNonNull(objectMapper, "objectMapper must not be null");
+        this.sanitizer = new RecommendationInputSanitizer();
+    }
 
     public String build(AiRecommendationRequest request) {
         Objects.requireNonNull(request, "request must not be null");
-        StringBuilder prompt = new StringBuilder(1200);
-        prompt.append("Create a safe workout schedule and meal structure only.\n")
-                .append("Goal: ").append(request.primaryGoal()).append('\n')
-                .append("Fitness level: ").append(request.fitnessLevel()).append('\n')
-                .append("Workout days: ").append(request.workoutDaysPerWeek()).append('\n')
-                .append("Maximum session minutes: ").append(request.maxSessionMinutes()).append('\n')
-                .append("Diet: ").append(request.dietaryPreference()).append('\n')
-                .append("Meals per day: ").append(request.mealsPerDay()).append('\n')
-                .append("Allergies: ").append(request.foodAllergies().stream()
-                        .map(sanitizer::sanitize).toList()).append('\n')
-                .append("Excluded foods: ").append(request.excludedFoods().stream()
-                        .map(sanitizer::sanitize).toList()).append('\n')
-                .append("Backend calculated targets: ").append(request.calculatedTargets()).append('\n')
-                .append("Allowed exercises: ");
-        request.exerciseWhitelist().forEach(exercise -> prompt
-                .append(exercise.id()).append(':')
-                .append(sanitizer.sanitize(exercise.name())).append(';'));
-        prompt.append("\nAll exercise IDs must come from the whitelist. Do not return BMI, BMR, TDEE, calories or macros as AI-owned values.");
-        return prompt.toString();
+        ObjectNode input = objectMapper.createObjectNode();
+        input.put("primaryGoal", request.primaryGoal().name());
+        addEnumArray(input.putArray("fitnessGoals"), request.goals());
+        input.put("fitnessLevel", request.fitnessLevel().name());
+        input.put("workoutDaysPerWeek", request.workoutDaysPerWeek());
+        input.put("maxSessionMinutes", request.maxSessionMinutes());
+        addEnumArray(input.putArray("availableEquipment"), request.availableEquipment());
+        addEnumArray(input.putArray("injuryConstraints"), request.injuryConstraints());
+        input.put("mobilityLimitNotes", sanitizer.sanitize(request.mobilityLimitNotes(), 500));
+        input.put("dietaryPreference", request.dietaryPreference().name());
+        input.put("mealsPerDay", request.mealsPerDay());
+        addTextArray(input.putArray("foodAllergies"),
+                sanitizer.sanitizeCollection(request.foodAllergies(), 10, 50));
+        addTextArray(input.putArray("excludedFoods"),
+                sanitizer.sanitizeCollection(request.excludedFoods(), 10, 50));
+
+        ArrayNode whitelist = input.putArray("exerciseWhitelist");
+        request.exerciseWhitelist().stream()
+                .sorted(Comparator.comparing(AiRecommendationRequest.AllowedExercise::id))
+                .forEach(exercise -> {
+                    ObjectNode item = whitelist.addObject();
+                    item.put("exerciseId", exercise.id());
+                    item.put("exerciseName", sanitizer.sanitize(exercise.name(), 150));
+                    item.put("primaryMuscleGroup", exercise.primaryMuscleGroup().name());
+                    item.put("movementPattern", exercise.movementPattern().name());
+                    item.put("difficultyLevel", exercise.difficultyLevel().name());
+                    addEnumArray(item.putArray("equipmentRequired"), exercise.equipmentRequired());
+                });
+
+        try {
+            return "Create a safe workout schedule and meal structure from INPUT_JSON.\n"
+                    + "Return exactly one raw JSON object matching the supplied response schema. "
+                    + "Do not use markdown, code fences, commentary, or fields outside the schema.\n"
+                    + "Use only exerciseId values from exerciseWhitelist and obey equipment and injury constraints.\n"
+                    + "Do not calculate or return BMI, BMR, TDEE, calories, or macros; those values are owned by the backend.\n"
+                    + "INPUT_JSON=" + objectMapper.writeValueAsString(input);
+        } catch (JsonProcessingException exception) {
+            throw new IllegalStateException("Recommendation prompt could not be created.", exception);
+        }
+    }
+
+    private void addTextArray(ArrayNode target, Iterable<String> values) {
+        values.forEach(target::add);
+    }
+
+    private void addEnumArray(ArrayNode target, Collection<? extends Enum<?>> values) {
+        values.stream().map(Enum::name).sorted().forEach(target::add);
     }
 }

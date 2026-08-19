@@ -7,18 +7,20 @@ import com.thinh.smartgym.recommendation.ai.port.AiRecommendationClient;
 import com.thinh.smartgym.recommendation.ai.port.AiRecommendationTransport;
 import com.thinh.smartgym.recommendation.ai.port.AiProviderException;
 import com.thinh.smartgym.recommendation.ai.prompt.RecommendationPromptBuilder;
+import io.github.resilience4j.circuitbreaker.CallNotPermittedException;
+import io.github.resilience4j.circuitbreaker.CircuitBreaker;
+import io.github.resilience4j.circuitbreaker.CircuitBreakerConfig;
+import io.github.resilience4j.timelimiter.TimeLimiter;
+import io.github.resilience4j.timelimiter.TimeLimiterConfig;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
 
+import java.time.Duration;
 import java.util.Objects;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutionException;
-import java.util.concurrent.Future;
-import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
-import java.util.concurrent.atomic.AtomicInteger;
-import java.util.concurrent.atomic.AtomicLong;
-import org.springframework.beans.factory.ObjectProvider;
 
 @Component
 @ConditionalOnProperty(
@@ -31,8 +33,8 @@ public class ConfiguredAiRecommendationClient implements AiRecommendationClient 
     private final AiRecommendationProperties properties;
     private final AiRecommendationTransport transport;
     private final RecommendationPromptBuilder promptBuilder;
-    private final AtomicInteger consecutiveFailures = new AtomicInteger();
-    private final AtomicLong circuitOpenedAt = new AtomicLong();
+    private final CircuitBreaker circuitBreaker;
+    private final TimeLimiter timeLimiter;
 
     public ConfiguredAiRecommendationClient(
             AiRecommendationProperties properties,
@@ -42,6 +44,11 @@ public class ConfiguredAiRecommendationClient implements AiRecommendationClient 
         this.properties = Objects.requireNonNull(properties, "properties must not be null");
         this.transport = transportProvider.getIfAvailable();
         this.promptBuilder = Objects.requireNonNull(promptBuilder, "promptBuilder must not be null");
+        this.circuitBreaker = CircuitBreaker.of("ai-recommendation", circuitBreakerConfig(properties));
+        this.timeLimiter = TimeLimiter.of(TimeLimiterConfig.custom()
+                .timeoutDuration(Duration.ofMillis(properties.getAttemptTimeoutMs()))
+                .cancelRunningFuture(true)
+                .build());
     }
 
     @Override
@@ -59,66 +66,63 @@ public class ConfiguredAiRecommendationClient implements AiRecommendationClient 
             throw new AiProviderException(AiProviderException.Failure.TIMEOUT,
                     "AI provider transport is unavailable.");
         }
-        if (isCircuitOpen()) {
-            throw new AiProviderException(AiProviderException.Failure.SERVER_ERROR,
-                    "AI provider circuit is open.");
-        }
         String prompt = promptBuilder.build(request);
         AiProviderException lastFailure = null;
-        long deadlineNanos = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(properties.getTimeoutMs());
-        for (int attempt = 0; attempt < 2; attempt++) {
-            long remainingNanos = deadlineNanos - System.nanoTime();
-            if (remainingNanos <= 0) {
-                break;
-            }
-            Future<AiRecommendationResponse> providerCall =
-                    CompletableFuture.supplyAsync(() -> transport.request(request, properties, prompt));
+        for (int attempt = 1; attempt <= properties.getMaxAttempts(); attempt++) {
             try {
-                AiRecommendationResponse response = providerCall.get(remainingNanos, TimeUnit.NANOSECONDS);
-                consecutiveFailures.set(0);
-                circuitOpenedAt.set(0);
-                return response;
-            } catch (TimeoutException exception) {
-                providerCall.cancel(true);
-                lastFailure = new AiProviderException(AiProviderException.Failure.TIMEOUT,
-                        "AI provider request timed out.");
-                recordFailure();
-            } catch (InterruptedException exception) {
-                providerCall.cancel(true);
-                Thread.currentThread().interrupt();
-                throw new AiProviderException(AiProviderException.Failure.TIMEOUT,
-                        "AI provider request was interrupted.");
-            } catch (ExecutionException exception) {
-                Throwable cause = exception.getCause();
-                if (cause instanceof AiProviderException providerException) {
-                    lastFailure = providerException;
-                } else {
-                    lastFailure = new AiProviderException(AiProviderException.Failure.SERVER_ERROR,
-                            "AI provider request failed.");
+                return circuitBreaker.executeSupplier(
+                        () -> executeTimedAttempt(request, prompt));
+            } catch (CallNotPermittedException exception) {
+                throw new AiProviderException(AiProviderException.Failure.SERVER_ERROR,
+                        "AI provider circuit is open.");
+            } catch (AiProviderException exception) {
+                lastFailure = exception;
+                if (!exception.isRetryable() || attempt == properties.getMaxAttempts()) {
+                    throw exception;
                 }
-                recordFailure();
             }
         }
         throw lastFailure != null ? lastFailure : new AiProviderException(
                 AiProviderException.Failure.TIMEOUT, "AI provider request timed out.");
     }
 
-    private boolean isCircuitOpen() {
-        long openedAt = circuitOpenedAt.get();
-        if (openedAt == 0) {
-            return false;
+    private AiRecommendationResponse executeTimedAttempt(AiRecommendationRequest request, String prompt) {
+        try {
+            return timeLimiter.executeFutureSupplier(() -> CompletableFuture.supplyAsync(
+                    () -> transport.request(request, properties, prompt)));
+        } catch (TimeoutException exception) {
+            throw new AiProviderException(AiProviderException.Failure.TIMEOUT,
+                    "AI provider request timed out.");
+        } catch (InterruptedException exception) {
+            Thread.currentThread().interrupt();
+            throw new AiProviderException(AiProviderException.Failure.TIMEOUT,
+                    "AI provider request was interrupted.");
+        } catch (ExecutionException exception) {
+            Throwable cause = exception.getCause();
+            if (cause instanceof AiProviderException providerException) {
+                throw providerException;
+            }
+            throw new AiProviderException(AiProviderException.Failure.SERVER_ERROR,
+                    "AI provider request failed.");
+        } catch (Exception exception) {
+            if (exception instanceof AiProviderException providerException) {
+                throw providerException;
+            }
+            throw new AiProviderException(AiProviderException.Failure.SERVER_ERROR,
+                    "AI provider request failed.");
         }
-        if (System.currentTimeMillis() - openedAt >= properties.getCircuitOpenMs()) {
-            circuitOpenedAt.compareAndSet(openedAt, 0);
-            consecutiveFailures.set(0);
-            return false;
-        }
-        return true;
     }
 
-    private void recordFailure() {
-        if (consecutiveFailures.incrementAndGet() >= properties.getCircuitFailureThreshold()) {
-            circuitOpenedAt.compareAndSet(0, System.currentTimeMillis());
-        }
+    private CircuitBreakerConfig circuitBreakerConfig(AiRecommendationProperties configuration) {
+        int failureThreshold = configuration.getCircuitFailureThreshold();
+        return CircuitBreakerConfig.custom()
+                .slidingWindowType(CircuitBreakerConfig.SlidingWindowType.COUNT_BASED)
+                .slidingWindowSize(failureThreshold)
+                .minimumNumberOfCalls(failureThreshold)
+                .failureRateThreshold(100.0f)
+                .waitDurationInOpenState(Duration.ofMillis(configuration.getCircuitOpenMs()))
+                .recordException(throwable -> throwable instanceof AiProviderException providerException
+                        && providerException.isRetryable())
+                .build();
     }
 }

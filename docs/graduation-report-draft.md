@@ -1490,9 +1490,11 @@ trong ngày và ngưỡng BR-09A: sets 1-5, reps 1-30, RPE 6-9, nghỉ 30-300 gi
 Frontend Ngày 25 chuẩn bị component preview nguồn fallback, thiết bị và dialog
 kích hoạt; fixture chỉ dùng cho test, không tạo dữ liệu giả trong production.
 
-Kiểm thử repository/fallback đạt 17/17; full Backend đạt 485/485 trên 80 test
-classes. Frontend workout đạt 24/24, full Frontend đạt 218/218 trên 48 test files
-và Vite production build thành công.
+Kiểm thử repository/fallback đạt 17/17; full Backend đạt 494/494 trên 80 test
+classes. Frontend workout đạt 24/24, full Frontend đạt 219/219 trên 48 test files
+và Vite production build thành công. Ngày 28 bổ sung prompt sanitizer, JSON
+schema strict, retry/TimeLimiter/Circuit Breaker Resilience4j và countdown
+frontend; không thay đổi API contract hoặc mã lỗi nghiệp vụ.
 Flyway giữ 15 migration. Recommendation API, orchestration AI và transaction lưu
 Workout Plan DRAFT đã được hiện thực trong source Ngày 27; Postman đã bổ sung
 flow generate/latest và các nhánh lỗi. Full source regression đã pass; evidence

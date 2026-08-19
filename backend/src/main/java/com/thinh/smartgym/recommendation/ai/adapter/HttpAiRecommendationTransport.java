@@ -1,8 +1,14 @@
 package com.thinh.smartgym.recommendation.ai.adapter;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.ObjectReader;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import com.networknt.schema.JsonSchema;
+import com.networknt.schema.JsonSchemaFactory;
+import com.networknt.schema.SpecVersion;
+import com.networknt.schema.ValidationMessage;
 import com.thinh.smartgym.recommendation.ai.config.AiRecommendationProperties;
 import com.thinh.smartgym.recommendation.ai.model.AiRecommendationRequest;
 import com.thinh.smartgym.recommendation.ai.model.AiRecommendationResponse;
@@ -17,6 +23,7 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Duration;
 import java.io.InputStream;
+import java.util.Set;
 
 @Component
 @ConditionalOnProperty(
@@ -27,10 +34,16 @@ import java.io.InputStream;
 public class HttpAiRecommendationTransport implements AiRecommendationTransport {
 
     private final ObjectMapper objectMapper;
+    private final ObjectReader strictResponseReader;
+    private final JsonSchema outputSchema;
     private final HttpClient httpClient;
 
     public HttpAiRecommendationTransport(ObjectMapper objectMapper) {
         this.objectMapper = objectMapper;
+        this.strictResponseReader = objectMapper.readerFor(AiRecommendationResponse.class)
+                .with(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES);
+        this.outputSchema = JsonSchemaFactory.getInstance(SpecVersion.VersionFlag.V202012)
+                .getSchema(loadOutputSchema());
         this.httpClient = HttpClient.newBuilder()
                 .connectTimeout(Duration.ofSeconds(10))
                 .build();
@@ -52,7 +65,7 @@ public class HttpAiRecommendationTransport implements AiRecommendationTransport 
 
             HttpRequest httpRequest = HttpRequest.newBuilder()
                     .uri(URI.create(properties.getBaseUrl()))
-                    .timeout(Duration.ofMillis(properties.getTimeoutMs()))
+                    .timeout(Duration.ofMillis(properties.getAttemptTimeoutMs()))
                     .header("Content-Type", "application/json")
                     .header("Authorization", "Bearer " + properties.getApiKey())
                     .POST(HttpRequest.BodyPublishers.ofString(objectMapper.writeValueAsString(body)))
@@ -66,8 +79,12 @@ public class HttpAiRecommendationTransport implements AiRecommendationTransport 
                 throw new AiProviderException(AiProviderException.Failure.SERVER_ERROR,
                         "AI provider server error.");
             }
+            if (response.statusCode() == 401 || response.statusCode() == 403) {
+                throw new AiProviderException(AiProviderException.Failure.AUTHENTICATION,
+                        "AI provider authentication failed.");
+            }
             if (response.statusCode() >= 400) {
-                throw new AiProviderException(AiProviderException.Failure.SERVER_ERROR,
+                throw new AiProviderException(AiProviderException.Failure.CLIENT_ERROR,
                         "AI provider rejected the request.");
             }
             return parseResponse(response.body());
@@ -86,26 +103,27 @@ public class HttpAiRecommendationTransport implements AiRecommendationTransport 
         }
     }
 
-    private AiRecommendationResponse parseResponse(String body) throws Exception {
-        try {
-            return objectMapper.readValue(body, AiRecommendationResponse.class);
-        } catch (Exception directParseFailure) {
-            JsonNode root = objectMapper.readTree(body);
-            JsonNode content = root.path("choices").path(0).path("message").path("content");
-            if (content.isTextual()) {
-                return objectMapper.readValue(content.asText(), AiRecommendationResponse.class);
-            }
-            throw directParseFailure;
+    AiRecommendationResponse parseResponse(String body) throws Exception {
+        JsonNode root = objectMapper.readTree(body);
+        JsonNode content = root.path("choices").path(0).path("message").path("content");
+        JsonNode payload = content.isTextual() ? objectMapper.readTree(content.asText()) : root;
+        Set<ValidationMessage> violations = outputSchema.validate(payload);
+        if (!violations.isEmpty()) {
+            throw new AiProviderException(AiProviderException.Failure.INVALID_RESPONSE,
+                    "AI provider response does not match the required schema.");
         }
+        return strictResponseReader.readValue(payload);
     }
 
-    private JsonNode loadOutputSchema() throws Exception {
+    private JsonNode loadOutputSchema() {
         try (InputStream stream = getClass().getClassLoader()
                 .getResourceAsStream("ai/recommendation-output-schema.json")) {
             if (stream == null) {
                 throw new IllegalStateException("Recommendation output schema is unavailable.");
             }
             return objectMapper.readTree(stream);
+        } catch (Exception exception) {
+            throw new IllegalStateException("Recommendation output schema could not be loaded.", exception);
         }
     }
 }
