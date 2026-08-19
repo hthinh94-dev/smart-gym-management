@@ -330,9 +330,9 @@ Provider-mock E2E, manual localhost, evidence và tag vẫn thuộc Ngày 31.
 
 | Ngày | Trọng tâm | Công việc bắt buộc | Gate |
 | --- | --- | --- | --- |
-| **Ngày 37 - 28/08** | Docker và seed demo | Dockerfile Backend/Frontend, `docker-compose.yml`, MySQL volume/healthcheck, `.env.example`, seed Admin/Member/PT/package/exercise/demo assignment | `docker compose up --build` chạy từ môi trường sạch |
-| **Ngày 38 - 29/08** | Tài liệu và chuẩn bị nghiệm thu | Cập nhật README, Swagger, Postman, ERD/API, screenshot, Chương 4/5/Kết luận, slide/video và checklist demo | Tài liệu đủ tái chạy; chưa thực hiện full local QA final |
-| **Ngày 39 - 30/08** | **Full local QA/fix final và Feature Freeze** | Chạy toàn bộ unit/integration/E2E và Docker Compose local; chỉ sửa lỗi P0/P1, security, data hoặc build; rehearsal demo | Dành trọn ngày test/fix; không thêm feature; demo local chạy liên tục và bản trình diễn ổn định |
+| **Ngày 37 - 28/08** | **Coding quản lý role Member → PT và Docker nền** | Backend API chuyển Member thành PT trên `user_roles`, audit log, JWT invalidation/version, bảo vệ Admin cuối cùng; Frontend action/dialog Admin User Management; Dockerfile/Compose/seed demo; targeted tests | Source role-management và Docker build hoàn tất; chưa đưa role feature vào final regression |
+| **Ngày 38 - 29/08** | **Local QA riêng role-management và chuẩn bị nghiệm thu** | Manual localhost riêng cho Member → PT, JWT cũ, Admin cuối cùng, ownership/assignment; sửa lỗi module; sau đó cập nhật README, Swagger, Postman, ERD/API, screenshot, báo cáo, slide/video | Role-management local QA pass độc lập; Docker Compose chạy được; chỉ sau gate này mới đưa vào full final regression |
+| **Ngày 39 - 30/08** | **Full local QA/fix final và Feature Freeze** | Chạy toàn bộ unit/integration/E2E và Docker Compose local gồm M1-M7 + role-management; chỉ sửa lỗi P0/P1, security, data hoặc build; rehearsal demo | Dành trọn ngày test/fix; không thêm feature; demo local chạy liên tục và bản trình diễn ổn định |
 | **Ngày 40 - 31/08** | Final deploy và đóng đồ án | Deploy final, smoke test, xuất PDF báo cáo, backup source/database/video/Postman, tạo tag `v1.0.0-final` | Sẵn sàng nộp và bảo vệ trong tháng 8 |
 
 ## 6. Quality gate bắt buộc
@@ -340,13 +340,14 @@ Provider-mock E2E, manual localhost, evidence và tag vẫn thuộc Ngày 31.
 | Gate | Áp dụng | Điều kiện đạt |
 | --- | --- | --- |
 | Coding Day Check | Ngày phát triển feature | Viết test cùng code và chạy targeted unit/integration/component test cho phần vừa thay đổi; không yêu cầu full regression hoặc manual localhost. |
-| Module Local QA | Ngày 06, 11, 15, 20, 22, 26 và 30/08 | Dành trọn ngày chạy full Backend regression, Frontend test/build, manual localhost và fix; Ngày 22 gộp M4+M5; chạy lại toàn bộ sau mỗi lỗi ảnh hưởng rộng. |
+| Module Local QA | Ngày 06, 11, 15, 20, 22, 26, 29 và 30/08 | Ngày 22 gộp M4+M5; Ngày 29 QA localhost riêng role-management trước khi đưa vào final regression; Ngày 30 full M1-M7 regression; chạy lại toàn bộ sau mỗi lỗi ảnh hưởng rộng. |
 | API Contract | Endpoint mới | Prefix `/api/v1`, DTO đúng File 10, error/warning code đúng File 05, OpenAPI cập nhật. |
 | Security | Endpoint bảo vệ | JWT, role, AccountStatus, subscription và ownership được kiểm tra đúng tầng. |
 | Database | Persistence | Entity/Repository khớp Flyway; migration mới có test; không sửa migration cũ. |
 | Landing | M3 | Guest thấy Landing trước Login/Register; authenticated user được chuyển dashboard; package API có loading/error/empty. |
 | PT expiry | M3 | Admin thấy toàn bộ gói sắp hết hạn; PT chỉ thấy assigned member; cảnh báo khi `1 <= daysRemaining <= 30`. |
 | AI | M5 trở đi | AI/fallback qua validator chung; timeout/invalid có fallback; không lưu dữ liệu một phần. |
+| Role management | M7 - Ngày 37-39 | Đăng ký luôn tạo `ROLE_MEMBER`; chỉ Admin được chuyển Member → PT; không Member → Admin; không hạ quyền Admin/PT trong MVP; audit, JWT invalidation, user_roles unique và ownership phải pass trước final deploy. |
 | Deploy 1 | 12/08 | M1-M3 pass trên web trước khi bắt đầu M4. |
 | Deploy 2 | 27/08 | M1-M6 pass trên web trước khi đóng M7. |
 | Final | 31/08 | Docker, deploy, báo cáo, slide, video, backup và tag final hoàn chỉnh. |
@@ -381,6 +382,8 @@ Sau full automation, khởi động Backend/Frontend và kiểm thử thủ côn
 - M5: Chương 3 - AI Hybrid/validator/fallback; Chương 4 - kết quả AI và fallback.
 - M6: Chương 3 - Workout Log/Progress aggregation; Chương 4 - biểu đồ và full Member journey.
 - M7: hoàn thiện Chương 4, Chương 5, Kết luận, phụ lục, slide và kịch bản demo.
+- Role management: Chương 3 - RBAC và vòng đời role; Chương 4 - Admin chuyển Member → PT,
+  audit, token invalidation và kiểm thử bảo mật.
 
 ### Git
 
@@ -389,7 +392,84 @@ Sau full automation, khởi động Backend/Frontend và kiểm thử thủ côn
 - Push `main` sau mỗi nhóm source hoàn chỉnh; tạo tag chỉ sau ngày module local QA/fix vượt gate.
 - Không commit `.env`, credential, JWT secret, AI key, log, `target/` hoặc `dist/`.
 
-## 8. Nội dung không triển khai trước khi đóng MVP
+## 8. Bổ sung M7 - Quản lý chuyển Member thành PT
+
+### Phạm vi nghiệp vụ
+
+- Đăng ký trên website luôn gán `ROLE_MEMBER`; request đăng ký không nhận role tự chọn.
+- Admin xem danh sách User và chỉ được chuyển tài khoản `ROLE_MEMBER` thành `ROLE_PT`.
+- Không có thao tác Member → Admin trên giao diện hoặc API.
+- Không chuyển `ROLE_ADMIN` thành PT/Member và không chuyển PT ngược về Member trong MVP.
+- Tài khoản đích không được `DISABLED`; trạng thái `LOCKED` bị từ chối theo chính sách account-status hiện hành.
+- Chỉ cập nhật quan hệ trong `user_roles`, không tạo User mới, không xóa Member Profile/lịch sử.
+- Không tự tạo `pt_member_assignments`; Admin dùng luồng assignment riêng sau khi role đổi thành PT.
+- Admin không được tự thay đổi role của chính mình và không được hạ quyền Admin cuối cùng.
+
+### Ngày 37 - Coding source
+
+Backend dự kiến cập nhật/tạo:
+
+- `backend/src/main/java/com/thinh/smartgym/auth/controller/AdminUserController.java`
+- `backend/src/main/java/com/thinh/smartgym/auth/service/AdminUserService.java`
+- `backend/src/main/java/com/thinh/smartgym/auth/repository/UserRoleRepository.java`
+- `backend/src/main/java/com/thinh/smartgym/auth/repository/RoleRepository.java`
+- DTO request/response role transition trong `backend/src/main/java/com/thinh/smartgym/auth/dto/admin/`
+- `backend/src/main/java/com/thinh/smartgym/auth/audit/` hoặc module audit hiện hữu
+- `backend/src/main/java/com/thinh/smartgym/security/` cho role version/token invalidation
+- `backend/src/main/java/com/thinh/smartgym/common/exception/ErrorCode.java`
+- `backend/src/main/java/com/thinh/smartgym/common/config/OpenApiResponseSchemas.java`
+
+API chính:
+
+- `GET /api/v1/admin/users` dùng danh sách User hiện có.
+- `PATCH /api/v1/admin/users/{id}/role` chỉ nhận `{ "targetRole": "ROLE_PT" }`.
+- Response trả `userId`, email, role cũ, role mới, actor Admin, thời điểm và kết quả.
+
+Transaction phải khóa User/role transition phù hợp, kiểm tra role hiện tại và
+account status, chống duplicate `user_roles`, ghi audit thành công/thất bại và
+đảm bảo JWT cũ không tiếp tục được dùng với role cũ. Tạo migration Flyway mới
+sau V15 cho bảng audit role transition và `tokenVersion` hoặc cơ chế revoke tương
+đương theo thiết kế bảo mật hiện hành; không tạo cột role mới trong `users`.
+
+Frontend dự kiến cập nhật:
+
+- `frontend/src/features/admin/pages/AdminUsersPage.tsx`
+- `frontend/src/features/admin/pages/AdminUsersPage.test.tsx`
+- API client/type/dialog component thuộc `frontend/src/features/admin/`
+- Không thay đổi chức năng lock/unlock và chỉ hỗ trợ desktop/laptop.
+
+UI phải chỉ hiển thị “Chuyển thành PT” cho `ROLE_MEMBER`, có dialog xác nhận,
+role cũ/mới, loading, chống double-submit, success/error và refetch bảng sau khi
+thành công. Không hiển thị action cho Admin hoặc PT.
+
+### Ngày 38 - Local QA riêng module role-management
+
+Chạy targeted Backend/Frontend test và manual localhost trước khi đưa vào final
+regression. Bắt buộc kiểm thử Admin chuyển Member thành PT, Member/PT gọi API,
+target không tồn tại, target đã là PT/Admin, target LOCKED/DISABLED, tự đổi role,
+Admin cuối cùng, duplicate user_roles, rollback, JWT cũ, assignment và ownership.
+
+Sau khi local QA pass mới cập nhật:
+
+- `docs/03-functional-requirements.md`
+- `docs/05-business-rules.md`
+- `docs/07-actors-and-roles.md`
+- `docs/10-api-draft.md`
+- `docs/06-weekly-progress.md`
+- `README.md`
+- `postman/Smart-Gym.postman_collection.json`
+- `docs/graduation-report-draft.md`
+
+Không sửa migration cũ. Migration Flyway mới cho audit/token-version là bắt buộc;
+seed PT demo chỉ bổ sung khi cần và không seed quyền Admin bằng cách nâng Member.
+
+### Ngày 39 - Final regression
+
+Chỉ sau khi gate Ngày 38 pass, role-management mới được đưa vào full Backend,
+Frontend, Docker Compose và final E2E regression. Không thêm Member → Admin vào
+MVP và không deploy riêng module này trước final deploy.
+
+## 9. Nội dung không triển khai trước khi đóng MVP
 
 | Không làm | Lý do |
 | --- | --- |
@@ -401,7 +481,7 @@ Sau full automation, khởi động Backend/Frontend và kiểm thử thủ côn
 | Realtime chat, IoT, face recognition | Won't-have. |
 | Microservice, Kafka/RabbitMQ, CQRS/Event Sourcing | Trái quyết định Modular Layered Monolith. |
 
-## 9. Cảnh báo tiến độ
+## 10. Cảnh báo tiến độ
 
 - Lịch mới yêu cầu trung bình **8-10 giờ làm việc tập trung mỗi ngày** và gần như không còn buffer.
 - Nếu M2 chưa đóng ngày 06/08, phải cắt polish không bắt buộc để bảo vệ Deploy Gate 1 ngày 12/08.
