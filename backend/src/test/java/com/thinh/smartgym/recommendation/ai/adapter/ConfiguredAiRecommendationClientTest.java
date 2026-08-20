@@ -119,6 +119,39 @@ class ConfiguredAiRecommendationClientTest {
     }
 
     @Test
+    void retryableServerError_retriesOnceThenReturnsSuccess() {
+        AiRecommendationProperties properties = configuredProperties();
+        var transport = org.mockito.Mockito.mock(
+                com.thinh.smartgym.recommendation.ai.port.AiRecommendationTransport.class);
+        AiRecommendationResponse expected = org.mockito.Mockito.mock(AiRecommendationResponse.class);
+        when(transport.request(any(), eq(properties), anyString()))
+                .thenThrow(new AiProviderException(AiProviderException.Failure.SERVER_ERROR, "server error"))
+                .thenReturn(expected);
+
+        ConfiguredAiRecommendationClient client = client(properties, transport);
+
+        assertThat(client.requestRecommendation(request())).isSameAs(expected);
+        verify(transport, times(2)).request(any(), eq(properties), anyString());
+    }
+
+    @Test
+    void invalidTransportResponse_regeneratesOnceThenReturnsSuccess() {
+        AiRecommendationProperties properties = configuredProperties();
+        var transport = org.mockito.Mockito.mock(
+                com.thinh.smartgym.recommendation.ai.port.AiRecommendationTransport.class);
+        AiRecommendationResponse expected = org.mockito.Mockito.mock(AiRecommendationResponse.class);
+        when(transport.request(any(), eq(properties), anyString()))
+                .thenThrow(new AiProviderException(
+                        AiProviderException.Failure.INVALID_RESPONSE, "schema mismatch"))
+                .thenReturn(expected);
+
+        ConfiguredAiRecommendationClient client = client(properties, transport);
+
+        assertThat(client.requestRecommendation(request())).isSameAs(expected);
+        verify(transport, times(2)).request(any(), eq(properties), anyString());
+    }
+
+    @Test
     void authenticationFailure_isNotRetried() {
         AiRecommendationProperties properties = configuredProperties();
         var transport = org.mockito.Mockito.mock(

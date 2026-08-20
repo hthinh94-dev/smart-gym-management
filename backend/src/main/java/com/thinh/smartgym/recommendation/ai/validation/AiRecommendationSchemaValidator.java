@@ -18,6 +18,8 @@ public class AiRecommendationSchemaValidator {
         if (response == null || response.workoutSchedule() == null || response.nutritionPlan() == null) {
             throw invalid("response structure is incomplete");
         }
+        requireText(response.splitModel(), 100, "splitModel");
+        requireText(response.explanation(), 2000, "explanation");
         int expectedDays = preparation.profile().getWorkoutDaysPerWeek();
         if (response.workoutSchedule().size() != expectedDays) {
             throw invalid("workout day count does not match profile");
@@ -26,10 +28,12 @@ public class AiRecommendationSchemaValidator {
         Set<Long> whitelist = preparation.exerciseWhitelist().stream()
                 .map(exercise -> exercise.getId()).collect(java.util.stream.Collectors.toSet());
         Set<Integer> days = new HashSet<>();
-        for (AiRecommendationResponse.WorkoutDay day : response.workoutSchedule()) {
-            if (day == null || day.dayNumber() < 1 || day.dayNumber() > 7 || !days.add(day.dayNumber())) {
-                throw invalid("workout days must be unique and within 1..7");
+        for (int dayIndex = 0; dayIndex < response.workoutSchedule().size(); dayIndex++) {
+            AiRecommendationResponse.WorkoutDay day = response.workoutSchedule().get(dayIndex);
+            if (day == null || day.dayNumber() != dayIndex + 1 || !days.add(day.dayNumber())) {
+                throw invalid("workout day numbers must be consecutive from 1 and ordered");
             }
+            requireText(day.dayName(), 100, "dayName");
             if (day.exercises() == null || day.exercises().isEmpty()) {
                 throw invalid("each workout day needs at least one exercise");
             }
@@ -39,6 +43,10 @@ public class AiRecommendationSchemaValidator {
                         || exercise.exerciseName().isBlank() || !whitelist.contains(exercise.exerciseId())
                         || !dayExercises.add(exercise.exerciseId())) {
                     throw invalid("exercise is outside whitelist or duplicated in a day");
+                }
+                requireText(exercise.exerciseName(), 150, "exerciseName");
+                if (exercise.notes() != null && exercise.notes().length() > 500) {
+                    throw invalid("notes exceeds maximum length");
                 }
                 range(exercise.plannedSets(), 1, 5, "plannedSets");
                 range(exercise.plannedReps(), 1, 30, "plannedReps");
@@ -73,6 +81,8 @@ public class AiRecommendationSchemaValidator {
                     || meal.foods() == null || meal.foods().isEmpty()) {
                 throw invalid("meal structure is incomplete");
             }
+            requireText(meal.mealName(), 100, "mealName");
+            requireText(meal.description(), 1000, "description");
             try {
                 LocalTime.parse(meal.timeSuggest());
             } catch (RuntimeException exception) {
@@ -80,7 +90,8 @@ public class AiRecommendationSchemaValidator {
             }
             for (String food : meal.foods()) {
                 String normalized = food == null ? "" : food.toLowerCase(Locale.ROOT);
-                if (food == null || food.isBlank() || blocked.stream().anyMatch(normalized::contains)
+                if (food == null || food.isBlank() || food.length() > 200
+                        || blocked.stream().anyMatch(normalized::contains)
                         || violatesDiet(normalized, preparation.profile().getDietaryPreference())) {
                     throw invalid("meal contains an unsafe or incompatible food");
                 }
@@ -107,6 +118,12 @@ public class AiRecommendationSchemaValidator {
 
     private void range(int value, int min, int max, String field) {
         if (value < min || value > max) throw invalid(field + " is outside allowed range");
+    }
+
+    private void requireText(String value, int maxLength, String field) {
+        if (value == null || value.isBlank() || value.length() > maxLength) {
+            throw invalid(field + " is missing or exceeds maximum length");
+        }
     }
 
     private AiRecommendationValidationException invalid(String message) {

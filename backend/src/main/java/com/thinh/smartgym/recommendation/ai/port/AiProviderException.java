@@ -27,6 +27,7 @@ public class AiProviderException extends RuntimeException {
     public boolean isRetryable() {
         return failure == Failure.TIMEOUT
                 || failure == Failure.RATE_LIMITED
-                || failure == Failure.SERVER_ERROR;
+                || failure == Failure.SERVER_ERROR
+                || failure == Failure.INVALID_RESPONSE;
     }
 }

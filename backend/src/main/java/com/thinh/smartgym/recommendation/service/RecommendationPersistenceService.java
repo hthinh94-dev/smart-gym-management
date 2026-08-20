@@ -104,7 +104,7 @@ public class RecommendationPersistenceService {
                 );
                 recommendation.addMealSuggestion(mealEntity);
             }
-            aiRecommendationRepository.save(recommendation);
+            aiRecommendationRepository.saveAndFlush(recommendation);
             Instant generatedAt = Instant.now(clock);
             return toResponse(recommendation, preparation.calculatedTargets(), suggestion, generatedAt);
         } catch (JsonProcessingException | RuntimeException exception) {

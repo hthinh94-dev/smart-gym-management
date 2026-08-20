@@ -72,6 +72,18 @@ class WorkoutPlanDraftValidatorTest {
                 .hasMessageContaining("day count");
     }
 
+    @Test
+    void validate_rejectsConsecutiveWorkoutDaysWhenListOrderIsWrong() {
+        FallbackPlanDraft draft = draft(List.of(
+                day(2, exercise(2L, 1, 3, 10, "7.0", 90)),
+                day(1, exercise(1L, 1, 3, 10, "7.0", 90))
+        ));
+
+        assertThatThrownBy(() -> validator.validate(draft, 2, Set.of(1L, 2L)))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("ordered");
+    }
+
     private FallbackPlanDraft draft(List<FallbackPlanDay> days) {
         return new FallbackPlanDraft(
                 "Fallback Plan", "Full Body", FitnessGoal.MAINTAIN,

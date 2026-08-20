@@ -41,7 +41,11 @@ public class WorkoutPlanDraftValidator {
         }
 
         Set<Integer> dayNumbers = new HashSet<>();
-        for (FallbackPlanDay day : days) {
+        for (int dayIndex = 0; dayIndex < days.size(); dayIndex++) {
+            FallbackPlanDay day = days.get(dayIndex);
+            if (day == null || day.dayNumber() == null || day.dayNumber() != dayIndex + 1) {
+                throw invalid("workout day numbers must be consecutive from 1 and ordered");
+            }
             validateDay(day, allowedIds, dayNumbers);
         }
         for (int dayNumber = 1; dayNumber <= expectedWorkoutDays; dayNumber++) {

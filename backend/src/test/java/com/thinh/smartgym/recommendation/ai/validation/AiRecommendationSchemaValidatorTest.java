@@ -38,9 +38,78 @@ class AiRecommendationSchemaValidatorTest {
                 .doesNotThrowAnyException();
     }
 
+    @Test
+    void validate_rejectsDuplicateExerciseWithinSameDay() {
+        RecommendationPreparation preparation = preparation(1L);
+        AiRecommendationResponse safe = response(1L, "Push Up");
+        AiRecommendationResponse.WorkoutExercise exercise = safe.workoutSchedule().getFirst().exercises().getFirst();
+        AiRecommendationResponse response = new AiRecommendationResponse(
+                safe.splitModel(), safe.explanation(),
+                List.of(new AiRecommendationResponse.WorkoutDay(
+                        1, "Day 1", List.of(exercise, exercise))),
+                safe.nutritionPlan());
+
+        assertThatThrownBy(() -> new AiRecommendationSchemaValidator().validate(response, preparation))
+                .isInstanceOf(AiRecommendationValidationException.class)
+                .hasMessageContaining("duplicated");
+    }
+
+    @Test
+    void validate_rejectsPlannedValuesOutsideBusinessRange() {
+        RecommendationPreparation preparation = preparation(1L);
+        AiRecommendationResponse safe = response(1L, "Push Up");
+        AiRecommendationResponse response = new AiRecommendationResponse(
+                safe.splitModel(), safe.explanation(),
+                List.of(new AiRecommendationResponse.WorkoutDay(
+                        1, "Day 1", List.of(new AiRecommendationResponse.WorkoutExercise(
+                        1L, "Push Up", 6, 10, BigDecimal.valueOf(7), 90, null)))),
+                safe.nutritionPlan());
+
+        assertThatThrownBy(() -> new AiRecommendationSchemaValidator().validate(response, preparation))
+                .isInstanceOf(AiRecommendationValidationException.class)
+                .hasMessageContaining("plannedSets");
+    }
+
+    @Test
+    void validate_rejectsWorkoutDaysThatAreConsecutiveButOutOfOrder() {
+        RecommendationPreparation preparation = preparation(1L, (byte) 2);
+        AiRecommendationResponse.WorkoutExercise exercise = exercise(1L);
+        AiRecommendationResponse response = new AiRecommendationResponse(
+                "Full Body", "Safe plan",
+                List.of(
+                        new AiRecommendationResponse.WorkoutDay(2, "Day 2", List.of(exercise)),
+                        new AiRecommendationResponse.WorkoutDay(1, "Day 1", List.of(exercise))
+                ),
+                meals());
+
+        assertThatThrownBy(() -> new AiRecommendationSchemaValidator().validate(response, preparation))
+                .isInstanceOf(AiRecommendationValidationException.class)
+                .hasMessageContaining("ordered");
+    }
+
+    @Test
+    void validate_rejectsMealWithMissingDescription() {
+        RecommendationPreparation preparation = preparation(1L);
+        AiRecommendationResponse safe = response(1L, "Push Up");
+        AiRecommendationResponse response = new AiRecommendationResponse(
+                safe.splitModel(), safe.explanation(), safe.workoutSchedule(),
+                new AiRecommendationResponse.NutritionPlan(List.of(
+                        new AiRecommendationResponse.MealSuggestion(
+                                "Breakfast", "07:00", List.of("oatmeal"), " ")
+                )));
+
+        assertThatThrownBy(() -> new AiRecommendationSchemaValidator().validate(response, preparation))
+                .isInstanceOf(AiRecommendationValidationException.class)
+                .hasMessageContaining("description");
+    }
+
     private RecommendationPreparation preparation(Long exerciseId) {
+        return preparation(exerciseId, (byte) 1);
+    }
+
+    private RecommendationPreparation preparation(Long exerciseId, byte workoutDays) {
         MemberProfile profile = mock(MemberProfile.class);
-        when(profile.getWorkoutDaysPerWeek()).thenReturn((byte) 1);
+        when(profile.getWorkoutDaysPerWeek()).thenReturn(workoutDays);
         when(profile.getMealsPerDay()).thenReturn((byte) 1);
         when(profile.getFoodAllergies()).thenReturn(Set.of());
         when(profile.getExcludedFoods()).thenReturn(Set.of());
@@ -57,7 +126,7 @@ class AiRecommendationSchemaValidatorTest {
                         com.thinh.smartgym.common.enums.FitnessGoal.MAINTAIN,
                         Set.of(com.thinh.smartgym.common.enums.FitnessGoal.MAINTAIN),
                         com.thinh.smartgym.common.enums.FitnessLevel.BEGINNER,
-                        1, 45, Set.of(), Set.of(), null, DietaryPreference.OMNIVORE, 1,
+                        workoutDays, 45, Set.of(), Set.of(), null, DietaryPreference.OMNIVORE, 1,
                         Set.of(), Set.of(),
                         new CalculatedTargets(BigDecimal.ONE, BigDecimal.ONE, BigDecimal.ONE,
                                 BigDecimal.ONE, BigDecimal.ONE, BigDecimal.ONE, BigDecimal.ONE),
@@ -77,11 +146,20 @@ class AiRecommendationSchemaValidatorTest {
                                 exerciseId, name, 3, 10, BigDecimal.valueOf(7), 90, null
                         ))
                 )),
-                new AiRecommendationResponse.NutritionPlan(List.of(
-                        new AiRecommendationResponse.MealSuggestion(
-                                "Breakfast", "07:00", List.of("oatmeal"), "Safe meal"
-                        )
-                ))
+                meals()
         );
+    }
+
+    private AiRecommendationResponse.WorkoutExercise exercise(Long exerciseId) {
+        return new AiRecommendationResponse.WorkoutExercise(
+                exerciseId, "Push Up", 3, 10, BigDecimal.valueOf(7), 90, null);
+    }
+
+    private AiRecommendationResponse.NutritionPlan meals() {
+        return new AiRecommendationResponse.NutritionPlan(List.of(
+                new AiRecommendationResponse.MealSuggestion(
+                        "Breakfast", "07:00", List.of("oatmeal"), "Safe meal"
+                )
+        ));
     }
 }

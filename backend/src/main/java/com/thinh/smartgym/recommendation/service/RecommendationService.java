@@ -24,6 +24,8 @@ import java.util.List;
 @RequiredArgsConstructor
 public class RecommendationService {
 
+    private static final int MAX_AI_GENERATION_ATTEMPTS = 2;
+
     private final RecommendationPrecheckService precheckService;
     private final AiRecommendationClient aiRecommendationClient;
     private final AiRecommendationSchemaValidator schemaValidator;
@@ -40,8 +42,7 @@ public class RecommendationService {
         WorkoutPlanSource source;
         String warningCode;
         try {
-            suggestion = aiRecommendationClient.requestRecommendation(preparation.aiRequest());
-            schemaValidator.validate(suggestion, preparation);
+            suggestion = requestValidatedAiRecommendation(preparation);
             source = WorkoutPlanSource.AI_GENERATED;
             warningCode = null;
         } catch (AiProviderException exception) {
@@ -60,6 +61,26 @@ public class RecommendationService {
             warningCode = "AI_RESPONSE_INVALID";
         }
         return persistenceService.persist(preparation, suggestion, source, warningCode);
+    }
+
+    private AiRecommendationResponse requestValidatedAiRecommendation(RecommendationPreparation preparation) {
+        AiRecommendationValidationException lastValidationFailure = null;
+        for (int attempt = 1; attempt <= MAX_AI_GENERATION_ATTEMPTS; attempt++) {
+            AiRecommendationResponse suggestion =
+                    aiRecommendationClient.requestRecommendation(preparation.aiRequest());
+            try {
+                schemaValidator.validate(suggestion, preparation);
+                return suggestion;
+            } catch (AiRecommendationValidationException exception) {
+                lastValidationFailure = exception;
+                if (attempt == MAX_AI_GENERATION_ATTEMPTS) {
+                    throw exception;
+                }
+            }
+        }
+        throw lastValidationFailure == null
+                ? new AiRecommendationValidationException("AI recommendation validation failed")
+                : lastValidationFailure;
     }
 
     @Transactional(readOnly = true)
