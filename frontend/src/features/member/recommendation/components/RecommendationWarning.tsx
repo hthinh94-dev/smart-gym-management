@@ -19,6 +19,6 @@ export function RecommendationWarning({ warningCode }: { warningCode: Recommenda
             <h2 id="recommendationWarningTitle">{copy.title}</h2>
             <p>{copy.description}</p>
         </div>
-        <span>Mẫu dự phòng</span>
+        <span>FALLBACK_TEMPLATE · Mẫu dự phòng</span>
     </section>;
 }

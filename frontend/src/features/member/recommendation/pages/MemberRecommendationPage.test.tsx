@@ -157,7 +157,7 @@ describe("MemberRecommendationPage", () => {
         renderPage();
 
         expect(await screen.findByRole("status", { name: "Phản hồi AI chưa đạt yêu cầu an toàn" })).toHaveTextContent("AI_RESPONSE_INVALID");
-        expect(screen.getAllByText("Mẫu dự phòng").length).toBeGreaterThan(0);
+        expect(screen.getAllByText(/FALLBACK_TEMPLATE/).length).toBeGreaterThan(0);
     });
 
     it("hiển thị lỗi hồ sơ và giữ lối sang trang cập nhật hồ sơ", async () => {
@@ -175,6 +175,27 @@ describe("MemberRecommendationPage", () => {
         await user.click(await screen.findByRole("button", { name: "Tạo đề xuất cá nhân hóa" }));
         expect(await screen.findByRole("alert")).toHaveTextContent("mức độ vận động, số bữa mỗi ngày");
         expect(screen.getByRole("link", { name: "Hoàn thiện hồ sơ" })).toHaveAttribute("href", "/member/profile");
+    });
+
+    it("hiển thị AI-001 rõ ràng và không mở luồng kích hoạt", async () => {
+        vi.mocked(getLatestMemberRecommendation).mockRejectedValue(
+            new MemberRecommendationApiError("REC-001", "Chưa có đề xuất", {}, 404),
+        );
+        vi.mocked(generateMemberRecommendation).mockRejectedValue(
+            new MemberRecommendationApiError("AI-001", "Không thể tạo lộ trình", {
+                recommendationPersisted: false,
+                retryable: true,
+            }, 502),
+        );
+        const user = userEvent.setup();
+        renderPage();
+
+        await user.click(await screen.findByRole("button", { name: "Tạo đề xuất cá nhân hóa" }));
+
+        expect(await screen.findByRole("alert")).toHaveTextContent(
+            "Không thể tạo lộ trình an toàn tại thời điểm hiện tại",
+        );
+        expect(screen.queryByRole("button", { name: "Xem và kích hoạt giáo án" })).not.toBeInTheDocument();
     });
 
     it("chuyển DRAFT sang trang Workout để Member tự kích hoạt", async () => {

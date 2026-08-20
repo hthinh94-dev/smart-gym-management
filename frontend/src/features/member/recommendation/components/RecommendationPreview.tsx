@@ -44,7 +44,7 @@ export function RecommendationPreview({
             </div>
             <div className="recommendation-summary-actions">
                 <span className={recommendation.recommendationSource === "AI_GENERATED" ? "is-ai" : "is-fallback"}>
-                    {recommendation.recommendationSource === "AI_GENERATED" ? "AI cá nhân hóa" : "Mẫu dự phòng"}
+                    {recommendation.recommendationSource === "AI_GENERATED" ? "AI_GENERATED · AI cá nhân hóa" : "FALLBACK_TEMPLATE · Mẫu dự phòng"}
                 </span>
                 <button type="button" onClick={onOpenWorkout}>
                     {isDraft ? "Xem và kích hoạt giáo án" : "Mở trang giáo án"}
