@@ -1107,3 +1107,28 @@ provider-mock E2E và tag M5 vẫn thuộc quality gate Ngày 31 theo kế hoạ
 **Kết luận Ngày 28:** Backend và Frontend đã kết nối đúng contract Recommendation
 M5 và hoàn thành phạm vi Prompt/Resilience của ngày. Provider-mock E2E, manual
 localhost, evidence và tag vẫn thực hiện tại quality gate Ngày 31.
+
+### Trạng thái thực hiện Ngày 29 - 20/08/2026
+
+- [x] Backend dùng validator chung cho AI response và fallback workout/nutrition;
+  kiểm tra exercise whitelist, duplicate trong ngày, thứ tự workout day, planned
+  sets/reps/RPE/rest, số bữa, dietary preference, food allergies và excluded foods.
+- [x] Response AI sai nghiệp vụ được tái sinh tối đa một lần. Nếu lần thứ hai vẫn
+  không hợp lệ, hệ thống dùng fallback và trả `recommendationSource =
+  FALLBACK_TEMPLATE` cùng `warningCode = AI_RESPONSE_INVALID`.
+- [x] Timeout, HTTP 429, HTTP 5xx và response transport không hợp lệ được ánh xạ
+  đúng warning. Nếu fallback workout hoặc nutrition không an toàn, hệ thống trả
+  `AI-001`/HTTP 502 với `recommendationPersisted = false` và không lưu dữ liệu dở dang.
+- [x] Persistence dùng transaction và flush rõ ràng cho Workout Plan DRAFT,
+  AiRecommendation và nutrition meal suggestions; lỗi constraint được kiểm tra
+  bằng test riêng.
+- [x] Frontend hiển thị rõ nguồn `AI_GENERATED` hoặc `FALLBACK_TEMPLATE`, cảnh báo
+  `AI_TIMEOUT`/`AI_RESPONSE_INVALID`, preview workout theo ngày, preview nutrition
+  theo bữa và không mở luồng kích hoạt khi generate thất bại `AI-001`.
+- [x] Backend targeted Ngày 29 đạt **25/25**, Frontend Recommendation/Workout đạt
+  **44/44**, Backend full regression đạt **514/514**, Frontend full regression đạt
+  **225/225**; Vite production build pass và Flyway validate 15 migration.
+
+**Kết luận Ngày 29:** Validator, fallback và contract Frontend/Backend đã đạt quality
+gate coding. Manual localhost, provider-mock E2E, Postman/evidence và tag M4/M5
+tiếp tục được thực hiện trong quality gate Ngày 31 theo kế hoạch.

@@ -1500,6 +1500,43 @@ Workout Plan DRAFT đã được hiện thực trong source Ngày 27; Postman đ
 flow generate/latest và các nhánh lỗi. Full source regression đã pass; evidence
 manual/provider-mock E2E và tag M5 vẫn chờ quality gate Ngày 31.
 
+## 4.21. Validator dùng chung và fallback Recommendation Ngày 29
+
+Ngày 29 hoàn thiện lớp hậu kiểm dùng chung cho cả phản hồi AI và dữ liệu fallback.
+Workout response phải sử dụng `exerciseId` thuộc whitelist của hội viên, không lặp
+bài tập trong cùng ngày, có số ngày và thứ tự ngày liên tục theo hồ sơ. Các tham số
+`plannedSets`, `plannedReps`, `plannedRpe` và `restSeconds` được kiểm tra theo BR-09A
+với các khoảng lần lượt là `1-5`, `1-30`, `6-9` và `30-300`.
+
+Nutrition response phải có đúng số bữa theo `mealsPerDay`, thời gian hợp lệ và
+không chứa thực phẩm xung đột với `dietaryPreference`, `foodAllergies` hoặc
+`excludedFoods`. Fallback meal cũng đi qua cùng validator, vì vậy hệ thống không
+được lưu một recommendation có workout an toàn nhưng nutrition không an toàn.
+
+Khi AI trả response sai hậu kiểm nghiệp vụ, `RecommendationService` yêu cầu tái
+sinh tối đa một lần. Nếu lần thứ hai vẫn không hợp lệ, hệ thống trả fallback với
+`recommendationSource = FALLBACK_TEMPLATE` và `warningCode = AI_RESPONSE_INVALID`.
+Timeout, HTTP 429 và HTTP 5xx dùng `AI_TIMEOUT`; transport response không hợp lệ
+dùng `AI_RESPONSE_INVALID`. Khi cả AI và fallback đều thất bại, API trả `AI-001`
+với HTTP 502 và `recommendationPersisted = false`.
+
+Lớp persistence lưu Workout Plan `DRAFT`, `AiRecommendation` và các meal suggestion
+trong cùng transaction. Việc flush rõ ràng giúp phát hiện lỗi constraint trong
+phạm vi transaction; test xác nhận lỗi persistence không để lại dữ liệu recommendation
+không hoàn chỉnh.
+
+Frontend kết nối trực tiếp với `POST /api/v1/member/recommendations` và
+`GET /api/v1/member/recommendations/latest`, tự gắn JWT qua HTTP client, hiển thị
+nguồn AI/fallback, cảnh báo timeout hoặc response không hợp lệ, preview lịch tập
+theo ngày và cấu trúc bữa ăn theo từng bữa. Khi `AI-001` xảy ra, giao diện hiển thị
+lỗi rõ ràng và không mở thao tác kích hoạt giáo án.
+
+Kết quả kiểm thử Ngày 29: targeted Backend **25/25**, targeted Frontend
+Recommendation/Workout **44/44**, full Backend **514/514**, full Frontend
+**225/225**, Vite production build thành công và Flyway validate **15 migration**.
+Manual localhost, provider-mock E2E, evidence, Postman và tag M5 được giữ lại cho
+quality gate Ngày 31, không gộp vào kết quả coding của Ngày 29.
+
 ## Phần thiết kế tương lai - Notification Center M6/M7
 
 Phần này là thiết kế được phê duyệt, chưa thuộc kết quả hiện thực. Hệ thống dự

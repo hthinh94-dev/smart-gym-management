@@ -311,6 +311,20 @@ hiển thị countdown và chống submit trùng; contract generate/latest khôn
 Automated regression Backend 494/494 và Frontend 219/219 pass, Vite build pass.
 Provider-mock E2E, manual localhost, evidence và tag vẫn thuộc Ngày 31.
 
+### Ghi nhận source Ngày 29 - 20/08/2026
+
+Ngày 29 đã hoàn thiện validator dùng chung cho AI và fallback, tái sinh response
+AI sai nghiệp vụ tối đa một lần, warning code `AI_TIMEOUT`/`AI_RESPONSE_INVALID`,
+fallback workout/nutrition theo whitelist và ràng buộc dietary/allergy/excluded
+foods. Persistence được flush trong transaction và không lưu dữ liệu một phần khi
+fallback hoặc constraint thất bại. Frontend đã hiển thị source, warning, preview
+workout/nutrition và chặn luồng kích hoạt khi nhận `AI-001`.
+
+Quality gate coding đạt targeted Backend **25/25**, targeted Frontend **44/44**,
+full Backend **514/514**, full Frontend **225/225** và Vite build pass. Manual
+localhost, provider-mock E2E, evidence, Postman và tag M4/M5 vẫn thuộc Ngày 31;
+Ngày 30 tiếp tục hoàn thiện persist/integration theo lịch.
+
 ### M6 - Workout Log và Progress Analytics
 
 | Ngày | Trọng tâm | Backend | Frontend | Test/QA và đầu ra |
