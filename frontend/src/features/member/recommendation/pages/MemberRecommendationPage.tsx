@@ -78,7 +78,9 @@ export function MemberRecommendationPage() {
             queryClient.setQueryData(RECOMMENDATION_QUERY_KEY, recommendation);
         },
     });
-    const recommendation = generateMutation.data ?? latestQuery.data;
+    const recommendation = generateMutation.isError
+        ? undefined
+        : generateMutation.data ?? latestQuery.data;
     const latestIsEmpty = latestQuery.isError && isMissingRecommendation(latestQuery.error);
 
     function generate() {

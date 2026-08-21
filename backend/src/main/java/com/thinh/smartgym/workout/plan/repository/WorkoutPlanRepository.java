@@ -61,4 +61,5 @@ public interface WorkoutPlanRepository extends JpaRepository<WorkoutPlan, Long> 
     );
 
     long countByMemberIdAndStatus(Long memberId, WorkoutPlanStatus status);
+
 }

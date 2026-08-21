@@ -198,6 +198,20 @@ describe("MemberRecommendationPage", () => {
         expect(screen.queryByRole("button", { name: "Xem và kích hoạt giáo án" })).not.toBeInTheDocument();
     });
 
+    it("ẩn preview cũ và khóa Activate khi lần generate mới thất bại", async () => {
+        vi.mocked(getLatestMemberRecommendation).mockResolvedValue(recommendation);
+        vi.mocked(generateMemberRecommendation).mockRejectedValue(
+            new MemberRecommendationApiError("AI-001", "Không thể tạo lộ trình", {}, 502),
+        );
+        const user = userEvent.setup();
+        renderPage();
+
+        await user.click(await screen.findByRole("button", { name: "Tạo đề xuất mới" }));
+        expect(await screen.findByRole("alert")).toBeInTheDocument();
+        expect(screen.queryByRole("button", { name: "Xem và kích hoạt giáo án" })).not.toBeInTheDocument();
+        expect(screen.queryByRole("heading", { name: "Push Pull Legs" })).not.toBeInTheDocument();
+    });
+
     it("chuyển DRAFT sang trang Workout để Member tự kích hoạt", async () => {
         vi.mocked(getLatestMemberRecommendation).mockResolvedValue(recommendation);
         const user = userEvent.setup();

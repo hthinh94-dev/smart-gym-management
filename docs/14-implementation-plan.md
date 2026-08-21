@@ -323,7 +323,22 @@ workout/nutrition và chặn luồng kích hoạt khi nhận `AI-001`.
 Quality gate coding đạt targeted Backend **25/25**, targeted Frontend **44/44**,
 full Backend **514/514**, full Frontend **225/225** và Vite build pass. Manual
 localhost, provider-mock E2E, evidence, Postman và tag M4/M5 vẫn thuộc Ngày 31;
-Ngày 30 tiếp tục hoàn thiện persist/integration theo lịch.
+Ngày 30 đã hoàn thiện persist/integration theo lịch.
+
+### Trạng thái thực hiện Ngày 30 - 21/08/2026
+
+Ngày 30 đã hoàn thiện transaction persist Workout Plan `DRAFT`,
+`AiRecommendation` và nutrition meal suggestions; latest endpoint giữ ownership
+theo principal và OpenAPI/API Draft đồng bộ với Frontend. Integration test MySQL
+ép lỗi sau khi Workout Plan đã flush, sau đó kiểm tra trực tiếp năm bảng liên quan
+để xác nhận rollback toàn bộ graph. Frontend đã hoàn thiện generate/latest,
+preview targets, warning và chuyển sang Activate; generate thất bại không giữ
+preview cũ hoặc cho phép Activate.
+
+Quality gate coding đạt targeted Backend **22/22**, Recommendation integration
+**5/5**, full Backend **518/518**, full Frontend **226/226** và Vite build pass;
+Flyway validate **15 migration**. Manual localhost, provider-mock E2E,
+Postman/evidence và tag M4/M5 vẫn thuộc Ngày 31.
 
 ### M6 - Workout Log và Progress Analytics
 
@@ -354,7 +369,7 @@ Ngày 30 tiếp tục hoàn thiện persist/integration theo lịch.
 | Gate | Áp dụng | Điều kiện đạt |
 | --- | --- | --- |
 | Coding Day Check | Ngày phát triển feature | Viết test cùng code và chạy targeted unit/integration/component test cho phần vừa thay đổi; không yêu cầu full regression hoặc manual localhost. |
-| Module Local QA | Ngày 06, 11, 15, 20, 22, 26, 29 và 30/08 | Ngày 22 gộp M4+M5; Ngày 29 QA localhost riêng role-management trước khi đưa vào final regression; Ngày 30 full M1-M7 regression; chạy lại toàn bộ sau mỗi lỗi ảnh hưởng rộng. |
+| Module Local QA | Ngày 06, 11, 15, 20, 22, 26, 29 và 30/08 | Ngày 22 gộp M4+M5; Ngày 29 QA localhost riêng role-management trước khi đưa vào final regression; Ngày 30 full M1-M5 regression; chạy lại toàn bộ sau mỗi lỗi ảnh hưởng rộng. |
 | API Contract | Endpoint mới | Prefix `/api/v1`, DTO đúng File 10, error/warning code đúng File 05, OpenAPI cập nhật. |
 | Security | Endpoint bảo vệ | JWT, role, AccountStatus, subscription và ownership được kiểm tra đúng tầng. |
 | Database | Persistence | Entity/Repository khớp Flyway; migration mới có test; không sửa migration cũ. |

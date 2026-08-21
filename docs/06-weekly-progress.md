@@ -1132,3 +1132,24 @@ localhost, evidence và tag vẫn thực hiện tại quality gate Ngày 31.
 **Kết luận Ngày 29:** Validator, fallback và contract Frontend/Backend đã đạt quality
 gate coding. Manual localhost, provider-mock E2E, Postman/evidence và tag M4/M5
 tiếp tục được thực hiện trong quality gate Ngày 31 theo kế hoạch.
+
+### Trạng thái thực hiện Ngày 30 - 21/08/2026
+
+- [x] Backend hoàn thiện transaction persist đầy đủ Workout Plan `DRAFT`,
+  `AiRecommendation` và `NutritionMealSuggestion`; endpoint latest vẫn owner-scoped
+  và OpenAPI/API Draft khớp với runtime.
+- [x] Integration test MySQL ép lỗi sau khi Workout Plan đã `flush` nhưng trước khi
+  lưu Recommendation. Kiểm tra bằng `JdbcTemplate` xác nhận rollback toàn bộ graph,
+  không còn dòng trong `workout_plans`, `workout_days`, `workout_plan_exercises`,
+  `ai_recommendations` và `nutrition_meal_suggestions`.
+- [x] Integration test bao phủ AI success, timeout fallback, fallback không an toàn
+  trả `AI-001` và generate lại không ghi đè recommendation cũ.
+- [x] Frontend hoàn thiện generate/latest, preview targets, warning và chuyển sang
+  Activate; khi generate mới thất bại thì ẩn preview cũ và khóa thao tác Activate.
+- [x] Backend targeted Ngày 30 đạt **22/22**, trong đó Recommendation integration
+  đạt **5/5**; full Backend đạt **518/518**, full Frontend đạt **226/226** và Vite
+  production build pass. Flyway validate **15 migration**.
+
+**Kết luận Ngày 30:** Persist và frontend integration của M5 đã đạt quality gate
+coding, gồm rollback database thực tế sau lỗi flush. Manual localhost,
+provider-mock E2E, Postman/evidence và tag M4/M5 vẫn thuộc Ngày 31 theo kế hoạch.

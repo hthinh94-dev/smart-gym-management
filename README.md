@@ -135,6 +135,9 @@ state đúng contract. Regression hiện hành đạt **455 Backend test** và
 Postman có các flow Auth, Profile, Membership, Exercise, Workout Plan và
 Recommendation. Recommendation M5 đã có generate/latest, AI/fallback warning,
 profile/subscription guard và preview DRAFT; provider thật vẫn tắt mặc định.
+Ngày 30 đã hoàn thiện transaction persist, latest owner-scope, rollback database
+thực tế và frontend integration; regression hiện hành đạt **518 Backend test** và
+**226 Frontend test**, Vite production build pass, Flyway validate **15 migration**.
 Thứ tự tiếp theo được quản lý tại
 [Implementation Plan](./docs/14-implementation-plan.md).
 

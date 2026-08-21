@@ -1,0 +1,31 @@
+{
+  "splitModel": "Invalid plan",
+  "explanation": "Invalid plan",
+  "workoutSchedule": [
+    {
+      "dayNumber": 1,
+      "dayName": "Day 1",
+      "exercises": [
+        {
+          "exerciseId": 1,
+          "exerciseName": "Push Up",
+          "plannedSets": 99,
+          "plannedReps": 10,
+          "plannedRpe": 7.0,
+          "restSeconds": 90,
+          "notes": "Invalid sets"
+        }
+      ]
+    }
+  ],
+  "nutritionPlan": {
+    "mealStructure": [
+      {
+        "mealName": "Breakfast",
+        "timeSuggest": "07:00",
+        "foods": ["oatmeal"],
+        "description": "Invalid response"
+      }
+    ]
+  }
+}

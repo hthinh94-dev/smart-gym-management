@@ -1522,8 +1522,9 @@ với HTTP 502 và `recommendationPersisted = false`.
 
 Lớp persistence lưu Workout Plan `DRAFT`, `AiRecommendation` và các meal suggestion
 trong cùng transaction. Việc flush rõ ràng giúp phát hiện lỗi constraint trong
-phạm vi transaction; test xác nhận lỗi persistence không để lại dữ liệu recommendation
-không hoàn chỉnh.
+phạm vi transaction. Integration test MySQL ép lỗi sau khi Workout Plan đã flush,
+sau đó kiểm tra trực tiếp năm bảng liên quan và xác nhận transaction rollback không
+để lại Workout Plan, ngày tập, bài tập, Recommendation hoặc meal suggestion một phần.
 
 Frontend kết nối trực tiếp với `POST /api/v1/member/recommendations` và
 `GET /api/v1/member/recommendations/latest`, tự gắn JWT qua HTTP client, hiển thị
@@ -1531,11 +1532,11 @@ nguồn AI/fallback, cảnh báo timeout hoặc response không hợp lệ, prev
 theo ngày và cấu trúc bữa ăn theo từng bữa. Khi `AI-001` xảy ra, giao diện hiển thị
 lỗi rõ ràng và không mở thao tác kích hoạt giáo án.
 
-Kết quả kiểm thử Ngày 29: targeted Backend **25/25**, targeted Frontend
-Recommendation/Workout **44/44**, full Backend **514/514**, full Frontend
-**225/225**, Vite production build thành công và Flyway validate **15 migration**.
-Manual localhost, provider-mock E2E, evidence, Postman và tag M5 được giữ lại cho
-quality gate Ngày 31, không gộp vào kết quả coding của Ngày 29.
+Kết quả kiểm thử Ngày 30: targeted Backend **22/22**, Recommendation integration
+**5/5**, full Backend **518/518**, full Frontend **226/226**, Vite production build
+thành công và Flyway validate **15 migration**. Manual localhost, provider-mock E2E,
+evidence, Postman và tag M5 được giữ lại cho quality gate Ngày 31, không gộp vào
+kết quả coding của Ngày 30.
 
 ## Phần thiết kế tương lai - Notification Center M6/M7
 
