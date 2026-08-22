@@ -1059,8 +1059,8 @@ Ngày 27 đã hoàn thiện source Recommendation M5: pre-check ownership/status
 subscription/profile, AI port và provider adapter cấu hình bằng environment,
 schema/prompt sanitizer, fallback workout/nutrition, transaction persist DRAFT,
 latest endpoint và frontend generate/preview/activate flow. Automated regression
-đã pass; manual evidence, provider-mock E2E và tag vẫn chốt theo quality gate
-Ngày 31.
+đã pass; manual evidence, provider-mock E2E và tag được dời sang quality gate
+chung M4+M5+M6 tại Ngày 36.
 
 ### Trạng thái thực hiện Ngày 27 - 18/08/2026
 
@@ -1086,7 +1086,7 @@ Ngày 31.
 
 **Kết luận Ngày 27:** Source Recommendation Backend/Frontend và contract runtime
 đã đồng bộ; quality gate source và full regression local đạt. Evidence manual,
-provider-mock E2E và tag M5 vẫn thuộc quality gate Ngày 31 theo kế hoạch.
+provider-mock E2E và tag M5 được dời sang quality gate chung M4+M5+M6 tại Ngày 36.
 
 ### Trạng thái thực hiện Ngày 28 - 19/08/2026
 
@@ -1106,7 +1106,7 @@ provider-mock E2E và tag M5 vẫn thuộc quality gate Ngày 31 theo kế hoạ
 
 **Kết luận Ngày 28:** Backend và Frontend đã kết nối đúng contract Recommendation
 M5 và hoàn thành phạm vi Prompt/Resilience của ngày. Provider-mock E2E, manual
-localhost, evidence và tag vẫn thực hiện tại quality gate Ngày 31.
+localhost, evidence và tag được dời sang quality gate chung M4+M5+M6 tại Ngày 36.
 
 ### Trạng thái thực hiện Ngày 29 - 20/08/2026
 
@@ -1131,7 +1131,7 @@ localhost, evidence và tag vẫn thực hiện tại quality gate Ngày 31.
 
 **Kết luận Ngày 29:** Validator, fallback và contract Frontend/Backend đã đạt quality
 gate coding. Manual localhost, provider-mock E2E, Postman/evidence và tag M4/M5
-tiếp tục được thực hiện trong quality gate Ngày 31 theo kế hoạch.
+được dời sang quality gate chung M4+M5+M6 tại Ngày 36 theo kế hoạch mới.
 
 ### Trạng thái thực hiện Ngày 30 - 21/08/2026
 
@@ -1152,7 +1152,8 @@ tiếp tục được thực hiện trong quality gate Ngày 31 theo kế hoạc
 
 **Kết luận Ngày 30:** Persist và frontend integration của M5 đã đạt quality gate
 coding, gồm rollback database thực tế sau lỗi flush. Manual localhost,
-provider-mock E2E, Postman/evidence và tag M4/M5 vẫn thuộc Ngày 31 theo kế hoạch.
+provider-mock E2E, Postman/evidence và tag M4/M5 được dời sang quality gate chung
+M4+M5+M6 tại Ngày 36.
 
 ### Trạng thái thực hiện Ngày 32 - 23/08/2026
 
@@ -1181,4 +1182,5 @@ provider-mock E2E, Postman/evidence và tag M4/M5 vẫn thuộc Ngày 31 theo k�
 
 **Kết luận Ngày 32:** Source backend/frontend, contract current-plan/workout-log
 và Postman folder Ngày 32 đã đồng bộ trong phạm vi coding. Manual localhost,
-evidence và quality gate M6 tiếp tục theo các ngày 34-35; chưa tuyên bố hoàn tất M6.
+evidence và quality gate M4+M5+M6 được gộp tại Ngày 36; Ngày 32 chỉ ghi nhận
+coding và automated verification, chưa tuyên bố pass quality gate.

@@ -405,8 +405,9 @@ dùng phải đăng nhập lại. Không đưa `.env`, token, password, connecti
 
 Notification Center đã được phê duyệt ở mức **thiết kế**, chưa có source hoặc
 Flyway migration. Nền database, REST API và chuông dùng chung được xếp vào Ngày
-34 của M6; producer Membership/PT/expiry và hardening được xếp vào Ngày 37 của
-M7. Ngày 35 và 39 vẫn là ngày QA, không dùng để phát triển feature.
+34-35 của M6; full local QA M4+M5+M6 và Deploy Gate 2 được gộp trong Ngày 36.
+Producer Membership/PT/expiry và hardening được xếp vào Ngày 37 của M7; Ngày 38
+QA riêng role-management và Ngày 39 là final regression.
 
 Phạm vi đầu dùng bảng `notifications`, REST polling mỗi 45 giây và refetch khi
 cửa sổ lấy lại focus. Admin, Member và PT có chuông, badge chưa đọc, dropdown,

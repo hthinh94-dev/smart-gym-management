@@ -1498,7 +1498,7 @@ frontend; không thay đổi API contract hoặc mã lỗi nghiệp vụ.
 Flyway giữ 15 migration. Recommendation API, orchestration AI và transaction lưu
 Workout Plan DRAFT đã được hiện thực trong source Ngày 27; Postman đã bổ sung
 flow generate/latest và các nhánh lỗi. Full source regression đã pass; evidence
-manual/provider-mock E2E và tag M5 vẫn chờ quality gate Ngày 31.
+manual/provider-mock E2E và tag M5 được dời sang quality gate chung M4+M5+M6 tại Ngày 36.
 
 ## 4.21. Validator dùng chung và fallback Recommendation Ngày 29
 
@@ -1535,7 +1535,7 @@ lỗi rõ ràng và không mở thao tác kích hoạt giáo án.
 Kết quả kiểm thử Ngày 30: targeted Backend **22/22**, Recommendation integration
 **5/5**, full Backend **518/518**, full Frontend **226/226**, Vite production build
 thành công và Flyway validate **15 migration**. Manual localhost, provider-mock E2E,
-evidence, Postman và tag M5 được giữ lại cho quality gate Ngày 31, không gộp vào
+evidence, Postman và tag M5 được dời sang quality gate chung M4+M5+M6 tại Ngày 36, không gộp vào
 kết quả coding của Ngày 30.
 
 ## 4.22. Hiện thực Workout Log backend Ngày 32
@@ -1573,8 +1573,8 @@ contract và integration MySQL 3/3. Full Backend regression đạt **534/534**,
 Flyway validate **15 migration** và Hibernate khởi động thành công. Full Frontend
 regression đạt **234/234** trên 53 test files và Vite production build pass.
 Đây là kết quả coding, automated verification và cập nhật Postman collection;
-manual localhost, evidence và quality gate M6 vẫn được đánh giá ở các ngày tiếp
-theo, không ghi nhận trước.
+manual localhost, evidence và quality gate M4+M5+M6 được gộp để đánh giá tại Ngày
+36, không ghi nhận pass quality gate trước.
 
 ## Phần thiết kế tương lai - Notification Center M6/M7
 
@@ -1592,6 +1592,7 @@ thông báo dùng chung giữa ba layout, poll 45 giây và refetch khi focus.
 WebSocket, SSE, broker, push, email/SMS và microservice riêng được giữ cho hướng
 phát triển sau MVP.
 
-Kế hoạch triển khai chia hai phần: nền persistence/API/UI ở Ngày 34 M6; producer
-và hardening ở Ngày 37 M7; full QA ở Ngày 35 và 39. Chưa có test result,
+Kế hoạch triển khai chia hai phần: nền persistence/API/UI ở Ngày 34-35 M6;
+full local QA M4+M5+M6 và Deploy Gate 2 ở Ngày 36; producer và hardening ở Ngày
+37 M7; QA role-management ở Ngày 38 và final regression ở Ngày 39. Chưa có test result,
 screenshot triển khai hoặc tuyên bố chức năng hoạt động trong phiên bản hiện tại.
