@@ -77,6 +77,7 @@ public class WorkoutPlanQueryService {
     private WorkoutPlanExerciseResponse toExerciseResponse(WorkoutPlanExercise planExercise) {
         return new WorkoutPlanExerciseResponse(
                 planExercise.getExercise().getId(),
+                planExercise.getId(),
                 planExercise.getExercise().getName(),
                 planExercise.getExerciseOrder().intValue(),
                 planExercise.getPlannedSets().intValue(),

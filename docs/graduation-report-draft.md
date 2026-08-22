@@ -1538,6 +1538,44 @@ thành công và Flyway validate **15 migration**. Manual localhost, provider-mo
 evidence, Postman và tag M5 được giữ lại cho quality gate Ngày 31, không gộp vào
 kết quả coding của Ngày 30.
 
+## 4.22. Hiện thực Workout Log backend Ngày 32
+
+Ngày 32 hiện thực lớp ghi nhận kết quả tập luyện trên hai bảng `workout_sessions`
+và `workout_logs` đã có trong Flyway V5. `WorkoutSession` gom các log của cùng
+Member trong một ngày và được bảo vệ bởi unique key `(member_id, session_date)`.
+`WorkoutLog` dùng unique key `(member_id, log_date, exercise_id)` để thực hiện
+update-in-place theo BR-19; composite foreign key tới Session đồng thời bảo đảm
+Member và ngày của log không bị lệch khỏi session.
+
+API `POST /api/v1/member/workout-logs` lấy định danh Member từ
+`AuthenticatedUserPrincipal`, không tin ID do client tự gửi. Service kiểm tra
+AccountStatusGuard, SubscriptionGuard, detail thuộc Workout Plan `ACTIVE` của chính
+Member, `exerciseId` khớp detail và ngày log không ở tương lai theo timezone
+`Asia/Ho_Chi_Minh`. Các giá trị actual được giới hạn theo BR-09B: sets `1..10`,
+reps `1..100`, RPE `1..10` và weight không âm. Bản ghi mới trả `201 Created`; bản
+ghi cùng Member/ngày/bài tập được cập nhật tại chỗ và trả `200 OK`. Unique constraint
+ở database và ánh xạ lỗi cạnh tranh sang `CON-001` bảo vệ hai request đồng thời.
+
+Hai API đọc là `GET /api/v1/member/workout-logs` với phân trang/lọc ngày và
+`GET /api/v1/member/workout-logs/exercises/{exerciseId}` để tổng hợp lịch sử theo
+bài tập. Các API đọc chỉ kiểm tra trạng thái tài khoản, không khóa lịch sử khi
+subscription hết hạn. Exercise inactive vẫn được đọc qua lịch sử để không làm mất
+ngữ nghĩa dữ liệu đã phát sinh. Các repository đều owner-scoped theo principal;
+không tạo Entity hay truy vấn N+1 ngoài phạm vi schema đã chốt.
+
+Frontend bổ sung route `/member/workout-log`, form ghi kết quả, lọc theo ngày,
+lịch sử phân trang và các trạng thái loading/error/empty. Current Workout Plan
+trả `workoutPlanDetailId` cho từng exercise để frontend gửi đúng detail sở hữu;
+frontend không cho người dùng tự nhập detail ID.
+
+Kiểm thử Ngày 32 đạt **29/29 targeted Backend** gồm service, controller, plan
+contract và integration MySQL 3/3. Full Backend regression đạt **534/534**,
+Flyway validate **15 migration** và Hibernate khởi động thành công. Full Frontend
+regression đạt **234/234** trên 53 test files và Vite production build pass.
+Đây là kết quả coding, automated verification và cập nhật Postman collection;
+manual localhost, evidence và quality gate M6 vẫn được đánh giá ở các ngày tiếp
+theo, không ghi nhận trước.
+
 ## Phần thiết kế tương lai - Notification Center M6/M7
 
 Phần này là thiết kế được phê duyệt, chưa thuộc kết quả hiện thực. Hệ thống dự

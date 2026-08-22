@@ -7,6 +7,7 @@ export type WorkoutPlanStatus = typeof WORKOUT_PLAN_STATUSES[number];
 
 export interface WorkoutPlanExercise {
     exerciseId: number;
+    workoutPlanDetailId?: number;
     exerciseName: string;
     exerciseOrder: number;
     plannedSets: number;

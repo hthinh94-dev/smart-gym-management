@@ -1,8 +1,8 @@
 {
   "info": {
     "_postman_id": "97c29ec9-3170-4e38-9395-b1653996e1e8",
-    "name": "Smart Gym - Local API Verification through Day 24",
-    "description": "Local verification through M4 Day 24: Auth/RBAC, Profile/Progress, Membership/PT, Exercise Library, Current Workout Plan and Plan Activation. Fill local-only variables before running protected folders. Do not commit real credentials or tokens.",
+    "name": "Smart Gym - Local API Verification through Day 32",
+    "description": "Local verification through M6 Day 32: Auth/RBAC, Profile/Progress, Membership/PT, Exercise Library, Workout Plan, Recommendation and Workout Log. Fill local-only variables before running protected folders. Do not commit real credentials or tokens.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
@@ -76,6 +76,14 @@
     },
     {
       "key": "renewalRequestId",
+      "value": ""
+    },
+    {
+      "key": "workoutPlanDetailId",
+      "value": ""
+    },
+    {
+      "key": "workoutLogDate",
       "value": ""
     },
     {
@@ -2252,6 +2260,69 @@
           "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
             "pm.test('AI/fallback failure is either success or AI-001', () => pm.expect([200, 502]).to.include(pm.response.code));",
             "if (pm.response.code === 502) pm.expect(pm.response.json().errorCode).to.eql('AI-001');"
+          ] } }]
+        }
+      ]
+    },
+    {
+      "name": "Day 32 - Workout Log",
+      "description": "Set workoutLogDate to a non-future business date. Request 01 captures workoutPlanDetailId from the current plan before the write requests.",
+      "item": [
+        {
+          "name": "01 - Current Plan Provides Workout Detail ID",
+          "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{memberToken}}" }], "url": "{{baseUrl}}/member/workout-plans/current" },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Current plan returns HTTP 200', () => pm.response.to.have.status(200));",
+            "const body = pm.response.json(); const exercise = body.data.workoutSchedule.flatMap(day => day.exercises)[0]; pm.expect(exercise.workoutPlanDetailId).to.be.a('number'); pm.collectionVariables.set('workoutPlanDetailId', exercise.workoutPlanDetailId); pm.collectionVariables.set('exerciseId', exercise.exerciseId);"
+          ] } }]
+        },
+        {
+          "name": "02 - Create Workout Log 201",
+          "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{memberToken}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"exerciseId\": {{exerciseId}},\n  \"workoutPlanDetailId\": {{workoutPlanDetailId}},\n  \"logDate\": \"{{workoutLogDate}}\",\n  \"actualSets\": 4,\n  \"actualReps\": 10,\n  \"weightUsedKg\": 22.5,\n  \"actualRpe\": 8\n}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/member/workout-logs" },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Create log returns HTTP 201', () => pm.response.to.have.status(201)); pm.expect(pm.response.json().success).to.eql(true);"
+          ] } }]
+        },
+        {
+          "name": "03 - Update Same-Day Workout Log 200",
+          "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{memberToken}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"exerciseId\": {{exerciseId}},\n  \"workoutPlanDetailId\": {{workoutPlanDetailId}},\n  \"logDate\": \"{{workoutLogDate}}\",\n  \"actualSets\": 5,\n  \"actualReps\": 8,\n  \"weightUsedKg\": 25,\n  \"actualRpe\": 8.5\n}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/member/workout-logs" },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Update same-day log returns HTTP 200', () => pm.response.to.have.status(200)); pm.expect(pm.response.json().success).to.eql(true);"
+          ] } }]
+        },
+        {
+          "name": "04 - History With Date Filter",
+          "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{memberToken}}" }], "url": "{{baseUrl}}/member/workout-logs?page=0&size=10&startDate={{workoutLogDate}}&endDate={{workoutLogDate}}" },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('History returns HTTP 200', () => pm.response.to.have.status(200)); pm.expect(pm.response.json().data.content).to.be.an('array');"
+          ] } }]
+        },
+        {
+          "name": "05 - Exercise History",
+          "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{memberToken}}" }], "url": "{{baseUrl}}/member/workout-logs/exercises/{{exerciseId}}" },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Exercise history returns HTTP 200', () => pm.response.to.have.status(200)); pm.expect(pm.response.json().data.history).to.be.an('array');"
+          ] } }]
+        },
+        {
+          "name": "06 - Invalid Actual Values VAL-001",
+          "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{memberToken}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\"exerciseId\": {{exerciseId}}, \"workoutPlanDetailId\": {{workoutPlanDetailId}}, \"logDate\": \"{{workoutLogDate}}\", \"actualSets\": 11, \"actualReps\": 0, \"weightUsedKg\": -1, \"actualRpe\": 11}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/member/workout-logs" },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Invalid actual values return HTTP 400', () => pm.response.to.have.status(400)); pm.expect(pm.response.json().errorCode).to.eql('VAL-001');"
+          ] } }]
+        },
+        {
+          "name": "07 - Missing Token ACC-005",
+          "request": { "method": "GET", "header": [], "url": "{{baseUrl}}/member/workout-logs" },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Missing token returns HTTP 401', () => pm.response.to.have.status(401)); pm.expect(pm.response.json().errorCode).to.eql('ACC-005');"
+          ] } }]
+        },
+        {
+          "name": "08 - Admin Wrong Role AUTH-002",
+          "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }], "url": "{{baseUrl}}/member/workout-logs" },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Admin receives HTTP 403', () => pm.response.to.have.status(403)); pm.expect(pm.response.json().errorCode).to.eql('AUTH-002');"
           ] } }]
         }
       ]

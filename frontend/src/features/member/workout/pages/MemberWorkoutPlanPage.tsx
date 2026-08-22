@@ -99,6 +99,7 @@ export function MemberWorkoutPlanPage() {
         </div>}
         {query.data && <div className="workout-plan-content">
             <WorkoutPlanHeader plan={query.data} />
+            <Link className="workout-log-link" to="/member/workout-log">Ghi nhật ký tập luyện</Link>
             {query.data.workoutSchedule.length > 0
                 ? <div className="workout-schedule">{query.data.workoutSchedule.map((day) => <WorkoutDaySection key={day.dayNumber} day={day} />)}</div>
                 : <section className="workout-state workout-empty-state"><h2>Giáo án chưa có buổi tập</h2><p>Thông tin buổi tập sẽ được cập nhật sau</p></section>}

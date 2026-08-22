@@ -23,6 +23,8 @@ import com.thinh.smartgym.exercise.dto.ExerciseResponse;
 import com.thinh.smartgym.workout.plan.dto.WorkoutPlanCurrentResponse;
 import com.thinh.smartgym.workout.plan.dto.WorkoutPlanActivationResponse;
 import com.thinh.smartgym.recommendation.dto.RecommendationResponse;
+import com.thinh.smartgym.workout.log.dto.WorkoutLogHistoryResponse;
+import com.thinh.smartgym.workout.log.dto.WorkoutLogResponse;
 import io.swagger.v3.oas.annotations.media.Schema;
 
 /**
@@ -141,5 +143,19 @@ public final class OpenApiResponseSchemas {
 
     @Schema(name = "RecommendationSuccessResponse")
     public static final class RecommendationSuccessResponse extends ApiResponse<RecommendationResponse> {
+    }
+
+    @Schema(name = "WorkoutLogSuccessResponse")
+    public static final class WorkoutLogSuccessResponse extends ApiResponse<WorkoutLogResponse> {
+    }
+
+    @Schema(name = "WorkoutLogPageSuccessResponse")
+    public static final class WorkoutLogPageSuccessResponse
+            extends ApiResponse<PageResponse<WorkoutLogResponse>> {
+    }
+
+    @Schema(name = "WorkoutLogHistorySuccessResponse")
+    public static final class WorkoutLogHistorySuccessResponse
+            extends ApiResponse<WorkoutLogHistoryResponse> {
     }
 }

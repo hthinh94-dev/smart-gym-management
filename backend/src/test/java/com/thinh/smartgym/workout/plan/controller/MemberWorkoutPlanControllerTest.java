@@ -216,7 +216,7 @@ class MemberWorkoutPlanControllerTest {
         return new WorkoutPlanCurrentResponse(900L, "M4 Strength", WorkoutPlanStatus.ACTIVE,
                 WorkoutPlanSource.MANUAL, Instant.parse("2026-08-15T03:00:00Z"),
                 List.of(new WorkoutDayResponse(1, "Lower", "Legs", List.of(
-                        new WorkoutPlanExerciseResponse(1L, "Barbell Squat", 1, 4, 8,
+                        new WorkoutPlanExerciseResponse(1L, 1055L, "Barbell Squat", 1, 4, 8,
                                 new BigDecimal("8.0"), 120, null)
                 ))));
     }

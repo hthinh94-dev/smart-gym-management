@@ -1,0 +1,8 @@
+import type { WorkoutLogPage } from "../types/workoutLog.types";
+
+function date(value: string) { return new Intl.DateTimeFormat("vi-VN").format(new Date(`${value}T00:00:00`)); }
+export function WorkoutLogHistoryTable({ page, isFetching, onPageChange }: { page?: WorkoutLogPage; isFetching: boolean; onPageChange: (page: number) => void }) {
+    const totalPages = Math.max(page?.totalPages ?? 0, 1);
+    const currentPage = page?.currentPage ?? 0;
+    return <section className="workout-log-history-section" aria-labelledby="workout-log-history-title"><div className="member-section-heading"><p>Lịch sử cá nhân</p><h2 id="workout-log-history-title">Các lần ghi nhận gần đây</h2></div>{!page || page.content.length === 0 ? <p className="workout-log-empty">Chưa có nhật ký trong khoảng thời gian đã chọn</p> : <div className="workout-log-table-wrap"><table><thead><tr><th>Ngày</th><th>Bài tập</th><th>Set × Reps</th><th>Khối lượng</th><th>RPE</th><th>Ghi chú</th></tr></thead><tbody>{page.content.map((item) => <tr key={item.logId}><td>{date(item.logDate)}</td><td><strong>{item.exerciseName}</strong></td><td>{item.actualSets} × {item.actualReps}</td><td>{item.weightUsedKg.toFixed(1)} kg</td><td>{item.actualRpe}</td><td>{item.notes || "--"}</td></tr>)}</tbody></table></div>}<footer className="workout-log-pagination"><span>Trang <strong>{currentPage + 1}</strong> / <strong>{totalPages}</strong></span><div><button type="button" disabled={currentPage === 0 || isFetching} onClick={() => onPageChange(currentPage - 1)}>Trước</button><button type="button" disabled={currentPage + 1 >= totalPages || isFetching} onClick={() => onPageChange(currentPage + 1)}>Sau</button></div></footer></section>;
+}

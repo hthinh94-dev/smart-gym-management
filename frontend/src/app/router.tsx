@@ -15,6 +15,7 @@ import { MemberBodyProgressPage } from "../features/member/progress/pages/Member
 import { MemberRecommendationPage } from "../features/member/recommendation/pages/MemberRecommendationPage";
 import { MemberSubscriptionPage } from "../features/membership/subscription/pages/MemberSubscriptionPage";
 import { MemberWorkoutPlanPage } from "../features/member/workout/pages/MemberWorkoutPlanPage";
+import { MemberWorkoutLogPage } from "../features/member/workout-log/pages/MemberWorkoutLogPage";
 import { PtExpiringSubscriptionsPage } from "../features/pt/subscriptions/pages/PtExpiringSubscriptionsPage";
 import { AdminLayout } from "../layouts/AdminLayout";
 import { MemberLayout } from "../layouts/MemberLayout";
@@ -52,6 +53,7 @@ export function AppRouter() {
                         <Route path="recommendations" element={<MemberRecommendationPage />} />
                         <Route path="subscription" element={<MemberSubscriptionPage />} />
                         <Route path="workout" element={<MemberWorkoutPlanPage />} />
+                        <Route path="workout-log" element={<MemberWorkoutLogPage />} />
                     </Route>
                 </Route>
                 <Route element={<RoleRoute allowedRoles={["ROLE_PT"]} />}>

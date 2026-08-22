@@ -1729,6 +1729,7 @@ Nếu Fallback được kích hoạt do AI trả sai JSON Schema, chứa `exerci
         "exercises": [
           {
             "exerciseId": 12,
+            "workoutPlanDetailId": 1055,
             "exerciseName": "Dumbbell Bench Press",
             "exerciseOrder": 1,
             "plannedSets": 4,
@@ -1749,6 +1750,10 @@ Nếu Fallback được kích hoạt do AI trả sai JSON Schema, chứa `exerci
 từ JWT principal và không nhận `memberId` từ query/path. Truy vấn current plan
 không phụ thuộc Subscription còn hiệu lực và vẫn trả Exercise đã inactive nếu
 bài tập đang được tham chiếu bởi giáo án lịch sử.
+
+Mỗi exercise trong `workoutSchedule` cũng trả `workoutPlanDetailId`; frontend dùng
+trường này để gửi đúng detail sở hữu khi ghi log, không cho người dùng tự nhập ID
+tùy ý.
 
 **Response lỗi - Không tìm thấy giáo án ACTIVE (HTTP 404 Not Found):**
 ```json

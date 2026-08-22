@@ -14,6 +14,7 @@ function isEquipmentArray(value: unknown): value is Equipment[] {
 function isWorkoutPlanExercise(value: unknown): value is WorkoutPlanExercise {
     return isRecord(value)
         && Number.isInteger(value.exerciseId) && value.exerciseId > 0
+        && (value.workoutPlanDetailId === undefined || (Number.isInteger(value.workoutPlanDetailId) && value.workoutPlanDetailId > 0))
         && typeof value.exerciseName === "string" && value.exerciseName.trim().length > 0
         && Number.isInteger(value.exerciseOrder) && value.exerciseOrder > 0
         && Number.isInteger(value.plannedSets) && value.plannedSets >= 1 && value.plannedSets <= 5

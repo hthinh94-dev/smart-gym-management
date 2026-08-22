@@ -1153,3 +1153,32 @@ tiếp tục được thực hiện trong quality gate Ngày 31 theo kế hoạc
 **Kết luận Ngày 30:** Persist và frontend integration của M5 đã đạt quality gate
 coding, gồm rollback database thực tế sau lỗi flush. Manual localhost,
 provider-mock E2E, Postman/evidence và tag M4/M5 vẫn thuộc Ngày 31 theo kế hoạch.
+
+### Trạng thái thực hiện Ngày 32 - 23/08/2026
+
+- [x] Backend hiện thực Workout Log trên schema Flyway V5 có sẵn, không tạo migration
+  hoặc bảng trùng; mapping gồm `WorkoutSession` theo `(member_id, session_date)` và
+  `WorkoutLog` theo khóa nghiệp vụ `(member_id, log_date, exercise_id)`.
+- [x] `POST /api/v1/member/workout-logs` lấy Member ID từ principal, yêu cầu
+  AccountStatusGuard và SubscriptionGuard, chỉ nhận detail thuộc plan `ACTIVE` của
+  Member, kiểm tra `exerciseId`, ngày nghiệp vụ Asia/Ho_Chi_Minh và giới hạn BR-09B.
+  Log mới trả HTTP 201; log trùng cùng member/ngày/bài tập cập nhật tại chỗ và trả
+  HTTP 200. Unique constraint và xử lý `CON-001` bảo vệ cạnh tranh ghi đồng thời.
+- [x] `GET /api/v1/member/workout-logs` hỗ trợ phân trang và lọc khoảng ngày; lịch sử
+  không yêu cầu subscription còn hiệu lực. `GET /api/v1/member/workout-logs/exercises/{exerciseId}`
+  giữ tên exercise trong lịch sử kể cả khi exercise đã inactive.
+- [x] OpenAPI đã công khai response schema cho ba endpoint; repository truy vấn
+  owner-scoped, không nhận member ID từ client và không tạo N+1 trong các luồng đọc.
+- [x] Backend targeted Workout Log đạt **29/29**: service/controller, plan
+  contract và integration MySQL. Full Backend regression đạt **534/534**, Flyway validate
+  **15 migration** và Hibernate khởi động thành công.
+- [x] Current Workout Plan trả `workoutPlanDetailId` cho từng exercise; frontend
+  dùng trường này để gửi log đúng detail thuộc giáo án ACTIVE, không nhận ID tùy ý
+  từ người dùng.
+- [x] Frontend có route `/member/workout-log`, form ghi kết quả, lọc ngày,
+  lịch sử phân trang và loading/error/empty state; full regression đạt **234/234**
+  test trên 53 test files và Vite production build thành công.
+
+**Kết luận Ngày 32:** Source backend/frontend, contract current-plan/workout-log
+và Postman folder Ngày 32 đã đồng bộ trong phạm vi coding. Manual localhost,
+evidence và quality gate M6 tiếp tục theo các ngày 34-35; chưa tuyên bố hoàn tất M6.
