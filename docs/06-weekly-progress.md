@@ -1184,3 +1184,20 @@ M4+M5+M6 tại Ngày 36.
 và Postman folder Ngày 32 đã đồng bộ trong phạm vi coding. Manual localhost,
 evidence và quality gate M4+M5+M6 được gộp tại Ngày 36; Ngày 32 chỉ ghi nhận
 coding và automated verification, chưa tuyên bố pass quality gate.
+
+## Ngày 33 — Progress Analytics API (24/08/2026)
+
+- [x] Thêm `GET /api/v1/member/body-progress/analytics` với bộ lọc tùy chọn
+  `startDate`/`endDate`, lấy Member ID từ JWT principal và chặn khoảng ngày đảo.
+- [x] Trả `timeseries` cân nặng, `workoutFrequencyByWeek` theo tuần ISO và
+  `weightProgressByExercise` với max weight theo exercise/ngày.
+- [x] Tần suất chỉ đếm `logDate` phân biệt, dữ liệu owner-scoped, hỗ trợ empty
+  result và dùng truy vấn log theo khoảng ngày, không tạo N+1 query.
+- [x] OpenAPI công bố response/error contract; Body Progress và Workout Log
+  repository hỗ trợ lọc khoảng ngày.
+- [x] Targeted Backend đạt **13/13 test pass**, gồm service grouping/date range,
+  controller/security/OpenAPI và integration MySQL với dữ liệu Workout Log thật.
+
+**Kết luận Ngày 33:** Backend Progress Analytics đã hoàn thành đúng phạm vi
+source và targeted verification. Frontend charts, Postman và dashboard integration
+tiếp tục theo Ngày 34; chưa commit trong lượt này.

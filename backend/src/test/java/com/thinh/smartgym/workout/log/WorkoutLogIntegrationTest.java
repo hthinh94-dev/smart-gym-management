@@ -29,6 +29,8 @@ import com.thinh.smartgym.workout.log.entity.WorkoutLog;
 import com.thinh.smartgym.workout.log.repository.WorkoutLogRepository;
 import com.thinh.smartgym.workout.log.repository.WorkoutSessionRepository;
 import com.thinh.smartgym.workout.log.service.WorkoutLogService;
+import com.thinh.smartgym.progress.dto.ProgressAnalyticsResponse;
+import com.thinh.smartgym.progress.service.ProgressAnalyticsService;
 import com.thinh.smartgym.workout.plan.entity.WorkoutDay;
 import com.thinh.smartgym.workout.plan.entity.WorkoutPlan;
 import com.thinh.smartgym.workout.plan.entity.WorkoutPlanExercise;
@@ -57,6 +59,7 @@ class WorkoutLogIntegrationTest {
     private static final ZoneId BUSINESS_ZONE = ZoneId.of("Asia/Ho_Chi_Minh");
 
     @Autowired private WorkoutLogService service;
+    @Autowired private ProgressAnalyticsService progressAnalyticsService;
     @Autowired private UserRepository userRepository;
     @Autowired private ExerciseRepository exerciseRepository;
     @Autowired private WorkoutPlanRepository planRepository;
@@ -91,6 +94,17 @@ class WorkoutLogIntegrationTest {
         assertThat(logRepository.count()).isEqualTo(1);
         assertThat(sessionRepository.count()).isEqualTo(1);
         assertThat(updated.response().actualSets()).isEqualTo(5);
+
+        ProgressAnalyticsResponse analytics = progressAnalyticsService.getAnalytics(
+                principal, today, today);
+        assertThat(analytics.timeseries()).isEmpty();
+        assertThat(analytics.workoutFrequencyByWeek()).singleElement().satisfies(week -> {
+            assertThat(week.trainingDays()).isEqualTo(1);
+            assertThat(week.weekStartDate()).isEqualTo(today.with(java.time.DayOfWeek.MONDAY));
+        });
+        assertThat(analytics.weightProgressByExercise()).singleElement()
+                .extracting(value -> value.points().get(0).maxWeightUsedKg())
+                .isEqualTo(new BigDecimal("22.5"));
 
         exercise.deactivate();
         exerciseRepository.saveAndFlush(exercise);

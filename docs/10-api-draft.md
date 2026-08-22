@@ -2153,6 +2153,61 @@ Frontend dùng phần tử đầu tiên của mảng `data` làm cân nặng ban
 Analytics theo tuần, bộ lọc khoảng ngày và kết hợp Workout Log thuộc giai đoạn
 Progress Analytics sau M2, không nằm trong endpoint nền Ngày 14.
 
+### GET /api/v1/member/body-progress/analytics
+**Mô tả:** Lấy dữ liệu phân tích tiến độ của Member hiện hành, gồm chuỗi cân
+nặng, số ngày có log trong từng tuần ISO và mức tạ tối đa theo bài tập/ngày.
+
+**Headers:**
+- `Authorization: Bearer <token>` (Role: MEMBER)
+
+**Query Parameters:**
+- `startDate` (tùy chọn): ngày bắt đầu, định dạng `yyyy-MM-dd`.
+- `endDate` (tùy chọn): ngày kết thúc, định dạng `yyyy-MM-dd`.
+
+Nếu chỉ truyền một đầu mút, hệ thống lọc một phía; nếu không truyền, hệ thống
+trả toàn bộ dữ liệu thuộc Member. `startDate` không được sau `endDate`.
+
+**Response thành công (HTTP 200 OK):**
+```json
+{
+  "success": true,
+  "message": "Lấy dữ liệu phân tích tiến độ thành công",
+  "data": {
+    "timeseries": [{ "recordDate": "2026-08-17", "weightKg": 72.5 }],
+    "workoutFrequencyByWeek": [{
+      "isoWeekYear": 2026,
+      "isoWeek": 34,
+      "weekStartDate": "2026-08-17",
+      "weekEndDate": "2026-08-23",
+      "trainingDays": 2
+    }],
+    "weightProgressByExercise": [{
+      "exerciseId": 12,
+      "exerciseName": "Dumbbell Bench Press",
+      "points": [{ "logDate": "2026-08-17", "maxWeightUsedKg": 22.5 }]
+    }]
+  }
+}
+```
+
+`trainingDays` đếm số `logDate` phân biệt trong tuần ISO, không đếm số dòng
+exercise log. `maxWeightUsedKg` là giá trị lớn nhất trong cùng exercise/ngày.
+Các truy vấn đều owner-scoped theo JWT principal và trả mảng rỗng khi Member
+chưa có dữ liệu.
+
+**Response lỗi - Khoảng ngày không hợp lệ (HTTP 400 Bad Request):**
+```json
+{
+  "success": false,
+  "errorCode": "VAL-001",
+  "message": "Khoảng ngày tiến độ không hợp lệ.",
+  "details": {
+    "field": "dateRange",
+    "constraint": "startDate không được sau endDate."
+  }
+}
+```
+
 ---
 
 ## 11. Admin API
@@ -2359,6 +2414,7 @@ Các ràng buộc NFR áp dụng chéo: NFR-01 cho API nội bộ; NFR-03 cho ph
 | `GET /api/v1/member/workout-logs/exercises/{exerciseId}` | FR-PROGRESS-04 | UC-09 | BR-13 |
 | `POST /api/v1/member/body-progress` | FR-PROGRESS-01, FR-PROGRESS-02 | UC-09 | BR-13, BR-22 |
 | `GET /api/v1/member/body-progress` | FR-PROGRESS-03 | UC-09 | BR-13 |
+| `GET /api/v1/member/body-progress/analytics` | FR-PROGRESS-03, FR-PROGRESS-04 | UC-09 | BR-13, BR-22 |
 | `GET /api/v1/admin/users` | FR-ADMIN-01 | — | BR-03 |
 | `PATCH /api/v1/admin/users/{id}/lock` | FR-AUTH-03, FR-ADMIN-02 | UC-10 | BR-03, BR-16, BR-21 |
 | `PATCH /api/v1/admin/users/{id}/unlock` | FR-AUTH-03, FR-ADMIN-02 | UC-10 | BR-03, BR-16, BR-21 |

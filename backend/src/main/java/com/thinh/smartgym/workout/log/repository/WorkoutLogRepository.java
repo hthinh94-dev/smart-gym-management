@@ -30,6 +30,18 @@ public interface WorkoutLogRepository extends JpaRepository<WorkoutLog, Long> {
     @Query("SELECT log FROM WorkoutLog log WHERE log.member.id = :memberId AND log.exercise.id = :exerciseId ORDER BY log.logDate ASC, log.id ASC")
     List<WorkoutLog> findExerciseHistory(@Param("memberId") Long memberId, @Param("exerciseId") Long exerciseId);
 
+    @EntityGraph(attributePaths = "exercise")
+    @Query("""
+            SELECT log FROM WorkoutLog log
+            WHERE log.member.id = :memberId
+              AND (:startDate IS NULL OR log.logDate >= :startDate)
+              AND (:endDate IS NULL OR log.logDate <= :endDate)
+            ORDER BY log.logDate ASC, log.id ASC
+            """)
+    List<WorkoutLog> findForAnalytics(@Param("memberId") Long memberId,
+                                      @Param("startDate") LocalDate startDate,
+                                      @Param("endDate") LocalDate endDate);
+
     @Query("SELECT log FROM WorkoutLog log WHERE log.member.id = :memberId AND log.logDate = :logDate AND log.exercise.id = :exerciseId")
     Optional<WorkoutLog> findByMemberDateExercise(@Param("memberId") Long memberId,
                                                    @Param("logDate") LocalDate logDate,

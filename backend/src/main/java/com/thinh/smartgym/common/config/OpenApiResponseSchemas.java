@@ -19,6 +19,7 @@ import com.thinh.smartgym.membership.subscription.dto.CancelRenewalRequestRespon
 import com.thinh.smartgym.membership.subscription.dto.RenewalRequestResponse;
 import com.thinh.smartgym.membership.subscription.dto.ExpiringSubscriptionResponse;
 import com.thinh.smartgym.progress.dto.BodyProgressResponse;
+import com.thinh.smartgym.progress.dto.ProgressAnalyticsResponse;
 import com.thinh.smartgym.exercise.dto.ExerciseResponse;
 import com.thinh.smartgym.workout.plan.dto.WorkoutPlanCurrentResponse;
 import com.thinh.smartgym.workout.plan.dto.WorkoutPlanActivationResponse;
@@ -56,6 +57,11 @@ public final class OpenApiResponseSchemas {
 
     public static final class BodyProgressListSuccessResponse
             extends ApiResponse<java.util.List<BodyProgressResponse>> {
+    }
+
+    @Schema(name = "ProgressAnalyticsSuccessResponse")
+    public static final class ProgressAnalyticsSuccessResponse
+            extends ApiResponse<ProgressAnalyticsResponse> {
     }
 
     @Schema(name = "MembershipPackageSuccessResponse")

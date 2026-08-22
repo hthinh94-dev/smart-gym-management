@@ -1576,6 +1576,23 @@ regression đạt **234/234** trên 53 test files và Vite production build pass
 manual localhost, evidence và quality gate M4+M5+M6 được gộp để đánh giá tại Ngày
 36, không ghi nhận pass quality gate trước.
 
+## 4.23. Progress Analytics API Ngày 33
+
+Backend bổ sung `GET /api/v1/member/body-progress/analytics` với bộ lọc tùy chọn
+theo `startDate` và `endDate`. Dữ liệu được lấy theo Member ID trong JWT principal
+và gồm ba chuỗi: `timeseries` cân nặng, `workoutFrequencyByWeek` theo tuần ISO
+và `weightProgressByExercise` với mức tạ tối đa theo exercise/ngày.
+
+Tần suất tập được tính theo số ngày `logDate` phân biệt, không đếm số dòng log
+của từng exercise. Các truy vấn đều giới hạn theo owner và khoảng ngày, exercise
+đã inactive vẫn giữ tên trong dữ liệu lịch sử. Khoảng ngày đảo trả `VAL-001`, còn
+Member chưa có dữ liệu nhận các mảng rỗng theo response contract.
+
+Targeted Backend đạt **13/13 test pass**, gồm grouping ISO week, max weight,
+ownership, date range, empty data, controller/security/OpenAPI và integration
+MySQL với dữ liệu Workout Log thật. Frontend chart và dashboard integration được
+giữ cho Ngày 34.
+
 ## Phần thiết kế tương lai - Notification Center M6/M7
 
 Phần này là thiết kế được phê duyệt, chưa thuộc kết quả hiện thực. Hệ thống dự

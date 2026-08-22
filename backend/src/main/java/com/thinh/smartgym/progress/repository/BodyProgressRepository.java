@@ -50,4 +50,15 @@ public interface BodyProgressRepository extends JpaRepository<BodyProgress, Long
     Optional<BodyProgress> findByMember_IdAndRecordDate(Long memberId, LocalDate recordDate);
 
     List<BodyProgress> findByMember_IdOrderByRecordDateAsc(Long memberId);
+
+    @Query("""
+            SELECT progress FROM BodyProgress progress
+            WHERE progress.member.id = :memberId
+              AND (:startDate IS NULL OR progress.recordDate >= :startDate)
+              AND (:endDate IS NULL OR progress.recordDate <= :endDate)
+            ORDER BY progress.recordDate ASC
+            """)
+    List<BodyProgress> findForAnalytics(@Param("memberId") Long memberId,
+                                       @Param("startDate") LocalDate startDate,
+                                       @Param("endDate") LocalDate endDate);
 }

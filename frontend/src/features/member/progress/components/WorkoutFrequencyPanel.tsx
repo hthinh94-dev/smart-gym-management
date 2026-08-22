@@ -1,0 +1,7 @@
+import type { WorkoutFrequencyPoint } from "../types/progressAnalytics.types";
+
+function label(value: string) { const [year, month, day] = value.split("-"); return `${day}/${month}`; }
+export function WorkoutFrequencyPanel({ data, isLoading, error, onRetry }: { data?: WorkoutFrequencyPoint[]; isLoading: boolean; error?: string; onRetry?: () => void }) {
+    const max = Math.max(...(data ?? []).map((item) => item.trainingDays), 1);
+    return <section className="analytics-panel" aria-labelledby="workout-frequency-title"><div className="member-section-heading"><p>Thói quen tập luyện</p><h2 id="workout-frequency-title">Tần suất theo tuần</h2></div>{isLoading && <p className="analytics-state" role="status">Đang tải tần suất tập luyện</p>}{error && <div className="analytics-error" role="alert"><span>{error}</span><button type="button" onClick={onRetry}>Thử lại</button></div>}{!isLoading && !error && (!data || data.length === 0) && <p className="analytics-state">Chưa có dữ liệu tần suất tập luyện</p>}{!isLoading && !error && data && data.length > 0 && <div className="frequency-chart" aria-label="Biểu đồ tần suất tập luyện theo tuần">{data.map((item) => <div className="frequency-column" key={`${item.isoWeekYear}-${item.isoWeek}`}><span>{item.trainingDays}</span><div className="frequency-bar-track"><div className="frequency-bar" style={{ height: `${Math.max((item.trainingDays / max) * 100, 4)}%` }} /></div><small>Tuần {label(item.weekStartDate)}</small></div>)}</div>}</section>;
+}

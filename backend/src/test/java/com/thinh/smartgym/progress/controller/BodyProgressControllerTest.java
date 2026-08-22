@@ -6,7 +6,9 @@ import com.thinh.smartgym.auth.entity.UserRole;
 import com.thinh.smartgym.common.enums.AccountStatus;
 import com.thinh.smartgym.common.enums.RoleName;
 import com.thinh.smartgym.progress.dto.BodyProgressResponse;
+import com.thinh.smartgym.progress.dto.ProgressAnalyticsResponse;
 import com.thinh.smartgym.progress.service.BodyProgressService;
+import com.thinh.smartgym.progress.service.ProgressAnalyticsService;
 import com.thinh.smartgym.security.AuthenticatedUserPrincipal;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -23,6 +25,7 @@ import java.time.LocalDate;
 import java.util.List;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -41,6 +44,9 @@ class BodyProgressControllerTest {
 
     @MockitoBean
     private BodyProgressService bodyProgressService;
+
+    @MockitoBean
+    private ProgressAnalyticsService progressAnalyticsService;
 
     @Test
     @DisplayName("POST Body Progress trả response an toàn")
@@ -101,13 +107,40 @@ class BodyProgressControllerTest {
     }
 
     @Test
-    @DisplayName("OpenAPI công bố hai operation Body Progress có bearerAuth")
+    @DisplayName("OpenAPI công bố Body Progress và Analytics có bearerAuth")
     void openApi_ShouldExposeBodyProgressContract() throws Exception {
         mockMvc.perform(get("/v3/api-docs"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.paths['/api/v1/member/body-progress'].post.security[0].bearerAuth").isArray())
                 .andExpect(jsonPath("$.paths['/api/v1/member/body-progress'].get.security[0].bearerAuth").isArray())
+                .andExpect(jsonPath("$.paths['/api/v1/member/body-progress/analytics'].get.security[0].bearerAuth").isArray())
                 .andExpect(jsonPath("$.paths['/api/v1/member/body-progress'].post.responses['400']").exists());
+    }
+
+    @Test
+    @DisplayName("GET analytics trả đúng ba chuỗi dữ liệu tiến độ")
+    void analytics_ShouldReturnTimeseriesFrequencyAndWeights() throws Exception {
+        when(progressAnalyticsService.getAnalytics(any(), eq(LocalDate.of(2026, 8, 17)),
+                eq(LocalDate.of(2026, 8, 23))))
+                .thenReturn(new ProgressAnalyticsResponse(List.of(), List.of(), List.of()));
+
+        mockMvc.perform(get("/api/v1/member/body-progress/analytics")
+                        .with(authentication(authenticationToken(principal(RoleName.ROLE_MEMBER))))
+                        .param("startDate", "2026-08-17")
+                        .param("endDate", "2026-08-23"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.success").value(true))
+                .andExpect(jsonPath("$.data.timeseries").isArray())
+                .andExpect(jsonPath("$.data.workoutFrequencyByWeek").isArray())
+                .andExpect(jsonPath("$.data.weightProgressByExercise").isArray());
+    }
+
+    @Test
+    @DisplayName("GET analytics thiếu token trả ACC-005")
+    void analytics_WithoutToken_ShouldReturnAcc005() throws Exception {
+        mockMvc.perform(get("/api/v1/member/body-progress/analytics"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.errorCode").value("ACC-005"));
     }
 
     private BodyProgressResponse response() {

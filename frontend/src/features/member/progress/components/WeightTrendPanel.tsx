@@ -1,0 +1,6 @@
+import type { BodyProgressAnalyticsPoint } from "../types/progressAnalytics.types";
+
+function date(value: string) { const [year, month, day] = value.split("-"); return `${day}/${month}`; }
+export function WeightTrendPanel({ data, isLoading, error, onRetry }: { data?: BodyProgressAnalyticsPoint[]; isLoading: boolean; error?: string; onRetry?: () => void }) {
+    return <section className="analytics-panel" aria-labelledby="weight-trend-title"><div className="member-section-heading"><p>Thể trạng theo thời gian</p><h2 id="weight-trend-title">Biến động cân nặng</h2></div>{isLoading && <p className="analytics-state" role="status">Đang tải biến động cân nặng</p>}{error && <div className="analytics-error" role="alert"><span>{error}</span><button type="button" onClick={onRetry}>Thử lại</button></div>}{!isLoading && !error && (!data || data.length === 0) && <p className="analytics-state">Chưa có dữ liệu cân nặng trong khoảng đã chọn</p>}{!isLoading && !error && data && data.length > 0 && <div className="weight-trend-list">{data.map((item) => <div className="weight-trend-row" key={item.recordDate}><span>{date(item.recordDate)}</span><div className="weight-progress-track"><div className="weight-progress-fill" style={{ width: `${Math.min(item.weightKg, 100)}%` }} /></div><b>{item.weightKg.toFixed(2)} kg</b></div>)}</div>}</section>;
+}
