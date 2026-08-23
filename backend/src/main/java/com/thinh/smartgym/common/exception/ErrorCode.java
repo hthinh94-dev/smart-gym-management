@@ -108,6 +108,11 @@ public enum ErrorCode {
             "AI-001",
             HttpStatus.BAD_GATEWAY,
             "Không thể tạo lộ trình an toàn tại thời điểm hiện tại. Vui lòng thử lại sau."
+    ),
+    NOTIFICATION_NOT_FOUND(
+            "NOT-001",
+            HttpStatus.NOT_FOUND,
+            "Không tìm thấy thông báo thuộc tài khoản hiện hành."
     );
 
     private final String code;

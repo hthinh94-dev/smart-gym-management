@@ -2,6 +2,7 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { describe, expect, it, vi } from "vitest";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { AuthContext } from "../features/auth/context/AuthContext";
 import type { AuthContextValue } from "../features/auth/context/AuthContext";
 import type { AuthUser } from "../features/auth/types/auth.types";
@@ -25,8 +26,9 @@ function renderLayout(user: AuthUser, initialEntry = "/member/profile", logout =
         logout,
     };
 
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     render(
-        <AuthContext.Provider value={value}>
+        <QueryClientProvider client={client}><AuthContext.Provider value={value}>
             <MemoryRouter initialEntries={[initialEntry]}>
                 <Routes>
                     <Route path="/member" element={<MemberLayout />}>
@@ -38,7 +40,7 @@ function renderLayout(user: AuthUser, initialEntry = "/member/profile", logout =
                     <Route path="/" element={<p>Landing Page</p>} />
                 </Routes>
             </MemoryRouter>
-        </AuthContext.Provider>,
+        </AuthContext.Provider></QueryClientProvider>,
     );
 
     return logout;

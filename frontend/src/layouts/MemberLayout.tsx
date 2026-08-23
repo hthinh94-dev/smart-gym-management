@@ -1,5 +1,6 @@
 import { Link, NavLink, Outlet, useNavigate } from "react-router-dom";
 import { useAuth } from "../features/auth/hooks/useAuth";
+import { NotificationBell } from "../features/notifications/components/NotificationBell";
 
 export function MemberLayout() {
     const navigate = useNavigate();
@@ -40,6 +41,7 @@ export function MemberLayout() {
                 </nav>
 
                 <div className="member-session">
+                    <NotificationBell />
                     <div>
                         <strong>{user?.fullName}</strong>
                         <span>Hội viên · {user?.email}</span>

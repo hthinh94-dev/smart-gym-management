@@ -2,6 +2,7 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { describe, expect, it, vi } from "vitest";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { AuthContext } from "../features/auth/context/AuthContext";
 import type { AuthContextValue } from "../features/auth/context/AuthContext";
 import { AdminLayout } from "./AdminLayout";
@@ -25,8 +26,9 @@ describe("AdminLayout", () => {
         };
         const user = userEvent.setup();
 
+        const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
         render(
-            <AuthContext.Provider value={value}>
+            <QueryClientProvider client={client}><AuthContext.Provider value={value}>
                 <MemoryRouter initialEntries={["/admin/users"]}>
                     <Routes>
                         <Route path="/admin" element={<AdminLayout />}>
@@ -35,7 +37,7 @@ describe("AdminLayout", () => {
                         <Route path="/login" element={<p>Trang đăng nhập</p>} />
                     </Routes>
                 </MemoryRouter>
-            </AuthContext.Provider>,
+            </AuthContext.Provider></QueryClientProvider>,
         );
 
         expect(screen.getByText("admin@smartgym.com")).toBeInTheDocument();

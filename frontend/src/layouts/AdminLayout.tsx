@@ -1,5 +1,6 @@
 import { NavLink, Outlet, useNavigate } from "react-router-dom";
 import { useAuth } from "../features/auth/hooks/useAuth";
+import { NotificationBell } from "../features/notifications/components/NotificationBell";
 
 export function AdminLayout() {
     const navigate = useNavigate();
@@ -59,7 +60,7 @@ export function AdminLayout() {
             <div className="admin-workspace">
                 <header className="admin-topbar">
                     <p>Hệ thống quản lý phòng gym</p>
-                    <span>Quản trị viên</span>
+                    <div><NotificationBell /><span>Quản trị viên</span></div>
                 </header>
                 <Outlet />
             </div>

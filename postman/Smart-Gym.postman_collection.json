@@ -2326,6 +2326,82 @@
           ] } }]
         }
       ]
+    },
+    {
+      "name": "Day 34 - Admin Dashboard Statistics",
+      "description": "Admin summary uses direct aggregate queries. Requires adminToken and a local database with seeded data.",
+      "item": [
+        {
+          "name": "01 - Summary Success",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+            "url": "{{baseUrl}}/admin/statistics/summary"
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Admin summary returns HTTP 200', () => pm.response.to.have.status(200));",
+            "const body = pm.response.json(); pm.expect(body.success).to.eql(true);",
+            "pm.expect(body.data.totalMembers).to.be.a('number'); pm.expect(body.data.activeSubscriptions).to.be.a('number');",
+            "pm.expect(body.data.totalExercises).to.be.a('number'); pm.expect(body.data.totalConfirmedSubscriptionValue).to.exist;",
+            "pm.expect(body.data.generatedAt).to.be.a('string');"
+          ] } }]
+        },
+        {
+          "name": "02 - Missing Token ACC-005",
+          "request": { "method": "GET", "header": [], "url": "{{baseUrl}}/admin/statistics/summary" },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Missing token returns HTTP 401', () => pm.response.to.have.status(401));",
+            "pm.expect(pm.response.json().errorCode).to.eql('ACC-005');"
+          ] } }]
+        },
+        {
+          "name": "03 - Member Wrong Role AUTH-002",
+          "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{memberToken}}" }], "url": "{{baseUrl}}/admin/statistics/summary" },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Member receives HTTP 403', () => pm.response.to.have.status(403));",
+            "pm.expect(pm.response.json().errorCode).to.eql('AUTH-002');"
+          ] } }]
+        }
+      ]
+    },
+    {
+      "name": "Day 34 - Notification Center Foundation",
+      "description": "Notification foundation uses the current principal. Requires memberToken and local notification records.",
+      "item": [
+        {
+          "name": "01 - List Notifications",
+          "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{memberToken}}" }], "url": "{{baseUrl}}/notifications?page=0&size=20&unreadOnly=false" },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Notification list returns HTTP 200', () => pm.response.to.have.status(200));",
+            "const body = pm.response.json(); pm.expect(body.success).to.eql(true); pm.expect(body.data.content).to.be.an('array');",
+            "pm.expect(body.data.pageSize).to.eql(20);"
+          ] } }]
+        },
+        {
+          "name": "02 - Unread Count",
+          "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{memberToken}}" }], "url": "{{baseUrl}}/notifications/unread-count" },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Unread count returns HTTP 200', () => pm.response.to.have.status(200));",
+            "pm.expect(pm.response.json().data.unreadCount).to.be.a('number');"
+          ] } }]
+        },
+        {
+          "name": "03 - Mark All Read",
+          "request": { "method": "PATCH", "header": [{ "key": "Authorization", "value": "Bearer {{memberToken}}" }], "url": "{{baseUrl}}/notifications/read-all" },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Mark all read returns HTTP 200', () => pm.response.to.have.status(200));",
+            "pm.expect(pm.response.json().data.updatedCount).to.be.a('number');"
+          ] } }]
+        },
+        {
+          "name": "04 - Missing Token ACC-005",
+          "request": { "method": "GET", "header": [], "url": "{{baseUrl}}/notifications" },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Missing token returns HTTP 401', () => pm.response.to.have.status(401));",
+            "pm.expect(pm.response.json().errorCode).to.eql('ACC-005');"
+          ] } }]
+        }
+      ]
     }
   ]
 }

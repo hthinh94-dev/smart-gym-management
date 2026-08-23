@@ -41,7 +41,12 @@ export function MemberBodyProgressPage() {
         if (targetReached(response.weightKg)) setCelebrated(true);
     } });
     const items = query.data ?? [];
-    const exerciseOptions = useMemo(() => analyticsQuery.data?.weightProgressByExercise.map((exercise) => ({ id: exercise.exerciseId, name: exercise.exerciseName })) ?? workoutPlanQuery.data?.workoutSchedule.flatMap((day) => day.exercises.map((exercise) => ({ id: exercise.exerciseId, name: exercise.exerciseName }))) ?? [], [analyticsQuery.data, workoutPlanQuery.data]);
+    const exerciseOptions = useMemo(() => {
+        const options = new Map<number, string>();
+        workoutPlanQuery.data?.workoutSchedule.forEach((day) => day.exercises.forEach((exercise) => options.set(exercise.exerciseId, exercise.exerciseName)));
+        analyticsQuery.data?.weightProgressByExercise.forEach((exercise) => options.set(exercise.exerciseId, exercise.exerciseName));
+        return [...options.entries()].map(([id, name]) => ({ id, name }));
+    }, [analyticsQuery.data, workoutPlanQuery.data]);
     const selectedWeightProgress = analyticsQuery.data?.weightProgressByExercise.find((exercise) => exercise.exerciseId === selectedExerciseId);
     function updateAnalyticsDates(key: "startDate" | "endDate", value: string) { setAnalyticsDates((current) => ({ ...current, [key]: value })); }
     const initialWeightKg = items[0]?.weightKg ?? profile?.bioProfile.weightKg;

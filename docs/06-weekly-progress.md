@@ -1201,3 +1201,33 @@ coding và automated verification, chưa tuyên bố pass quality gate.
 **Kết luận Ngày 33:** Backend Progress Analytics đã hoàn thành đúng phạm vi
 source và targeted verification. Frontend charts, Postman và dashboard integration
 tiếp tục theo Ngày 34; chưa commit trong lượt này.
+
+## Ngày 34 — Dashboard và tích hợp M6 (25/08/2026)
+
+- [x] Thêm `GET /api/v1/admin/statistics/summary` cho Dashboard Admin.
+- [x] Thực hiện trực tiếp các aggregate query trên DB: tổng Member, subscription
+  ACTIVE theo ngày nghiệp vụ Việt Nam, tổng bài tập gốc và tổng giá trị subscription
+  đã xác nhận (`ACTIVE`/`EXPIRED`); không tải danh sách entity để đếm.
+- [x] Kiểm tra Admin hiện hành bằng principal và `AccountStatusGuard`; response dùng
+  DTO/envelope chuẩn, có `generatedAt` theo UTC.
+- [x] Cập nhật OpenAPI và Postman folder `Day 34 - Admin Dashboard Statistics`.
+- [x] Targeted Backend đạt **5/5 test pass**, gồm aggregate service, controller,
+  role check, response contract và missing-token `ACC-005`.
+
+**Trạng thái Ngày 34:** Backend dashboard statistics và contract integration đã hoàn
+thành. Frontend Admin Dashboard, route theo role, notification bell/dropdown/page
+và full journey đã được nối với API tương ứng; chưa commit trong lượt này.
+
+### Notification Center foundation
+
+- [x] Thêm migration V16 và entity `Notification` với recipient, type, message,
+  target URL, `readAt` và deduplication key; chưa tích hợp producer.
+- [x] Thêm list phân trang, lọc `unreadOnly`, unread count, mark-read và read-all
+  theo principal; Account Status Guard được gọi trước repository, sai owner trả
+  `NOT-001`.
+- [x] Cập nhật OpenAPI và Postman folder `Day 34 - Notification Center Foundation`.
+- [x] Targeted notification backend đạt **6/6 test pass**, Flyway validate và
+  migration V16 trên MySQL local thành công.
+
+Frontend bell/dropdown/page và polling đã được nối trong cùng phạm vi Ngày 34;
+producer Membership/Renewal/PT assignment và expiry scheduler để Ngày 37.

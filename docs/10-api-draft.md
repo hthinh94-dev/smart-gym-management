@@ -2479,9 +2479,9 @@ Cancellation response chứa ID resource, `status=CANCELLED`, `cancelledBy` và
 `cancelledAt`. Error contract dùng `SUB-005`, `VAL-001`, `CON-001`, `ACC-004`,
 `ACC-005`, `ACC-006`, `AUTH-002`.
 
-## Notification Center API - thiết kế cho M6-M7, chưa hiện thực
+## Notification Center API - hiện thực nền Ngày 34, producer ở M7
 
-Tất cả endpoint yêu cầu JWT, lấy recipient từ principal và gọi
+Các endpoint nền đã hiện thực trong Ngày 34. Tất cả endpoint yêu cầu JWT, lấy recipient từ principal và gọi
 `AccountStatusGuard` trước Repository. Không endpoint nào nhận recipient ID.
 
 | Method | Path | Query/Body | Success |

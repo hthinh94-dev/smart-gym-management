@@ -22,6 +22,25 @@ const profile = {
 function renderPage() { const client = new QueryClient({ defaultOptions: { queries: { retry: false } } }); return render(<QueryClientProvider client={client}><MemberBodyProgressPage /></QueryClientProvider>); }
 afterEach(() => vi.restoreAllMocks());
 describe("MemberBodyProgressPage", () => {
+    it("hiển thị đủ ba nhóm analytics từ response tổng hợp", async () => {
+        const analytics = {
+            timeseries: [{ recordDate: "2026-08-17", weightKg: 72.5 }],
+            workoutFrequencyByWeek: [{ isoWeekYear: 2026, isoWeek: 34, weekStartDate: "2026-08-17", weekEndDate: "2026-08-23", trainingDays: 2 }],
+            weightProgressByExercise: [{ exerciseId: 12, exerciseName: "Dumbbell Bench Press", points: [{ logDate: "2026-08-17", maxWeightUsedKg: 22.5 }] }],
+        };
+        vi.spyOn(httpClient, "get").mockImplementation((url) => {
+            if (url === "/member/profile") return Promise.resolve({ status: 200, data: { success: true, message: "ok", data: profile } });
+            if (url === "/member/body-progress") return Promise.resolve({ status: 200, data: { success: true, message: "ok", data: [item] } });
+            if (url === "/member/body-progress/analytics") return Promise.resolve({ status: 200, data: { success: true, message: "ok", data: analytics } });
+            return Promise.resolve({ status: 200, data: { success: true, message: "ok", data: { workoutPlanId: 302, planName: "Giáo án", status: "ACTIVE", recommendationSource: "AI_GENERATED", activatedAt: "2026-08-17T01:00:00Z", workoutSchedule: [{ dayNumber: 1, dayName: "Buổi sức mạnh", focus: "Toàn thân", exercises: [{ exerciseId: 12, exerciseName: "Dumbbell Bench Press", exerciseOrder: 1, plannedSets: 4, plannedReps: 10, plannedRpe: 8, restSeconds: 90 }] }] } } });
+        });
+        renderPage();
+        expect(await screen.findByRole("heading", { name: "Biến động cân nặng" })).toBeInTheDocument();
+        expect(screen.getByText("Tuần 17/08")).toBeInTheDocument();
+        await userEvent.setup().selectOptions(await screen.findByLabelText("Bài tập xem mức tạ"), "12");
+        expect(await screen.findByText("22.5 kg")).toBeInTheDocument();
+    });
+
     it("tính số kg đã giảm và chúc mừng khi đạt cân nặng mục tiêu", async () => {
         vi.spyOn(httpClient, "get").mockImplementation((url) => Promise.resolve({
             status: 200,

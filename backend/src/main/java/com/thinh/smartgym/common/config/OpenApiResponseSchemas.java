@@ -20,12 +20,16 @@ import com.thinh.smartgym.membership.subscription.dto.RenewalRequestResponse;
 import com.thinh.smartgym.membership.subscription.dto.ExpiringSubscriptionResponse;
 import com.thinh.smartgym.progress.dto.BodyProgressResponse;
 import com.thinh.smartgym.progress.dto.ProgressAnalyticsResponse;
+import com.thinh.smartgym.admin.statistics.dto.AdminStatisticsResponse;
 import com.thinh.smartgym.exercise.dto.ExerciseResponse;
 import com.thinh.smartgym.workout.plan.dto.WorkoutPlanCurrentResponse;
 import com.thinh.smartgym.workout.plan.dto.WorkoutPlanActivationResponse;
 import com.thinh.smartgym.recommendation.dto.RecommendationResponse;
 import com.thinh.smartgym.workout.log.dto.WorkoutLogHistoryResponse;
 import com.thinh.smartgym.workout.log.dto.WorkoutLogResponse;
+import com.thinh.smartgym.notification.dto.NotificationResponse;
+import com.thinh.smartgym.notification.dto.UnreadCountResponse;
+import com.thinh.smartgym.notification.dto.ReadAllResponse;
 import io.swagger.v3.oas.annotations.media.Schema;
 
 /**
@@ -62,6 +66,11 @@ public final class OpenApiResponseSchemas {
     @Schema(name = "ProgressAnalyticsSuccessResponse")
     public static final class ProgressAnalyticsSuccessResponse
             extends ApiResponse<ProgressAnalyticsResponse> {
+    }
+
+    @Schema(name = "AdminStatisticsSuccessResponse")
+    public static final class AdminStatisticsSuccessResponse
+            extends ApiResponse<AdminStatisticsResponse> {
     }
 
     @Schema(name = "MembershipPackageSuccessResponse")
@@ -163,5 +172,20 @@ public final class OpenApiResponseSchemas {
     @Schema(name = "WorkoutLogHistorySuccessResponse")
     public static final class WorkoutLogHistorySuccessResponse
             extends ApiResponse<WorkoutLogHistoryResponse> {
+    }
+
+    @Schema(name = "NotificationPageSuccessResponse")
+    public static final class NotificationPageSuccessResponse
+            extends ApiResponse<PageResponse<NotificationResponse>> {
+    }
+
+    @Schema(name = "UnreadCountSuccessResponse")
+    public static final class UnreadCountSuccessResponse
+            extends ApiResponse<UnreadCountResponse> {
+    }
+
+    @Schema(name = "ReadAllNotificationsSuccessResponse")
+    public static final class ReadAllNotificationsSuccessResponse
+            extends ApiResponse<ReadAllResponse> {
     }
 }

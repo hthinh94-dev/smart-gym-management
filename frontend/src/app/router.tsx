@@ -24,6 +24,8 @@ import { AuthRouteLoading, ProtectedRoute } from "./routes/ProtectedRoute";
 import { PublicOnlyRoute } from "./routes/PublicOnlyRoute";
 import { RoleRoute } from "./routes/RoleRoute";
 import { getAuthenticatedHomePath } from "../features/auth/utils/authNavigation";
+import { NotificationsPage } from "../features/notifications/pages/NotificationsPage";
+import { AdminDashboardPage } from "../features/admin/statistics/pages/AdminDashboardPage";
 
 function RootRedirect() {
     const { user, isRestoringSession } = useAuth();
@@ -45,6 +47,7 @@ export function AppRouter() {
             </Route>
             <Route element={<ProtectedRoute />}>
                 <Route path="/exercises" element={<ExerciseLibraryPage />} />
+                <Route path="/notifications" element={<NotificationsPage />} />
                 <Route element={<RoleRoute allowedRoles={["ROLE_MEMBER"]} />}>
                     <Route path="/member" element={<MemberLayout />}>
                         <Route index element={<MemberHomePage />} />
@@ -64,7 +67,7 @@ export function AppRouter() {
                 </Route>
                 <Route element={<RoleRoute allowedRoles={["ROLE_ADMIN"]} />}>
                     <Route path="/admin" element={<AdminLayout />}>
-                        <Route index element={<Navigate to="users" replace />} />
+                        <Route index element={<AdminDashboardPage />} />
                         <Route path="users" element={<AdminUsersPage />} />
                         <Route path="packages" element={<AdminPackagesPage />} />
                         <Route path="subscriptions" element={<AdminSubscriptionsPage />} />

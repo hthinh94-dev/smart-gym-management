@@ -2,6 +2,7 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { describe, expect, it, vi } from "vitest";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { AuthContext, type AuthContextValue } from "../features/auth/context/AuthContext";
 import { PtLayout } from "./PtLayout";
 
@@ -17,11 +18,12 @@ describe("PtLayout", () => {
         };
         const user = userEvent.setup();
 
-        render(<AuthContext.Provider value={value}><MemoryRouter initialEntries={["/pt/subscriptions/expiring"]}><Routes>
+        const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+        render(<QueryClientProvider client={client}><AuthContext.Provider value={value}><MemoryRouter initialEntries={["/pt/subscriptions/expiring"]}><Routes>
             <Route path="/pt" element={<PtLayout />}><Route path="subscriptions/expiring" element={<p id="main-content">Danh sách PT</p>} /></Route>
             <Route path="/login" element={<p>Trang đăng nhập</p>} />
             <Route path="/" element={<p>Landing Page</p>} />
-        </Routes></MemoryRouter></AuthContext.Provider>);
+        </Routes></MemoryRouter></AuthContext.Provider></QueryClientProvider>);
 
         expect(screen.getByRole("link", { name: "Gói tập sắp hết hạn" })).toHaveClass("active");
         expect(screen.queryByText("Duyệt yêu cầu gói tập")).not.toBeInTheDocument();
@@ -39,10 +41,11 @@ describe("PtLayout", () => {
             logout: vi.fn(),
         };
         const user = userEvent.setup();
-        render(<AuthContext.Provider value={value}><MemoryRouter initialEntries={["/pt/subscriptions/expiring"]}><Routes>
+        const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+        render(<QueryClientProvider client={client}><AuthContext.Provider value={value}><MemoryRouter initialEntries={["/pt/subscriptions/expiring"]}><Routes>
             <Route path="/pt" element={<PtLayout />}><Route path="subscriptions/expiring" element={<p id="main-content">Danh sách PT</p>} /></Route>
             <Route path="/" element={<p>Landing Page</p>} />
-        </Routes></MemoryRouter></AuthContext.Provider>);
+        </Routes></MemoryRouter></AuthContext.Provider></QueryClientProvider>);
 
         await user.click(screen.getByRole("link", { name: "Về trang chủ Smart Gym" }));
 

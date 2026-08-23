@@ -1593,12 +1593,37 @@ ownership, date range, empty data, controller/security/OpenAPI và integration
 MySQL với dữ liệu Workout Log thật. Frontend chart và dashboard integration được
 giữ cho Ngày 34.
 
-## Phần thiết kế tương lai - Notification Center M6/M7
+## 4.24. Admin Dashboard Statistics API Ngày 34
 
-Phần này là thiết kế được phê duyệt, chưa thuộc kết quả hiện thực. Hệ thống dự
-kiến bổ sung Notification Center lưu MySQL và cung cấp REST polling cho Admin,
-Member, PT. Mô hình mục tiêu có bảng `notifications`, quan hệ nhiều-một tới
-`users`, unread/readAt, route nội bộ, reference và deduplication key. API gồm
+Để phục vụ Dashboard Admin, backend bổ sung `GET /api/v1/admin/statistics/summary`.
+Endpoint yêu cầu `ROLE_ADMIN`, lấy identity từ principal và kiểm tra trạng thái tài
+khoản bằng `AccountStatusGuard`. Service không tải danh sách người dùng,
+subscription hoặc exercise lên bộ nhớ để đếm mà thực hiện các aggregate query trực
+tiếp trên MySQL.
+
+Response gồm tổng số Member, subscription ACTIVE còn hiệu lực theo ngày nghiệp vụ,
+tổng số bài tập gốc, tổng giá trị các subscription đã xác nhận (`ACTIVE` hoặc
+`EXPIRED`) và thời điểm sinh response. OpenAPI, Postman và error contract `ACC-005`/
+`AUTH-002` được cập nhật đồng bộ. Targeted backend đạt **5/5 test pass**.
+
+## 4.25. Notification Center Foundation Ngày 34
+
+Backend đã hiện thực nền Notification Center bằng migration V16 và các lớp Entity,
+Repository, Service, DTO, Controller. Bốn endpoint dùng principal làm recipient:
+list phân trang có lọc unread, unread count, mark một thông báo đã đọc và mark tất
+cả đã đọc. Truy vấn luôn giới hạn theo recipient; thao tác sai owner trả `NOT-001`,
+mark đã đọc và mark-all có tính idempotent.
+
+Response không serialize Entity, dùng `PageResponse`/`ApiResponse` chuẩn và đã công
+bố trong OpenAPI/Postman. Targeted notification backend đạt **6/6 test pass**, Flyway
+validate 16 migration và áp dụng V16 thành công trên MySQL local. Producer sau commit và
+scheduled expiry notification được giữ cho Ngày 37 theo kế hoạch.
+
+## Phạm vi mở rộng Notification Center M6/M7
+
+Foundation persistence/API/UI của Notification Center đã được hiện thực trong
+Ngày 34: lưu MySQL, REST polling cho Admin, Member, PT, bảng `notifications`,
+quan hệ tới `users`, unread/readAt, route nội bộ và deduplication key. API nền gồm
 list phân trang, unread count, mark-read và mark-all.
 
 Kiến trúc chọn application event với listener AFTER_COMMIT cho các sự kiện
@@ -1611,5 +1636,7 @@ phát triển sau MVP.
 
 Kế hoạch triển khai chia hai phần: nền persistence/API/UI ở Ngày 34-35 M6;
 full local QA M4+M5+M6 và Deploy Gate 2 ở Ngày 36; producer và hardening ở Ngày
-37 M7; QA role-management ở Ngày 38 và final regression ở Ngày 39. Chưa có test result,
-screenshot triển khai hoặc tuyên bố chức năng hoạt động trong phiên bản hiện tại.
+37 M7; QA role-management ở Ngày 38 và final regression ở Ngày 39. Producer
+Membership/Renewal/PT assignment, scheduler expiry, evidence và quality gate
+vẫn được thực hiện theo các ngày tương ứng, không được coi là đã hoàn thành trong
+Ngày 34.

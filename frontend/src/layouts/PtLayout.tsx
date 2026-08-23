@@ -1,5 +1,6 @@
 import { Link, NavLink, Outlet, useNavigate } from "react-router-dom";
 import { useAuth } from "../features/auth/hooks/useAuth";
+import { NotificationBell } from "../features/notifications/components/NotificationBell";
 
 export function PtLayout() {
     const navigate = useNavigate();
@@ -26,6 +27,7 @@ export function PtLayout() {
                 <NavLink to="/exercises" className={({ isActive }) => isActive ? "active" : ""}>Thư viện bài tập</NavLink>
             </nav>
             <div className="pt-session">
+                <NotificationBell />
                 <div><strong>{user?.fullName}</strong><span>{user?.email}</span></div>
                 <button type="button" onClick={handleLogout}>Đăng xuất</button>
             </div>
