@@ -1640,3 +1640,25 @@ full local QA M4+M5+M6 và Deploy Gate 2 ở Ngày 36; producer và hardening �
 Membership/Renewal/PT assignment, scheduler expiry, evidence và quality gate
 vẫn được thực hiện theo các ngày tương ứng, không được coi là đã hoàn thành trong
 Ngày 34.
+
+## 4.26. Rà soát source M6 Ngày 35
+
+Ngày 35 tập trung rà soát tích hợp backend của Workout Log, Progress Analytics,
+Admin Dashboard Statistics và Notification foundation. Các luồng dùng principal
+để xác định owner, gọi `AccountStatusGuard`, giữ RBAC và response/error contract;
+Workout Log có transaction, unique constraint theo Member/ngày/bài tập và xử lý
+cạnh tranh khi ghi cùng ngày. Progress Analytics lọc owner/khoảng ngày, nhóm tuần
+ISO và không đếm trùng ngày; các aggregate Admin chạy trực tiếp trên database;
+Notification giới hạn theo recipient, hỗ trợ `NOT-001`, mark-read/read-all
+idempotent và dùng `Clock` cho timestamp.
+
+Rà soát frontend phát hiện và đã sửa một lệch contract nhỏ: client Workout Log
+trước đó chưa nhận diện `EXR-001` khi exercise không tồn tại, nên có thể hiển thị
+nhầm thành lỗi hệ thống. API client hiện giữ nguyên mã lỗi backend và đã có test
+hồi quy; frontend full test sau sửa đạt 259/259.
+
+Trong lần rà soát này, Maven không tải được Spring Boot parent POM từ Maven Central
+do môi trường bị chặn kết nối (`Permission denied`). Vì vậy chưa tuyên bố targeted
+hoặc full Backend test của Ngày 35 pass. Kết quả test đã xác nhận từ Ngày 34 vẫn
+được giữ nguyên; full local QA M4-M6, evidence và Deploy Gate 2 được thực hiện ở
+Ngày 36 theo kế hoạch.

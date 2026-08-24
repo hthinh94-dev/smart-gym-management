@@ -54,6 +54,7 @@ export function workoutLogErrorMessage(error: unknown) {
     const messages: Partial<Record<WorkoutLogErrorCode, string>> = {
         "SUB-001": "Bạn cần có gói tập ACTIVE còn hiệu lực để ghi nhật ký",
         "WRK-001": "Bài tập không thuộc giáo án ACTIVE của bạn",
+        "EXR-001": "Không tìm thấy bài tập để xem lịch sử",
         "VAL-001": "Dữ liệu nhật ký chưa hợp lệ, vui lòng kiểm tra lại",
         "ACC-004": "Tài khoản đang bị khóa",
         "ACC-005": "Phiên đăng nhập đã hết hạn",

@@ -26,6 +26,15 @@ describe("memberWorkoutLogApi", () => {
         await expect(getWorkoutLogExerciseHistory(12)).rejects.toMatchObject({ errorCode: "NETWORK-001" });
     });
 
+    it("giữ đúng lỗi EXR-001 khi exercise không tồn tại", async () => {
+        vi.spyOn(httpClient, "get").mockRejectedValueOnce({
+            isAxiosError: true,
+            response: { status: 404, data: { success: false, errorCode: "EXR-001", message: "Không tìm thấy bài tập." } },
+        });
+
+        await expect(getWorkoutLogExerciseHistory(999)).rejects.toMatchObject({ errorCode: "EXR-001" });
+    });
+
     it("từ chối page không đúng contract", () => {
         expect(isPage({ content: [], totalElements: 0, totalPages: 0, currentPage: 0, pageSize: 10 })).toBe(true);
         expect(isPage({ content: [{ ...log, actualRpe: "8" }], totalElements: 1, totalPages: 1, currentPage: 0, pageSize: 10 })).toBe(false);

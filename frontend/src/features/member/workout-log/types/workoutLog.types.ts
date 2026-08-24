@@ -1,6 +1,6 @@
 import type { WorkoutPlanExercise } from "../../workout/types/workoutPlan.types";
 
-export const WORKOUT_LOG_ERROR_CODES = ["SUB-001", "WRK-001", "VAL-001", "ACC-004", "ACC-005", "ACC-006", "NETWORK-001", "SYS-001", "CON-001"] as const;
+export const WORKOUT_LOG_ERROR_CODES = ["SUB-001", "WRK-001", "EXR-001", "VAL-001", "ACC-004", "ACC-005", "ACC-006", "NETWORK-001", "SYS-001", "CON-001"] as const;
 export type WorkoutLogErrorCode = typeof WORKOUT_LOG_ERROR_CODES[number];
 
 export type WorkoutLogRequest = {

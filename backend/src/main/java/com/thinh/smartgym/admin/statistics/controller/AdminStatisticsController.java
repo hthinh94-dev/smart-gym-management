@@ -31,7 +31,7 @@ public class AdminStatisticsController {
     @GetMapping(value = "/summary", produces = MediaType.APPLICATION_JSON_VALUE)
     @Operation(
             summary = "Lấy số liệu thống kê tổng quan",
-            description = "Đếm trực tiếp trên DB số Member, subscription ACTIVE, bài tập active và tổng giá trị subscription đã xác nhận."
+            description = "Đếm trực tiếp trên DB số Member, subscription ACTIVE, tổng bài tập gốc và tổng giá trị subscription đã xác nhận."
     )
     @ApiResponses({
         @io.swagger.v3.oas.annotations.responses.ApiResponse(

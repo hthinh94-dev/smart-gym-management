@@ -115,6 +115,18 @@
       "value": ""
     },
     {
+      "key": "notificationId",
+      "value": ""
+    },
+    {
+      "key": "analyticsStartDate",
+      "value": ""
+    },
+    {
+      "key": "analyticsEndDate",
+      "value": ""
+    },
+    {
       "key": "draftWorkoutPlanId",
       "value": ""
     },
@@ -2298,6 +2310,13 @@
           ] } }]
         },
         {
+          "name": "04B - Invalid Date Range VAL-001",
+          "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{memberToken}}" }], "url": "{{baseUrl}}/member/workout-logs?page=0&size=10&startDate={{analyticsEndDate}}&endDate={{analyticsStartDate}}" },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Reversed date range returns HTTP 400', () => pm.response.to.have.status(400)); pm.expect(pm.response.json().errorCode).to.eql('VAL-001');"
+          ] } }]
+        },
+        {
           "name": "05 - Exercise History",
           "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{memberToken}}" }], "url": "{{baseUrl}}/member/workout-logs/exercises/{{exerciseId}}" },
           "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
@@ -2323,6 +2342,33 @@
           "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }], "url": "{{baseUrl}}/member/workout-logs" },
           "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
             "pm.test('Admin receives HTTP 403', () => pm.response.to.have.status(403)); pm.expect(pm.response.json().errorCode).to.eql('AUTH-002');"
+          ] } }]
+        }
+      ]
+    },
+    {
+      "name": "Day 35 - Progress Analytics Contract",
+      "description": "Owner-scoped Progress Analytics. Requires memberToken and analyticsStartDate/analyticsEndDate variables.",
+      "item": [
+        {
+          "name": "01 - Analytics Success Or Empty",
+          "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{memberToken}}" }], "url": "{{baseUrl}}/member/body-progress/analytics?startDate={{analyticsStartDate}}&endDate={{analyticsEndDate}}" },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Progress analytics returns HTTP 200', () => pm.response.to.have.status(200)); const data = pm.response.json().data; pm.expect(data.timeseries).to.be.an('array'); pm.expect(data.workoutFrequencyByWeek).to.be.an('array'); pm.expect(data.weightProgressByExercise).to.be.an('array');"
+          ] } }]
+        },
+        {
+          "name": "02 - Invalid Date Range VAL-001",
+          "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{memberToken}}" }], "url": "{{baseUrl}}/member/body-progress/analytics?startDate={{analyticsEndDate}}&endDate={{analyticsStartDate}}" },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Reversed analytics range returns HTTP 400', () => pm.response.to.have.status(400)); pm.expect(pm.response.json().errorCode).to.eql('VAL-001');"
+          ] } }]
+        },
+        {
+          "name": "03 - Missing Token ACC-005",
+          "request": { "method": "GET", "header": [], "url": "{{baseUrl}}/member/body-progress/analytics" },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Missing token returns HTTP 401', () => pm.response.to.have.status(401)); pm.expect(pm.response.json().errorCode).to.eql('ACC-005');"
           ] } }]
         }
       ]
@@ -2386,7 +2432,14 @@
           ] } }]
         },
         {
-          "name": "03 - Mark All Read",
+          "name": "03 - Mark One Read",
+          "request": { "method": "PATCH", "header": [{ "key": "Authorization", "value": "Bearer {{memberToken}}" }], "url": "{{baseUrl}}/notifications/{{notificationId}}/read" },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Mark one read returns HTTP 200', () => pm.response.to.have.status(200)); const data = pm.response.json().data; pm.expect(data.isRead).to.eql(true); pm.expect(data.readAt).to.be.a('string');"
+          ] } }]
+        },
+        {
+          "name": "04 - Mark All Read",
           "request": { "method": "PATCH", "header": [{ "key": "Authorization", "value": "Bearer {{memberToken}}" }], "url": "{{baseUrl}}/notifications/read-all" },
           "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
             "pm.test('Mark all read returns HTTP 200', () => pm.response.to.have.status(200));",
@@ -2394,7 +2447,7 @@
           ] } }]
         },
         {
-          "name": "04 - Missing Token ACC-005",
+          "name": "05 - Missing Token ACC-005",
           "request": { "method": "GET", "header": [], "url": "{{baseUrl}}/notifications" },
           "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
             "pm.test('Missing token returns HTTP 401', () => pm.response.to.have.status(401));",

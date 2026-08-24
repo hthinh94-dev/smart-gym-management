@@ -1231,3 +1231,28 @@ và full journey đã được nối với API tương ứng; chưa commit trong
 
 Frontend bell/dropdown/page và polling đã được nối trong cùng phạm vi Ngày 34;
 producer Membership/Renewal/PT assignment và expiry scheduler để Ngày 37.
+
+## Ngày 35 — Hoàn thành source và tích hợp M6 (26/08/2026)
+
+- [x] Rà soát backend Workout Log, Progress Analytics, Admin Statistics và
+  Notification foundation theo ownership từ principal, `AccountStatusGuard`, RBAC
+  và response/error contract đã chốt.
+- [x] Xác nhận Workout Log dùng transaction, unique constraint theo Member/ngày/bài
+  tập, xử lý cạnh tranh khi ghi cùng ngày; history và analytics đều truy vấn theo
+  owner, có phân trang/khoảng ngày và không tải Entity để đếm aggregate.
+- [x] Xác nhận Progress Analytics nhóm tần suất theo tuần ISO, không đếm trùng ngày,
+  lọc khoảng ngày và không phát sinh N+1 cho Exercise.
+- [x] Xác nhận Admin Statistics dùng aggregate query trực tiếp và Notification dùng
+  recipient-scoped query, `NOT-001`, idempotent mark-read/read-all và clock dùng để
+  tạo thời điểm đọc.
+- [x] Flyway V1-V16, OpenAPI/Postman contract và cấu hình RBAC đã được rà lại ở
+  mức source; không sửa migration cũ, không thêm producer Notification trong Ngày 35.
+- [x] Sửa lệch contract frontend Workout Log: giữ đúng lỗi `EXR-001` khi xem lịch
+  sử bài tập không tồn tại; bổ sung test hồi quy cho API client.
+- [ ] Targeted/full Backend test chưa thể chạy trong môi trường hiện tại vì Maven
+  không tải được Spring Boot parent POM từ Maven Central (`Permission denied`). Đây
+  là blocker môi trường, không được ghi nhận là test pass.
+
+**Trạng thái Ngày 35:** Source backend M6 đã được rà soát và không phát hiện lỗi
+P0/P1 mới qua static review. Quality Gate full M4-M6, evidence localhost và Deploy
+Gate 2 vẫn để Ngày 36; producer/scheduler Notification vẫn để Ngày 37.
