@@ -1060,7 +1060,7 @@ subscription/profile, AI port và provider adapter cấu hình bằng environmen
 schema/prompt sanitizer, fallback workout/nutrition, transaction persist DRAFT,
 latest endpoint và frontend generate/preview/activate flow. Automated regression
 đã pass; manual evidence, provider-mock E2E và tag được dời sang quality gate
-chung M4+M5+M6 tại Ngày 36.
+chung M4+M5+M6 tại Ngày 41 sau M7.
 
 ### Trạng thái thực hiện Ngày 27 - 18/08/2026
 
@@ -1086,7 +1086,7 @@ chung M4+M5+M6 tại Ngày 36.
 
 **Kết luận Ngày 27:** Source Recommendation Backend/Frontend và contract runtime
 đã đồng bộ; quality gate source và full regression local đạt. Evidence manual,
-provider-mock E2E và tag M5 được dời sang quality gate chung M4+M5+M6 tại Ngày 36.
+provider-mock E2E và tag M5 được dời sang quality gate chung M4+M5+M6 tại Ngày 41 sau M7.
 
 ### Trạng thái thực hiện Ngày 28 - 19/08/2026
 
@@ -1106,7 +1106,7 @@ provider-mock E2E và tag M5 được dời sang quality gate chung M4+M5+M6 t�
 
 **Kết luận Ngày 28:** Backend và Frontend đã kết nối đúng contract Recommendation
 M5 và hoàn thành phạm vi Prompt/Resilience của ngày. Provider-mock E2E, manual
-localhost, evidence và tag được dời sang quality gate chung M4+M5+M6 tại Ngày 36.
+localhost, evidence và tag được dời sang quality gate chung M4+M5+M6 tại Ngày 41 sau M7.
 
 ### Trạng thái thực hiện Ngày 29 - 20/08/2026
 
@@ -1131,7 +1131,7 @@ localhost, evidence và tag được dời sang quality gate chung M4+M5+M6 tạ
 
 **Kết luận Ngày 29:** Validator, fallback và contract Frontend/Backend đã đạt quality
 gate coding. Manual localhost, provider-mock E2E, Postman/evidence và tag M4/M5
-được dời sang quality gate chung M4+M5+M6 tại Ngày 36 theo kế hoạch mới.
+được dời sang quality gate chung M4+M5+M6 tại Ngày 41 sau M7 theo kế hoạch mới.
 
 ### Trạng thái thực hiện Ngày 30 - 21/08/2026
 
@@ -1153,7 +1153,7 @@ gate coding. Manual localhost, provider-mock E2E, Postman/evidence và tag M4/M5
 **Kết luận Ngày 30:** Persist và frontend integration của M5 đã đạt quality gate
 coding, gồm rollback database thực tế sau lỗi flush. Manual localhost,
 provider-mock E2E, Postman/evidence và tag M4/M5 được dời sang quality gate chung
-M4+M5+M6 tại Ngày 36.
+M4+M5+M6 tại Ngày 41 sau M7.
 
 ### Trạng thái thực hiện Ngày 32 - 23/08/2026
 
@@ -1182,8 +1182,35 @@ M4+M5+M6 tại Ngày 36.
 
 **Kết luận Ngày 32:** Source backend/frontend, contract current-plan/workout-log
 và Postman folder Ngày 32 đã đồng bộ trong phạm vi coding. Manual localhost,
-evidence và quality gate M4+M5+M6 được gộp tại Ngày 36; Ngày 32 chỉ ghi nhận
+evidence và quality gate M4+M5+M6 được gộp tại Ngày 41 sau M7; Ngày 32 chỉ ghi nhận
 coding và automated verification, chưa tuyên bố pass quality gate.
+
+### Bổ sung Gemini provider Recommendation M5 - 24/08/2026
+
+- [x] Tích hợp Gemini REST vào `AiRecommendationTransport`; không thay đổi
+  endpoint, DTO, error code hoặc business rules M5.
+- [x] Cấu hình `GEMINI_API_KEY`, `GEMINI_BASE_URL`, `GEMINI_MODEL` qua biến môi
+  trường; fallback vẫn là mặc định khi provider tắt hoặc cấu hình thiếu.
+- [x] Gửi structured JSON request, đọc `candidates[].content.parts[].text`,
+  strict-schema validate và chấp nhận JSON code fence từ provider.
+- [x] Giữ retry/timeout/circuit breaker, fallback và transaction rollback hiện
+  hữu; không mở rộng sang Notification, scheduler, Docker hoặc M7.
+
+OpenAPI và Postman không phát sinh operation mới vì Gemini là provider nội bộ;
+luồng kiểm thử vẫn dùng `POST /member/recommendations` và `GET /member/recommendations/latest`.
+
+### Hoàn thiện chấp nhận giáo án từ Recommendation M5 - 24/08/2026
+
+- [x] Recommendation Preview/Fallback hiển thị cảnh báo liên hệ PT và giữ nguyên
+  các cảnh báo an toàn hiện có.
+- [x] Thêm nút **Chấp nhận giáo án** chỉ cho plan `DRAFT`; frontend tái sử dụng
+  `PATCH /api/v1/member/workout-plans/{id}/activate`, lấy owner từ JWT principal
+  ở backend, không nhận `memberId`, không tạo bản sao hoặc bản ghi schedule mới.
+- [x] Sau activation thành công, UI thông báo `Đã chấp nhận giáo án thành công`,
+  chuyển tới `/member/workout` và tải lại đầy đủ Workout Day/Workout Plan Exercise.
+  Lỗi Subscription, ownership, trạng thái plan, quyền và account status được giữ
+  theo error contract hiện hành; nút bị khóa trong lúc request và cho phép retry
+  khi thất bại.
 
 ## Ngày 33 — Progress Analytics API (24/08/2026)
 
@@ -1254,5 +1281,13 @@ producer Membership/Renewal/PT assignment và expiry scheduler để Ngày 37.
   là blocker môi trường, không được ghi nhận là test pass.
 
 **Trạng thái Ngày 35:** Source backend M6 đã được rà soát và không phát hiện lỗi
-P0/P1 mới qua static review. Quality Gate full M4-M6, evidence localhost và Deploy
-Gate 2 vẫn để Ngày 36; producer/scheduler Notification vẫn để Ngày 37.
+P0/P1 mới qua static review. M7 được phép bắt đầu từ Ngày 36 sau targeted test;
+Full Local QA M4-M6, evidence localhost và Deploy Gate 2 chuyển sang Ngày 41 sau
+M7. Producer/scheduler Notification thực hiện trong M7.
+
+## Điều chỉnh lịch sau Ngày 35
+
+- [x] M6 source và targeted test là điều kiện để bắt đầu M7, không chờ Full Local QA.
+- [x] M7 thực hiện liên tục từ Ngày 36 - 27/08 đến Ngày 40 - 31/08.
+- [x] Full Local QA M4+M5+M6 và Deploy Gate 2 chuyển sang Ngày 41 - 01/09.
+- [x] Không tạo tag M4/M5/M6 hoặc deploy M4-M6 trước khi Quality Gate Ngày 41 pass.

@@ -1498,7 +1498,7 @@ frontend; không thay đổi API contract hoặc mã lỗi nghiệp vụ.
 Flyway giữ 15 migration. Recommendation API, orchestration AI và transaction lưu
 Workout Plan DRAFT đã được hiện thực trong source Ngày 27; Postman đã bổ sung
 flow generate/latest và các nhánh lỗi. Full source regression đã pass; evidence
-manual/provider-mock E2E và tag M5 được dời sang quality gate chung M4+M5+M6 tại Ngày 36.
+manual/provider-mock E2E và tag M5 được dời sang quality gate chung M4+M5+M6 tại Ngày 41 sau M7.
 
 ## 4.21. Validator dùng chung và fallback Recommendation Ngày 29
 
@@ -1532,10 +1532,32 @@ nguồn AI/fallback, cảnh báo timeout hoặc response không hợp lệ, prev
 theo ngày và cấu trúc bữa ăn theo từng bữa. Khi `AI-001` xảy ra, giao diện hiển thị
 lỗi rõ ràng và không mở thao tác kích hoạt giáo án.
 
+Gemini được tích hợp ở lớp provider adapter qua Gemini `generateContent` REST API.
+API key, model và base URL chỉ nhận từ biến môi trường; không hardcode secret hoặc
+đưa provider-specific contract ra Controller. Backend gửi structured JSON prompt,
+đọc nội dung từ `candidates[].content.parts[].text`, sau đó áp dụng JSON Schema
+strict và các kiểm tra whitelist/nghiệp vụ trước khi lưu. Timeout, lỗi HTTP và
+response sai schema vẫn dùng cơ chế retry, circuit breaker và fallback đã chốt.
+Khi cả Gemini và fallback không tạo được kết quả an toàn, API giữ nguyên
+`AI-001`/HTTP 502 và transaction không lưu dữ liệu một phần. Frontend giữ nguyên
+contract M5, hiển thị loading, nguồn `AI_GENERATED` hoặc `FALLBACK_TEMPLATE`,
+warning và error state.
+
+Flow Member sau đó đã được hoàn thiện: Recommendation/Fallback hiển thị thêm
+cảnh báo khuyến nghị liên hệ PT và chỉ hiển thị nút **Chấp nhận giáo án** khi
+Workout Plan là `DRAFT`. Frontend gọi lại `PATCH /api/v1/member/workout-plans/{id}/activate`
+đang có, không gửi `memberId`, không tạo bản sao và không tạo thêm Workout Day
+hay Workout Plan Exercise. Backend tiếp tục áp dụng SubscriptionGuard,
+AccountStatusGuard, RBAC, ownership theo principal và cơ chế chống activation
+đồng thời. Khi thành công, plan chuyển sang `ACTIVE`, UI hiển thị thông báo
+`Đã chấp nhận giáo án thành công`, chuyển Member tới `/member/workout` và hiển thị
+đầy đủ schedule cùng exercise của plan vừa chấp nhận; khi lỗi, Member ở lại
+Recommendation để xem mã lỗi và thử lại.
+
 Kết quả kiểm thử Ngày 30: targeted Backend **22/22**, Recommendation integration
 **5/5**, full Backend **518/518**, full Frontend **226/226**, Vite production build
 thành công và Flyway validate **15 migration**. Manual localhost, provider-mock E2E,
-evidence, Postman và tag M5 được dời sang quality gate chung M4+M5+M6 tại Ngày 36, không gộp vào
+evidence, Postman và tag M5 được dời sang quality gate chung M4+M5+M6 tại Ngày 41 sau M7, không gộp vào
 kết quả coding của Ngày 30.
 
 ## 4.22. Hiện thực Workout Log backend Ngày 32
@@ -1635,8 +1657,9 @@ WebSocket, SSE, broker, push, email/SMS và microservice riêng được giữ c
 phát triển sau MVP.
 
 Kế hoạch triển khai chia hai phần: nền persistence/API/UI ở Ngày 34-35 M6;
-full local QA M4+M5+M6 và Deploy Gate 2 ở Ngày 36; producer và hardening ở Ngày
-37 M7; QA role-management ở Ngày 38 và final regression ở Ngày 39. Producer
+M7 bắt đầu ở Ngày 36 sau targeted test M6; producer và hardening ở Ngày 37;
+QA role-management ở Ngày 38, tài liệu/rehearsal Ngày 39 và M7 completion Ngày
+40. Full local QA M4+M5+M6 và Deploy Gate 2 ở Ngày 41 sau M7. Producer
 Membership/Renewal/PT assignment, scheduler expiry, evidence và quality gate
 vẫn được thực hiện theo các ngày tương ứng, không được coi là đã hoàn thành trong
 Ngày 34.
@@ -1661,4 +1684,4 @@ Trong lần rà soát này, Maven không tải được Spring Boot parent POM t
 do môi trường bị chặn kết nối (`Permission denied`). Vì vậy chưa tuyên bố targeted
 hoặc full Backend test của Ngày 35 pass. Kết quả test đã xác nhận từ Ngày 34 vẫn
 được giữ nguyên; full local QA M4-M6, evidence và Deploy Gate 2 được thực hiện ở
-Ngày 36 theo kế hoạch.
+Ngày 41 sau khi M7 hoàn thành theo kế hoạch mới.

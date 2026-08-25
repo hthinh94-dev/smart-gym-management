@@ -134,7 +134,10 @@ state đúng contract. Regression hiện hành đạt **455 Backend test** và
 **200 Frontend test**; Flyway vẫn validate **15 migration**, Vite build pass và
 Postman có các flow Auth, Profile, Membership, Exercise, Workout Plan và
 Recommendation. Recommendation M5 đã có generate/latest, AI/fallback warning,
-profile/subscription guard và preview DRAFT; provider thật vẫn tắt mặc định.
+profile/subscription guard, preview DRAFT và nút **Chấp nhận giáo án** dùng lại
+activation endpoint hiện hữu để chuyển plan sang `ACTIVE`, giữ nguyên toàn bộ
+schedule/exercise rồi điều hướng Member tới `/member/workout`; provider thật vẫn
+tắt mặc định.
 Ngày 30 đã hoàn thiện transaction persist, latest owner-scope, rollback database
 thực tế và frontend integration; regression hiện hành đạt **518 Backend test** và
 **226 Frontend test**, Vite production build pass, Flyway validate **15 migration**.
@@ -224,7 +227,13 @@ Các biến được hỗ trợ:
 | `JWT_SECRET` | Có | Khóa ký JWT, tối thiểu 32 byte |
 | `JWT_ACCESS_TOKEN_EXPIRATION_MS` | Không | Mặc định `3600000` ms |
 | `CORS_ALLOWED_ORIGINS` | Không | Danh sách origin cụ thể, phân tách bằng dấu phẩy; mặc định `http://localhost:5173` |
-| `AI_API_KEY` | Chưa dùng | Dành cho milestone AI |
+| `AI_PROVIDER_ENABLED` | Không | `false` dùng fallback nội bộ; bật `true` để gọi provider đã cấu hình |
+| `AI_PROVIDER` | Không | `disabled` mặc định; đặt `gemini` để dùng Gemini REST |
+| `GEMINI_API_KEY` | Khi bật Gemini | API key chỉ đặt ở process/secret manager local, tuyệt đối không commit |
+| `GEMINI_BASE_URL` | Không | Mặc định `https://generativelanguage.googleapis.com/v1beta/models` |
+| `GEMINI_MODEL` | Không | Mặc định `gemini-2.5-flash`, có thể thay bằng model được cấp quyền |
+| `AI_TIMEOUT_MS` | Không | Ngân sách provider, mặc định tối đa `25000` ms |
+| `AI_MAX_RETRIES` | Không | Số attempt provider, backend giới hạn tối đa `2` |
 
 File `.env` bị Git ignore. Runtime Spring Boot không tự động nạp file này; khi
 chạy ứng dụng local, có thể nạp các biến vào process PowerShell từ project root:
@@ -238,6 +247,15 @@ Get-Content -Encoding UTF8 .env | ForEach-Object {
 ```
 
 Không commit `.env`, JWT thật, password hoặc API key.
+
+Recommendation M5 hỗ trợ provider `gemini` qua Gemini `generateContent` REST API.
+Prompt chỉ chứa dữ liệu hồ sơ đã được sanitizer và exercise whitelist; backend vẫn
+tính các chỉ số, validate schema/hậu kiểm và lưu trong cùng transaction. Khi Gemini
+timeout, lỗi HTTP hoặc trả sai schema, hệ thống dùng fallback `FALLBACK_TEMPLATE`;
+nếu fallback cũng thất bại thì trả `AI-001`/HTTP 502 và rollback toàn bộ graph.
+Frontend không đổi API contract: vẫn hiển thị loading, nguồn AI/fallback, warning
+và lỗi theo `errorCode`. Postman/OpenAPI không cần thêm operation vì provider là
+cấu hình runtime phía server.
 
 ## Build và kiểm thử
 
@@ -405,9 +423,10 @@ dùng phải đăng nhập lại. Không đưa `.env`, token, password, connecti
 
 Notification Center đã được phê duyệt ở mức **thiết kế**, chưa có source hoặc
 Flyway migration. Nền database, REST API và chuông dùng chung được xếp vào Ngày
-34-35 của M6; full local QA M4+M5+M6 và Deploy Gate 2 được gộp trong Ngày 36.
-Producer Membership/PT/expiry và hardening được xếp vào Ngày 37 của M7; Ngày 38
-QA riêng role-management và Ngày 39 là final regression.
+34-35 của M6. M7 bắt đầu Ngày 36 sau targeted test M6, gồm producer,
+Membership/PT/expiry, hardening và role-management đến Ngày 40. Full local QA
+M4+M5+M6 và Deploy Gate 2 được gộp trong Ngày 41 - 01/09; không deploy M4-M6
+trước quality gate này.
 
 Phạm vi đầu dùng bảng `notifications`, REST polling mỗi 45 giây và refetch khi
 cửa sổ lấy lại focus. Admin, Member và PT có chuông, badge chưa đọc, dropdown,
