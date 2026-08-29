@@ -1,11 +1,12 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useMemo, useState } from "react";
-import { AdminUsersApiError, getAdminUsers, lockUser, unlockUser } from "../api/adminUsersApi";
+import { AdminUsersApiError, getAdminUsers, lockUser, promoteMemberToPt, unlockUser } from "../api/adminUsersApi";
 import { LockUserDialog } from "../components/LockUserDialog";
 import { UnlockUserDialog } from "../components/UnlockUserDialog";
 import { UserFilters } from "../components/UserFilters";
 import { UserTable } from "../components/UserTable";
 import type { AdminUser, AdminUserFilters, AdminUsersPageData } from "../types/adminUser.types";
+import { PromoteMemberDialog } from "../components/PromoteMemberDialog";
 
 const DEFAULT_FILTERS: AdminUserFilters = {
     page: 0,
@@ -31,6 +32,7 @@ export function AdminUsersPage() {
     const [filters, setFilters] = useState(DEFAULT_FILTERS);
     const [lockTarget, setLockTarget] = useState<AdminUser | null>(null);
     const [unlockTarget, setUnlockTarget] = useState<AdminUser | null>(null);
+    const [promoteTarget, setPromoteTarget] = useState<AdminUser | null>(null);
     const [notification, setNotification] = useState("");
     const queryKey = useMemo(() => adminUsersQueryKey(filters), [filters]);
 
@@ -73,6 +75,16 @@ export function AdminUsersPage() {
         },
     });
 
+    const promoteMutation = useMutation({
+        mutationFn: (id: number) => promoteMemberToPt(id),
+        onSuccess: (response) => {
+            queryClient.setQueryData<{ success: true; message: string; data: AdminUsersPageData }>(queryKey, (current) => current ? { ...current, data: { ...current.data, content: current.data.content.map((user) => user.id === response.data.userId ? { ...user, role: "ROLE_PT" as const } : user) } } : current);
+            setNotification(response.message);
+            setPromoteTarget(null);
+            void queryClient.invalidateQueries({ queryKey: ["admin-users"] });
+        },
+    });
+
     const updateFilters = useCallback((change: Partial<AdminUserFilters>) => {
         setNotification("");
         setFilters((current) => ({ ...current, ...change, page: 0 }));
@@ -81,8 +93,10 @@ export function AdminUsersPage() {
     const pageData = usersQuery.data?.data;
     const pendingUserId = lockMutation.isPending
         ? lockMutation.variables?.id
-        : unlockMutation.isPending
-            ? unlockMutation.variables
+            : unlockMutation.isPending
+                ? unlockMutation.variables
+                : promoteMutation.isPending
+                    ? promoteMutation.variables
             : undefined;
 
     return (
@@ -139,6 +153,10 @@ export function AdminUsersPage() {
                     unlockMutation.reset();
                     setUnlockTarget(user);
                 }}
+                onPromote={(user) => {
+                    promoteMutation.reset();
+                    setPromoteTarget(user);
+                }}
             />
 
             <footer className="admin-pagination" aria-label="Phân trang tài khoản">
@@ -180,6 +198,13 @@ export function AdminUsersPage() {
                     if (!unlockMutation.isPending) setUnlockTarget(null);
                 }}
                 onConfirm={() => unlockTarget && unlockMutation.mutate(unlockTarget.id)}
+            />
+            <PromoteMemberDialog
+                user={promoteTarget}
+                isPending={promoteMutation.isPending}
+                apiError={promoteMutation.isError ? apiErrorMessage(promoteMutation.error) : undefined}
+                onClose={() => { if (!promoteMutation.isPending) setPromoteTarget(null); }}
+                onConfirm={() => { if (promoteTarget && promoteTarget.role === "ROLE_MEMBER" && promoteTarget.accountStatus === "ACTIVE" && !promoteMutation.isPending) promoteMutation.mutate(promoteTarget.id); }}
             />
         </main>
     );

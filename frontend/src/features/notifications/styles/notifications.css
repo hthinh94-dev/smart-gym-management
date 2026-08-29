@@ -46,6 +46,12 @@
 .admin-statistics-grid strong { display: block; margin-top: 18px; color: #f5f8fc; font-size: 25px; overflow-wrap: anywhere; }
 .admin-statistics-generated { margin-top: 18px; color: #91a2b8; font-size: 12px; }
 .admin-statistics-state { margin-top: 30px; padding: 22px; color: #aebed1; background: #1b2a3f; border: 1px solid #344861; }
+.user-action-group { display: inline-flex; align-items: center; gap: 7px; }
+.row-action-promote { min-width: 34px; padding: 0 7px; color: #101a2c; background: #d6ff00; border-color: #d6ff00; font-size: 11px; font-weight: 900; }
+.role-transition-summary { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 20px 0; }
+.role-transition-summary div { padding: 12px; background: #101b2d; border: 1px solid #344861; }
+.role-transition-summary dt { color: #91a2b8; font-size: 11px; font-weight: 700; }
+.role-transition-summary dd { margin: 7px 0 0; color: #d6ff00; font-size: 14px; font-weight: 900; }
 .admin-topbar > div { display: flex; align-items: center; gap: 18px; }
 
 @media (max-width: 1180px) {

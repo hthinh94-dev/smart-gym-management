@@ -7,6 +7,7 @@ type UserTableProps = {
     pendingUserId?: number;
     onLock: (user: AdminUser) => void;
     onUnlock: (user: AdminUser) => void;
+    onPromote: (user: AdminUser) => void;
 };
 
 function LockIcon() {
@@ -45,7 +46,7 @@ function roleLabel(role: AdminUser["role"]) {
     return "MEMBER";
 }
 
-function UserAction({ user, pendingUserId, onLock, onUnlock }: Omit<UserTableProps, "users" | "isLoading" | "isRefreshing"> & { user: AdminUser }) {
+function UserAction({ user, pendingUserId, onLock, onUnlock, onPromote }: Omit<UserTableProps, "users" | "isLoading" | "isRefreshing"> & { user: AdminUser }) {
     if (user.role === "ROLE_ADMIN") {
         return <span className="action-unavailable">Không áp dụng</span>;
     }
@@ -54,6 +55,11 @@ function UserAction({ user, pendingUserId, onLock, onUnlock }: Omit<UserTablePro
     }
 
     const isPending = pendingUserId === user.id;
+
+    if (user.role === "ROLE_MEMBER" && user.accountStatus === "ACTIVE") {
+        return <div className="user-action-group"><button className="row-action row-action-promote" type="button" aria-label={`Chuyển ${user.fullName} thành PT`} title="Chuyển thành PT" disabled={isPending} onClick={() => onPromote(user)}>PT</button>{user.accountStatus === "ACTIVE" && <button className="row-action row-action-lock" type="button" aria-label={`Khóa tài khoản ${user.fullName}`} title="Khóa tài khoản" disabled={isPending} onClick={() => onLock(user)}><LockIcon /></button>}</div>;
+    }
+
     if (user.accountStatus === "LOCKED") {
         return (
             <button
@@ -83,7 +89,7 @@ function UserAction({ user, pendingUserId, onLock, onUnlock }: Omit<UserTablePro
     );
 }
 
-export function UserTable({ users, isLoading, isRefreshing = false, pendingUserId, onLock, onUnlock }: UserTableProps) {
+export function UserTable({ users, isLoading, isRefreshing = false, pendingUserId, onLock, onUnlock, onPromote }: UserTableProps) {
     return (
         <div className="admin-table-shell" aria-busy={isLoading || isRefreshing}>
             {isRefreshing && !isLoading && <div className="table-refresh-line" aria-label="Đang cập nhật danh sách"></div>}
@@ -136,7 +142,7 @@ export function UserTable({ users, isLoading, isRefreshing = false, pendingUserI
                             </td>
                             <td className="date-cell">{formatCreatedAt(user.createdAt)}</td>
                             <td className="action-column">
-                                <UserAction user={user} pendingUserId={pendingUserId} onLock={onLock} onUnlock={onUnlock} />
+                                <UserAction user={user} pendingUserId={pendingUserId} onLock={onLock} onUnlock={onUnlock} onPromote={onPromote} />
                             </td>
                         </tr>
                     ))}

@@ -44,6 +44,16 @@ export type UnlockUserResponse = {
     unlockedAt: string;
 };
 
+export type RoleTransitionResponse = {
+    userId: number;
+    email: string;
+    oldRole: "ROLE_MEMBER";
+    newRole: "ROLE_PT";
+    actorUserId: number;
+    updatedAt: string;
+    result: string;
+};
+
 export type AdminApiSuccessResponse<T> = {
     success: true;
     message: string;

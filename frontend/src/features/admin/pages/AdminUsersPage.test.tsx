@@ -36,6 +36,8 @@ const adminUser: AdminUser = {
     hasActiveSubscription: false,
 };
 
+const ptUser: AdminUser = { ...activeMember, id: 103, fullName: "Phạm PT", email: "pt@gmail.com", role: "ROLE_PT" };
+
 function usersResponse(content: AdminUser[]) {
     return {
         success: true as const,
@@ -66,6 +68,27 @@ afterEach(() => {
 });
 
 describe("AdminUsersPage", () => {
+    it("chỉ Member ACTIVE có action chuyển PT", async () => {
+        vi.spyOn(httpClient, "get").mockResolvedValue({ data: usersResponse([activeMember, lockedMember, adminUser, ptUser]), status: 200 });
+        renderAdminUsersPage();
+        await screen.findByText("Nguyễn Văn An");
+        expect(screen.getByRole("button", { name: "Chuyển Nguyễn Văn An thành PT" })).toBeInTheDocument();
+        expect(within(screen.getByRole("row", { name: /Trần Thị Bình/ })).queryByRole("button", { name: /Chuyển .* thành PT/ })).not.toBeInTheDocument();
+        expect(within(screen.getByRole("row", { name: /Quản trị hệ thống/ })).queryByRole("button", { name: /Chuyển .* thành PT/ })).not.toBeInTheDocument();
+        expect(within(screen.getByRole("row", { name: /Phạm PT/ })).queryByRole("button", { name: /Chuyển .* thành PT/ })).not.toBeInTheDocument();
+    });
+
+    it("chuyển Member thành PT thành công và cập nhật row", async () => {
+        vi.spyOn(httpClient, "get").mockResolvedValue({ data: usersResponse([activeMember]), status: 200 });
+        const patchMock = vi.spyOn(httpClient, "patch").mockResolvedValue({ status: 200, data: { success: true, message: "Tài khoản đã được chuyển thành PT", data: { userId: 101, email: "an@gmail.com", oldRole: "ROLE_MEMBER", newRole: "ROLE_PT", actorUserId: 1, updatedAt: "2026-08-25T08:00:00Z", result: "SUCCESS" } } });
+        const userEventInstance = userEvent.setup(); renderAdminUsersPage(); await screen.findByText("Nguyễn Văn An");
+        await userEventInstance.click(screen.getByRole("button", { name: "Chuyển Nguyễn Văn An thành PT" }));
+        expect(screen.getByRole("heading", { name: "Chuyển thành PT" })).toBeInTheDocument();
+        await userEventInstance.click(screen.getByRole("button", { name: "Xác nhận chuyển thành PT" }));
+        expect(await screen.findByText("Tài khoản đã được chuyển thành PT")).toBeInTheDocument();
+        expect(patchMock).toHaveBeenCalledWith("/admin/users/101/role", { targetRole: "ROLE_PT" });
+        expect(within(screen.getByRole("row", { name: /Nguyễn Văn An/ })).getByText("PT")).toBeInTheDocument();
+    });
     it("hiển thị danh sách cho Admin và không cho thao tác trên Admin row", async () => {
         vi.spyOn(httpClient, "get").mockResolvedValue({ data: usersResponse([activeMember, lockedMember, adminUser]), status: 200 });
         renderAdminUsersPage();

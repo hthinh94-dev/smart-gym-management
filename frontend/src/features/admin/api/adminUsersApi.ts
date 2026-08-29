@@ -8,6 +8,7 @@ import type {
     AdminUsersPageData,
     LockUserResponse,
     UnlockUserResponse,
+    RoleTransitionResponse,
 } from "../types/adminUser.types";
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -69,6 +70,17 @@ function isUnlockUserResponse(value: unknown): value is UnlockUserResponse {
         && value.accountStatus === "ACTIVE"
         && typeof value.unlockedBy === "string"
         && typeof value.unlockedAt === "string";
+}
+
+function isRoleTransitionResponse(value: unknown): value is RoleTransitionResponse {
+    return isRecord(value)
+        && typeof value.userId === "number"
+        && typeof value.email === "string"
+        && value.oldRole === "ROLE_MEMBER"
+        && value.newRole === "ROLE_PT"
+        && typeof value.actorUserId === "number"
+        && typeof value.updatedAt === "string"
+        && typeof value.result === "string";
 }
 
 function isApiError(value: unknown): value is AdminApiErrorResponse {
@@ -171,5 +183,12 @@ export function unlockUser(id: number): Promise<AdminApiSuccessResponse<UnlockUs
     return executeAdminRequest(
         () => httpClient.patch(`/admin/users/${id}/unlock`),
         isUnlockUserResponse,
+    );
+}
+
+export function promoteMemberToPt(id: number): Promise<AdminApiSuccessResponse<RoleTransitionResponse>> {
+    return executeAdminRequest(
+        () => httpClient.patch(`/admin/users/${id}/role`, { targetRole: "ROLE_PT" }),
+        isRoleTransitionResponse,
     );
 }
