@@ -6,6 +6,7 @@ import com.thinh.smartgym.auth.dto.RegisterResponse;
 import com.thinh.smartgym.auth.dto.admin.AdminUserResponse;
 import com.thinh.smartgym.auth.dto.admin.LockUserResponse;
 import com.thinh.smartgym.auth.dto.admin.UnlockUserResponse;
+import com.thinh.smartgym.auth.dto.admin.RoleTransitionResponse;
 import com.thinh.smartgym.common.response.ApiResponse;
 import com.thinh.smartgym.common.response.PageResponse;
 import com.thinh.smartgym.member.dto.MemberProfileResponse;
@@ -135,6 +136,10 @@ public final class OpenApiResponseSchemas {
 
     @Schema(name = "UnlockUserSuccessResponse")
     public static final class UnlockUserSuccessResponse extends ApiResponse<UnlockUserResponse> {
+    }
+
+    @Schema(name = "RoleTransitionSuccessResponse")
+    public static final class RoleTransitionSuccessResponse extends ApiResponse<RoleTransitionResponse> {
     }
 
     @Schema(name = "ExerciseSuccessResponse")

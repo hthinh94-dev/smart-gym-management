@@ -2,6 +2,7 @@ package com.thinh.smartgym.security;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.thinh.smartgym.auth.service.RoleTransitionAuditService;
 import com.thinh.smartgym.common.enums.AccountStatus;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -11,6 +12,7 @@ import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.security.authentication.BadCredentialsException;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.mock;
 
 class SecurityErrorHandlerTest {
 
@@ -22,7 +24,7 @@ class SecurityErrorHandlerTest {
     @BeforeEach
     void setUp() {
         authenticationEntryPoint = new RestAuthenticationEntryPoint(objectMapper);
-        accessDeniedHandler = new RestAccessDeniedHandler(objectMapper);
+        accessDeniedHandler = new RestAccessDeniedHandler(objectMapper, mock(RoleTransitionAuditService.class));
     }
 
     @Test

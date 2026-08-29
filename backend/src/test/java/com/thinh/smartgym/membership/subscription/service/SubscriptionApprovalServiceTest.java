@@ -18,6 +18,7 @@ import com.thinh.smartgym.membership.subscription.repository.MemberSubscriptionR
 import com.thinh.smartgym.membership.subscription.repository.SubscriptionRenewalRequestRepository;
 import com.thinh.smartgym.security.AccountStatusGuard;
 import com.thinh.smartgym.security.AuthenticatedUserPrincipal;
+import com.thinh.smartgym.notification.service.NotificationEventPublisher;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -46,6 +47,7 @@ class SubscriptionApprovalServiceTest {
     @Mock private SubscriptionRenewalRequestRepository renewalRepository;
     @Mock private UserRepository userRepository;
     @Mock private AccountStatusGuard guard;
+    @Mock private NotificationEventPublisher notificationPublisher;
     private SubscriptionApprovalService service;
     private User admin;
     private User member;
@@ -56,7 +58,7 @@ class SubscriptionApprovalServiceTest {
     @BeforeEach
     void setUp() {
         service = new SubscriptionApprovalService(subscriptionRepository, renewalRepository, userRepository, guard,
-                Clock.fixed(NOW, ZoneOffset.UTC));
+                Clock.fixed(NOW, ZoneOffset.UTC), notificationPublisher);
         admin = user(202L, RoleName.ROLE_ADMIN);
         member = user(101L, RoleName.ROLE_MEMBER);
         principal = AuthenticatedUserPrincipal.from(admin);

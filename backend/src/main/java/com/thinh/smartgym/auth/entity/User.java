@@ -52,6 +52,9 @@ public class User extends BaseEntity {
             columnDefinition = "VARCHAR(20) DEFAULT 'ACTIVE'")
     private AccountStatus accountStatus = AccountStatus.ACTIVE;
 
+    @Column(name = "role_version", nullable = false)
+    private Long roleVersion = 0L;
+
     @OneToMany(mappedBy = "user", fetch = FetchType.LAZY,
                cascade = CascadeType.ALL, orphanRemoval = true)
     private Set<UserRole> userRoles = new HashSet<>();

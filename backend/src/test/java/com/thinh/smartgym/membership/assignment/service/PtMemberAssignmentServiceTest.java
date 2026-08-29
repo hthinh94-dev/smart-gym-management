@@ -12,6 +12,7 @@ import com.thinh.smartgym.membership.assignment.entity.PtMemberAssignment;
 import com.thinh.smartgym.membership.assignment.repository.PtMemberAssignmentRepository;
 import com.thinh.smartgym.security.AccountStatusGuard;
 import com.thinh.smartgym.security.AuthenticatedUserPrincipal;
+import com.thinh.smartgym.notification.service.NotificationEventPublisher;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -35,6 +36,7 @@ class PtMemberAssignmentServiceTest {
     @Mock UserRepository userRepository;
     @Mock UserRoleRepository userRoleRepository;
     @Mock AccountStatusGuard accountStatusGuard;
+    @Mock NotificationEventPublisher notificationPublisher;
     PtMemberAssignmentService service;
     AuthenticatedUserPrincipal admin;
     User pt;
@@ -43,7 +45,8 @@ class PtMemberAssignmentServiceTest {
     @BeforeEach
     void setUp() {
         service = new PtMemberAssignmentService(assignmentRepository, userRepository, userRoleRepository,
-                accountStatusGuard, Clock.fixed(Instant.parse("2026-08-10T01:00:00Z"), ZoneOffset.UTC));
+                accountStatusGuard, Clock.fixed(Instant.parse("2026-08-10T01:00:00Z"), ZoneOffset.UTC),
+                notificationPublisher);
         admin = principal(1L, RoleName.ROLE_ADMIN);
         pt = user(20L, "PT Local");
         member = user(101L, "Member Local");

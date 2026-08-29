@@ -15,6 +15,10 @@ import java.util.Optional;
 
 public interface NotificationRepository extends JpaRepository<Notification, Long> {
 
+    boolean existsByDeduplicationKey(String deduplicationKey);
+
+    Optional<Notification> findByDeduplicationKey(String deduplicationKey);
+
     Page<Notification> findByRecipient_Id(Long recipientId, Pageable pageable);
 
     Page<Notification> findByRecipient_IdAndReadAtIsNull(Long recipientId, Pageable pageable);

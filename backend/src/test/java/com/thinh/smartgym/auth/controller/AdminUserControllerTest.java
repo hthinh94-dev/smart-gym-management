@@ -4,10 +4,12 @@ import com.thinh.smartgym.auth.dto.admin.AdminUserResponse;
 import com.thinh.smartgym.auth.dto.admin.LockUserRequest;
 import com.thinh.smartgym.auth.dto.admin.LockUserResponse;
 import com.thinh.smartgym.auth.dto.admin.UnlockUserResponse;
+import com.thinh.smartgym.auth.dto.admin.RoleTransitionResponse;
 import com.thinh.smartgym.auth.entity.Role;
 import com.thinh.smartgym.auth.entity.User;
 import com.thinh.smartgym.auth.entity.UserRole;
 import com.thinh.smartgym.auth.service.AdminUserService;
+import com.thinh.smartgym.auth.service.RoleTransitionService;
 import com.thinh.smartgym.common.enums.AccountStatus;
 import com.thinh.smartgym.common.enums.RoleName;
 import com.thinh.smartgym.common.exception.GlobalExceptionHandler;
@@ -54,6 +56,9 @@ class AdminUserControllerTest {
 
     @MockitoBean
     private AdminUserService adminUserService;
+
+    @MockitoBean
+    private RoleTransitionService roleTransitionService;
 
     @MockitoBean
     private JwtService jwtService;
@@ -191,6 +196,38 @@ class AdminUserControllerTest {
                 .andExpect(jsonPath("$.data.accountStatus").value("ACTIVE"))
                 .andExpect(jsonPath("$.data.unlockedBy").value("admin@smartgym.com"))
                 .andExpect(jsonPath("$.data.unlockedAt").value("2026-07-30T09:00:00Z"));
+    }
+
+    @Test
+    @DisplayName("PATCH role trả contract chuyển Member thành PT")
+    void promoteMemberToPt_ShouldReturnResponse() throws Exception {
+        AuthenticatedUserPrincipal principal = adminPrincipal();
+        when(roleTransitionService.promoteMemberToPt(eq(principal), eq(2L), any()))
+                .thenReturn(new RoleTransitionResponse(2L, "member@smartgym.com", "ROLE_MEMBER",
+                        "ROLE_PT", 1L, Instant.parse("2026-08-25T08:00:00Z"), "SUCCESS"));
+
+        mockMvc.perform(patch("/api/v1/admin/users/2/role")
+                        .with(csrf())
+                        .with(authentication(authenticationToken(principal)))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"targetRole\":\"ROLE_PT\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.userId").value(2))
+                .andExpect(jsonPath("$.data.oldRole").value("ROLE_MEMBER"))
+                .andExpect(jsonPath("$.data.newRole").value("ROLE_PT"))
+                .andExpect(jsonPath("$.data.actorUserId").value(1));
+    }
+
+    @Test
+    @DisplayName("PATCH role không nhận ROLE_ADMIN")
+    void promoteMemberToPt_WithAdminTargetRole_ShouldRejectRequestValidation() throws Exception {
+        mockMvc.perform(patch("/api/v1/admin/users/2/role")
+                        .with(csrf())
+                        .with(authentication(authenticationToken(adminPrincipal())))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"targetRole\":\"ROLE_ADMIN\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errorCode").value("VAL-001"));
     }
 
     private UsernamePasswordAuthenticationToken authenticationToken(AuthenticatedUserPrincipal principal) {

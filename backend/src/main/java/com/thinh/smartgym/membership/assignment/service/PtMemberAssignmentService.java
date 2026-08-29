@@ -12,6 +12,8 @@ import com.thinh.smartgym.membership.assignment.entity.PtMemberAssignment;
 import com.thinh.smartgym.membership.assignment.repository.PtMemberAssignmentRepository;
 import com.thinh.smartgym.security.AccountStatusGuard;
 import com.thinh.smartgym.security.AuthenticatedUserPrincipal;
+import com.thinh.smartgym.notification.entity.NotificationType;
+import com.thinh.smartgym.notification.service.NotificationEventPublisher;
 import lombok.RequiredArgsConstructor;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.access.AccessDeniedException;
@@ -32,6 +34,7 @@ public class PtMemberAssignmentService {
     private final UserRoleRepository userRoleRepository;
     private final AccountStatusGuard accountStatusGuard;
     private final Clock clock;
+    private final NotificationEventPublisher notificationPublisher;
 
     @Transactional
     public PtMemberAssignmentResponse assign(AuthenticatedUserPrincipal admin,
@@ -57,7 +60,9 @@ public class PtMemberAssignmentService {
                 })
                 .orElseGet(() -> new PtMemberAssignment(pt, member, now));
         try {
-            return PtMemberAssignmentResponse.from(assignmentRepository.saveAndFlush(assignment));
+            PtMemberAssignment saved = assignmentRepository.saveAndFlush(assignment);
+            publishAssignment(saved, NotificationType.PT_ASSIGNED, "PT đã được phân công", admin.getId());
+            return PtMemberAssignmentResponse.from(saved);
         } catch (DataIntegrityViolationException exception) {
             throw validation("PT đã được phân công cho Member này",
                     Map.of("ptUserId", pt.getId(), "memberUserId", member.getId()));
@@ -73,7 +78,9 @@ public class PtMemberAssignmentService {
             throw validation("Phân công PT đã ngừng hoạt động", Map.of("assignmentId", assignmentId));
         }
         assignment.deactivate();
-        return PtMemberAssignmentResponse.from(assignmentRepository.saveAndFlush(assignment));
+        PtMemberAssignment saved = assignmentRepository.saveAndFlush(assignment);
+        publishAssignment(saved, NotificationType.PT_UNASSIGNED, "Phân công PT đã kết thúc", admin.getId());
+        return PtMemberAssignmentResponse.from(saved);
     }
 
     @Transactional(readOnly = true)
@@ -104,5 +111,23 @@ public class PtMemberAssignmentService {
     private BusinessException validation(String message, Map<String, ?> details) {
         return new BusinessException(ErrorCode.VALIDATION_ERROR,
                 details.isEmpty() ? Map.of("reason", message) : details);
+    }
+
+    private void publishAssignment(PtMemberAssignment assignment, NotificationType type, String title,
+                                   Long actorAdminId) {
+        String action = type == NotificationType.PT_ASSIGNED ? "assigned" : "unassigned";
+        notificationPublisher.publish(assignment.getPt().getId(), type, title,
+                "Phân công với hội viên " + assignment.getMember().getFullName() + " đã được cập nhật.",
+                "/pt/subscriptions/expiring", "pt-" + action + ":" + assignment.getId()
+                        + ":recipient:" + assignment.getPt().getId());
+        notificationPublisher.publish(assignment.getMember().getId(), type, title,
+                "Thông tin huấn luyện viên phụ trách của bạn đã được cập nhật.",
+                "/member", "pt-" + action + ":" + assignment.getId()
+                        + ":recipient:" + assignment.getMember().getId());
+        notificationPublisher.publish(actorAdminId, type, title,
+                "Phân công giữa PT " + assignment.getPt().getFullName() + " và hội viên "
+                        + assignment.getMember().getFullName() + " đã được cập nhật.",
+                "/admin/pt-assignments", "pt-" + action + ":" + assignment.getId()
+                        + ":recipient:" + actorAdminId);
     }
 }

@@ -8,6 +8,8 @@ import com.thinh.smartgym.auth.entity.UserRole;
 import com.thinh.smartgym.auth.repository.RoleRepository;
 import com.thinh.smartgym.auth.repository.UserRepository;
 import com.thinh.smartgym.auth.repository.UserRoleRepository;
+import com.thinh.smartgym.auth.repository.RoleTransitionAuditRepository;
+import com.thinh.smartgym.membership.assignment.repository.PtMemberAssignmentRepository;
 import com.thinh.smartgym.common.enums.AccountStatus;
 import com.thinh.smartgym.common.enums.RoleName;
 import jakarta.persistence.EntityManager;
@@ -68,6 +70,12 @@ class AdminUserIntegrationTest {
 
     @Autowired
     private RoleRepository roleRepository;
+
+    @Autowired
+    private RoleTransitionAuditRepository roleTransitionAuditRepository;
+
+    @Autowired
+    private PtMemberAssignmentRepository assignmentRepository;
 
     @Autowired
     private EntityManager entityManager;
@@ -248,6 +256,42 @@ class AdminUserIntegrationTest {
                         .header(HttpHeaders.AUTHORIZATION, bearer(adminToken)))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.errorCode").value("VAL-001"));
+    }
+
+    @Test
+    @DisplayName("Admin chuyển Member thành PT, vô hiệu JWT cũ, ghi audit và không tạo assignment")
+    void promoteMemberToPt_ShouldPreserveOwnershipAndInvalidateOldJwt() throws Exception {
+        User admin = registerUser("Role Admin", uniqueEmail("role-admin"));
+        assignAdminRole(admin);
+        String adminToken = login(admin.getEmail(), PASSWORD, 200).at("/data/accessToken").asText();
+        User member = registerUser("Role Member", uniqueEmail("role-member"));
+        String oldMemberToken = login(member.getEmail(), PASSWORD, 200).at("/data/accessToken").asText();
+        long assignmentCount = assignmentRepository.count();
+        long auditCount = roleTransitionAuditRepository.count();
+
+        mockMvc.perform(patch("/api/v1/admin/users/{id}/role", member.getId())
+                        .header(HttpHeaders.AUTHORIZATION, bearer(adminToken))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"targetRole\":\"ROLE_PT\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.oldRole").value("ROLE_MEMBER"))
+                .andExpect(jsonPath("$.data.newRole").value("ROLE_PT"))
+                .andExpect(jsonPath("$.data.actorUserId").value(admin.getId()));
+
+        entityManager.flush();
+        entityManager.clear();
+        assertThat(userRoleRepository.existsByUserIdAndRoleName(member.getId(), RoleName.ROLE_MEMBER)).isFalse();
+        assertThat(userRoleRepository.existsByUserIdAndRoleName(member.getId(), RoleName.ROLE_PT)).isTrue();
+        assertThat(userRepository.findById(member.getId()).orElseThrow().getRoleVersion()).isEqualTo(1L);
+        assertThat(assignmentRepository.count()).isEqualTo(assignmentCount);
+        assertThat(roleTransitionAuditRepository.count()).isEqualTo(auditCount + 1);
+
+        mockMvc.perform(get("/api/v1/users/me")
+                        .header(HttpHeaders.AUTHORIZATION, bearer(oldMemberToken)))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.errorCode").value("ACC-005"));
+        assertThat(login(member.getEmail(), PASSWORD, 200).at("/data/user/role").asText())
+                .isEqualTo("ROLE_PT");
     }
 
     private User registerUser(String fullName, String email) throws Exception {

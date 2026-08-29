@@ -15,6 +15,8 @@ import com.thinh.smartgym.membership.subscription.repository.MemberSubscriptionR
 import com.thinh.smartgym.membership.subscription.repository.SubscriptionRenewalRequestRepository;
 import com.thinh.smartgym.security.AccountStatusGuard;
 import com.thinh.smartgym.security.AuthenticatedUserPrincipal;
+import com.thinh.smartgym.notification.entity.NotificationType;
+import com.thinh.smartgym.notification.service.NotificationEventPublisher;
 import lombok.RequiredArgsConstructor;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.orm.ObjectOptimisticLockingFailureException;
@@ -42,6 +44,7 @@ public class SubscriptionApprovalService {
     private final UserRepository userRepository;
     private final AccountStatusGuard accountStatusGuard;
     private final Clock clock;
+    private final NotificationEventPublisher notificationPublisher;
 
     @Transactional(readOnly = true)
     public PageResponse<AdminSubscriptionRequestResponse> listPending(
@@ -102,6 +105,10 @@ public class SubscriptionApprovalService {
         }
         subscription.cancel(admin, Instant.now(clock));
         memberSubscriptionRepository.saveAndFlush(subscription);
+        notificationPublisher.publish(subscription.getMember().getId(), NotificationType.SUBSCRIPTION_CANCELLED,
+                "Gói tập đã được hủy", "Quản trị viên đã hủy gói tập của bạn.",
+                "/member/subscription", "subscription-cancelled:" + subscription.getId()
+                        + ":recipient:" + subscription.getMember().getId());
         return new CancelSubscriptionResponse(
                 subscription.getId(), subscription.getStatus(), admin.getEmail(), subscription.getCancelledAt());
     }
@@ -122,6 +129,10 @@ public class SubscriptionApprovalService {
         }
         renewal.cancel(admin, Instant.now(clock));
         renewalRequestRepository.saveAndFlush(renewal);
+        notificationPublisher.publish(renewal.getMember().getId(), NotificationType.RENEWAL_CANCELLED,
+                "Yêu cầu gia hạn đã bị hủy", "Quản trị viên đã hủy yêu cầu gia hạn của bạn.",
+                "/member/subscription", "renewal-cancelled:" + renewal.getId()
+                        + ":recipient:" + renewal.getMember().getId());
         return new CancelRenewalRequestResponse(
                 renewal.getId(), renewal.getStatus(), renewal.getActiveSubscription().getId(),
                 admin.getEmail(), renewal.getCancelledAt());
@@ -163,6 +174,11 @@ public class SubscriptionApprovalService {
         Instant now = Instant.now(clock);
         request.approve(admin, now, today);
         memberSubscriptionRepository.saveAndFlush(request);
+        notificationPublisher.publish(request.getMember().getId(), NotificationType.SUBSCRIPTION_APPROVED,
+                "Đăng ký gói tập đã được duyệt",
+                "Gói " + request.getPackageNameSnapshot() + " đã được kích hoạt.",
+                "/member/subscription", "subscription-approved:" + request.getId()
+                        + ":recipient:" + request.getMember().getId());
         return new ApprovalResponse(request.getId(), request.getMember().getId(), request.getMembershipPackage().getId(),
                 request.getPackageNameSnapshot(), request.getStatus().name(), SubscriptionRequestType.NEW_SUBSCRIPTION,
                 null, null, request.getStartDate(), request.getEndDate(), null, null, admin.getEmail(), now);
@@ -190,6 +206,10 @@ public class SubscriptionApprovalService {
         request.process(admin, previousEnd, newEnd, now);
         memberSubscriptionRepository.saveAndFlush(subscription);
         renewalRequestRepository.saveAndFlush(request);
+        notificationPublisher.publish(request.getMember().getId(), NotificationType.RENEWAL_APPROVED,
+                "Gia hạn gói tập thành công", "Yêu cầu gia hạn của bạn đã được phê duyệt.",
+                "/member/subscription", "renewal-approved:" + request.getId()
+                        + ":recipient:" + request.getMember().getId());
         return new ApprovalResponse(subscription.getId(), subscription.getMember().getId(),
                 subscription.getMembershipPackage().getId(), subscription.getPackageNameSnapshot(), subscription.getStatus().name(),
                 SubscriptionRequestType.RENEWAL, request.getId(), request.getStatus().name(), subscription.getStartDate(),

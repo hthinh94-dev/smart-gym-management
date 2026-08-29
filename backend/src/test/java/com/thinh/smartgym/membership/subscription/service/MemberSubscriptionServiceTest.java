@@ -16,6 +16,7 @@ import com.thinh.smartgym.membership.subscription.entity.SubscriptionStatus;
 import com.thinh.smartgym.membership.subscription.repository.MemberSubscriptionRepository;
 import com.thinh.smartgym.security.AccountStatusGuard;
 import com.thinh.smartgym.security.AuthenticatedUserPrincipal;
+import com.thinh.smartgym.notification.service.NotificationEventPublisher;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -53,6 +54,7 @@ class MemberSubscriptionServiceTest {
     private UserRepository userRepository;
     @Mock
     private AccountStatusGuard accountStatusGuard;
+    @Mock private NotificationEventPublisher notificationPublisher;
 
     private MemberSubscriptionService service;
     private User member;
@@ -66,7 +68,8 @@ class MemberSubscriptionServiceTest {
                 membershipPackageRepository,
                 userRepository,
                 accountStatusGuard,
-                Clock.fixed(NOW, ZoneOffset.UTC)
+                Clock.fixed(NOW, ZoneOffset.UTC),
+                notificationPublisher
         );
         member = user(101L, RoleName.ROLE_MEMBER);
         principal = AuthenticatedUserPrincipal.from(member);

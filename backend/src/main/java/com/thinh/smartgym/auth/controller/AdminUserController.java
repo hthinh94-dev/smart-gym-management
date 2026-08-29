@@ -4,7 +4,10 @@ import com.thinh.smartgym.auth.dto.admin.AdminUserResponse;
 import com.thinh.smartgym.auth.dto.admin.LockUserRequest;
 import com.thinh.smartgym.auth.dto.admin.LockUserResponse;
 import com.thinh.smartgym.auth.dto.admin.UnlockUserResponse;
+import com.thinh.smartgym.auth.dto.admin.RoleTransitionRequest;
+import com.thinh.smartgym.auth.dto.admin.RoleTransitionResponse;
 import com.thinh.smartgym.auth.service.AdminUserService;
+import com.thinh.smartgym.auth.service.RoleTransitionService;
 import com.thinh.smartgym.common.config.OpenApiResponseSchemas;
 import com.thinh.smartgym.common.enums.AccountStatus;
 import com.thinh.smartgym.common.enums.RoleName;
@@ -44,6 +47,7 @@ import org.springframework.web.bind.annotation.RestController;
 public class AdminUserController {
 
     private final AdminUserService adminUserService;
+    private final RoleTransitionService roleTransitionService;
 
     @GetMapping(produces = MediaType.APPLICATION_JSON_VALUE)
     @Operation(
@@ -180,5 +184,28 @@ public class AdminUserController {
                 "Tài khoản đã được mở khóa thành công. Người dùng có thể đăng nhập bình thường.",
                 adminUserService.unlockUser(principal, id)
         );
+    }
+
+    @PatchMapping(value = "/{id}/role", consumes = MediaType.APPLICATION_JSON_VALUE,
+            produces = MediaType.APPLICATION_JSON_VALUE)
+    @Operation(summary = "Chuyển Member thành PT",
+            description = "Chỉ Admin được chuyển tài khoản ROLE_MEMBER ACTIVE thành ROLE_PT. Actor lấy từ JWT principal.")
+    @ApiResponses({
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Chuyển role thành công",
+                content = @Content(schema = @Schema(implementation = OpenApiResponseSchemas.RoleTransitionSuccessResponse.class))),
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "400", description = "Target hoặc targetRole không hợp lệ (VAL-001)",
+                content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "401", description = "JWT thiếu, sai hoặc hết hạn (ACC-005)",
+                content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "403", description = "Không có ROLE_ADMIN hoặc account bị chặn (AUTH-002/ACC-004/ACC-006)",
+                content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    })
+    public ApiResponse<RoleTransitionResponse> promoteMemberToPt(
+            @AuthenticationPrincipal AuthenticatedUserPrincipal principal,
+            @PathVariable @Min(1) Long id,
+            @Valid @RequestBody RoleTransitionRequest request
+    ) {
+        return ApiResponse.success("Đã chuyển Member thành PT thành công",
+                roleTransitionService.promoteMemberToPt(principal, id, request));
     }
 }

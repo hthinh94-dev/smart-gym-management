@@ -12,9 +12,14 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.util.Optional;
+import java.util.List;
+import com.thinh.smartgym.common.enums.RoleName;
 
 @Repository
 public interface UserRepository extends JpaRepository<User, Long> {
+
+    @Query("SELECT ur.user.id FROM UserRole ur WHERE ur.role.name = :roleName AND ur.user.accountStatus = com.thinh.smartgym.common.enums.AccountStatus.ACTIVE")
+    List<Long> findActiveUserIdsByRole(@Param("roleName") RoleName roleName);
 
     Optional<User> findByEmailIgnoreCase(String email);
 

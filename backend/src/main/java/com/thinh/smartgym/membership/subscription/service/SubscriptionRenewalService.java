@@ -17,6 +17,8 @@ import com.thinh.smartgym.membership.subscription.repository.MemberSubscriptionR
 import com.thinh.smartgym.membership.subscription.repository.SubscriptionRenewalRequestRepository;
 import com.thinh.smartgym.security.AccountStatusGuard;
 import com.thinh.smartgym.security.AuthenticatedUserPrincipal;
+import com.thinh.smartgym.notification.entity.NotificationType;
+import com.thinh.smartgym.notification.service.NotificationEventPublisher;
 import lombok.RequiredArgsConstructor;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.access.AccessDeniedException;
@@ -41,6 +43,7 @@ public class SubscriptionRenewalService {
     private final UserRepository userRepository;
     private final AccountStatusGuard accountStatusGuard;
     private final Clock clock;
+    private final NotificationEventPublisher notificationPublisher;
 
     @Transactional
     public RenewalRequestResponse createRenewal(AuthenticatedUserPrincipal principal,
@@ -83,6 +86,13 @@ public class SubscriptionRenewalService {
         SubscriptionRenewalRequest renewal = new SubscriptionRenewalRequest(member, subscription, membershipPackage);
         try {
             SubscriptionRenewalRequest saved = renewalRequestRepository.saveAndFlush(renewal);
+            notificationPublisher.publishAll(
+                    userRepository.findActiveUserIdsByRole(RoleName.ROLE_ADMIN),
+                    NotificationType.RENEWAL_REQUESTED,
+                    "Yêu cầu gia hạn gói tập",
+                    member.getFullName() + " đã gửi yêu cầu gia hạn gói tập.",
+                    "/admin/subscriptions",
+                    "renewal-requested:" + saved.getId());
             return new RenewalRequestResponse(saved.getId(), saved.getStatus(), subscription.getId(),
                     memberId, membershipPackage.getId(), saved.getCreatedAt());
         } catch (DataIntegrityViolationException exception) {
@@ -111,6 +121,13 @@ public class SubscriptionRenewalService {
         }
         renewal.cancel(member, Instant.now(clock));
         renewalRequestRepository.saveAndFlush(renewal);
+        notificationPublisher.publishAll(
+                userRepository.findActiveUserIdsByRole(RoleName.ROLE_ADMIN),
+                NotificationType.RENEWAL_CANCELLED,
+                "Yêu cầu gia hạn đã được hủy",
+                member.getFullName() + " đã hủy yêu cầu gia hạn.",
+                "/admin/subscriptions",
+                "renewal-cancelled:" + renewal.getId());
         return new CancelRenewalRequestResponse(
                 renewal.getId(), renewal.getStatus(), renewal.getActiveSubscription().getId(),
                 member.getEmail(), renewal.getCancelledAt());

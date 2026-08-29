@@ -67,6 +67,9 @@ public class JwtService {
 
         Map<String, Object> extraClaims = new HashMap<>();
         extraClaims.put("roles", roles);
+        if (userDetails instanceof AuthenticatedUserPrincipal principal) {
+            extraClaims.put("roleVersion", principal.getRoleVersion());
+        }
 
         return generateAccessToken(extraClaims, userDetails);
     }
@@ -91,6 +94,11 @@ public class JwtService {
 
     public long getAccessTokenExpirationSeconds() {
         return TimeUnit.MILLISECONDS.toSeconds(jwtExpiration);
+    }
+
+    public long extractRoleVersion(String token) {
+        Number value = extractClaim(token, claims -> claims.get("roleVersion", Number.class));
+        return value == null ? 0L : value.longValue();
     }
 
     /**
@@ -139,6 +147,8 @@ public class JwtService {
             final String username = extractUsername(token);
             return username != null
                     && username.equalsIgnoreCase(userDetails.getUsername())
+                    && (!(userDetails instanceof AuthenticatedUserPrincipal principal)
+                    || extractRoleVersion(token) == principal.getRoleVersion())
                     && !isTokenExpired(token);
         } catch (JwtException | IllegalArgumentException exception) {
             return false;

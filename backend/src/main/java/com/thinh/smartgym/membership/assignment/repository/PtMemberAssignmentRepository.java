@@ -28,5 +28,8 @@ public interface PtMemberAssignmentRepository extends JpaRepository<PtMemberAssi
     boolean existsByPtIdAndMemberIdAndActiveTrue(Long ptId, Long memberId);
 
     @EntityGraph(attributePaths = {"pt", "member"})
+    List<PtMemberAssignment> findAllByMemberIdAndActiveTrue(Long memberId);
+
+    @EntityGraph(attributePaths = {"pt", "member"})
     List<PtMemberAssignment> findAllByOrderByCreatedAtDesc();
 }

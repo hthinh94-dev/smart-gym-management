@@ -14,6 +14,8 @@ import com.thinh.smartgym.membership.subscription.entity.SubscriptionStatus;
 import com.thinh.smartgym.membership.subscription.repository.MemberSubscriptionRepository;
 import com.thinh.smartgym.security.AccountStatusGuard;
 import com.thinh.smartgym.security.AuthenticatedUserPrincipal;
+import com.thinh.smartgym.notification.entity.NotificationType;
+import com.thinh.smartgym.notification.service.NotificationEventPublisher;
 import lombok.RequiredArgsConstructor;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.access.AccessDeniedException;
@@ -38,6 +40,7 @@ public class MemberSubscriptionService {
     private final UserRepository userRepository;
     private final AccountStatusGuard accountStatusGuard;
     private final Clock clock;
+    private final NotificationEventPublisher notificationPublisher;
 
     @Transactional
     public SubscriptionResponse createNewSubscription(
@@ -86,7 +89,15 @@ public class MemberSubscriptionService {
 
         MemberSubscription subscription = new MemberSubscription(member, membershipPackage);
         try {
-            return toResponse(memberSubscriptionRepository.saveAndFlush(subscription), businessDate);
+            MemberSubscription saved = memberSubscriptionRepository.saveAndFlush(subscription);
+            notificationPublisher.publishAll(
+                    userRepository.findActiveUserIdsByRole(RoleName.ROLE_ADMIN),
+                    NotificationType.SUBSCRIPTION_REQUESTED,
+                    "Yêu cầu đăng ký gói tập mới",
+                    member.getFullName() + " đã gửi yêu cầu đăng ký " + saved.getPackageNameSnapshot() + ".",
+                    "/admin/subscriptions",
+                    "subscription-requested:" + saved.getId());
+            return toResponse(saved, businessDate);
         } catch (DataIntegrityViolationException exception) {
             throw pendingConflict(null);
         }
@@ -127,6 +138,13 @@ public class MemberSubscriptionService {
         }
         subscription.cancel(member, Instant.now(clock));
         memberSubscriptionRepository.saveAndFlush(subscription);
+        notificationPublisher.publishAll(
+                userRepository.findActiveUserIdsByRole(RoleName.ROLE_ADMIN),
+                NotificationType.SUBSCRIPTION_CANCELLED,
+                "Yêu cầu đăng ký đã được hủy",
+                member.getFullName() + " đã hủy yêu cầu đăng ký gói tập.",
+                "/admin/subscriptions",
+                "subscription-cancelled:" + subscription.getId());
         return new com.thinh.smartgym.membership.subscription.dto.CancelSubscriptionResponse(
                 subscription.getId(), subscription.getStatus(), member.getEmail(), subscription.getCancelledAt());
     }

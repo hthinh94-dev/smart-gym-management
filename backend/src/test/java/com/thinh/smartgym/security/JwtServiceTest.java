@@ -1,5 +1,10 @@
 package com.thinh.smartgym.security;
 
+import com.thinh.smartgym.auth.entity.Role;
+import com.thinh.smartgym.auth.entity.User;
+import com.thinh.smartgym.auth.entity.UserRole;
+import com.thinh.smartgym.common.enums.AccountStatus;
+import com.thinh.smartgym.common.enums.RoleName;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -126,6 +131,24 @@ class JwtServiceTest {
 
         // Assert
         assertThat(isValid).isFalse();
+    }
+
+    @Test
+    @DisplayName("Role version thay đổi làm JWT cũ không còn hợp lệ")
+    void isTokenValid_WhenRoleVersionChanges_ShouldReturnFalse() {
+        User user = new User("Member", MOCK_EMAIL, "hash", AccountStatus.ACTIVE);
+        user.setId(2L);
+        user.setCreatedAt(java.time.Instant.parse("2026-08-20T08:00:00Z"));
+        Role memberRole = new Role(RoleName.ROLE_MEMBER);
+        memberRole.setId(2L);
+        user.attachUserRole(new UserRole(user, memberRole));
+
+        AuthenticatedUserPrincipal oldPrincipal = AuthenticatedUserPrincipal.from(user);
+        String token = jwtService.generateAccessToken(oldPrincipal);
+        user.setRoleVersion(1L);
+        AuthenticatedUserPrincipal newPrincipal = AuthenticatedUserPrincipal.from(user);
+
+        assertThat(jwtService.isTokenValid(token, newPrincipal)).isFalse();
     }
 
     @Test

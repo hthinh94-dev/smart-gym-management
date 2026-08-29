@@ -25,6 +25,7 @@ public final class AuthenticatedUserPrincipal implements UserDetails {
     private final String passwordHash;
     private final RoleName primaryRole;
     private final AccountStatus accountStatus;
+    private final Long roleVersion;
     private final Instant createdAt;
     private final List<GrantedAuthority> authorities;
 
@@ -35,6 +36,7 @@ public final class AuthenticatedUserPrincipal implements UserDetails {
             String passwordHash,
             RoleName primaryRole,
             AccountStatus accountStatus,
+            Long roleVersion,
             Instant createdAt,
             List<GrantedAuthority> authorities
     ) {
@@ -44,6 +46,7 @@ public final class AuthenticatedUserPrincipal implements UserDetails {
         this.passwordHash = passwordHash;
         this.primaryRole = primaryRole;
         this.accountStatus = accountStatus;
+        this.roleVersion = roleVersion == null ? 0L : roleVersion;
         this.createdAt = createdAt;
         this.authorities = List.copyOf(authorities);
     }
@@ -73,6 +76,7 @@ public final class AuthenticatedUserPrincipal implements UserDetails {
                 user.getPasswordHash(),
                 roles.getFirst(),
                 user.getAccountStatus(),
+                user.getRoleVersion(),
                 user.getCreatedAt(),
                 authorities
         );
@@ -96,6 +100,10 @@ public final class AuthenticatedUserPrincipal implements UserDetails {
 
     public AccountStatus getAccountStatus() {
         return accountStatus;
+    }
+
+    public Long getRoleVersion() {
+        return roleVersion;
     }
 
     public Instant getCreatedAt() {
