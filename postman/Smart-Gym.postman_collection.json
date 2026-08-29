@@ -2411,6 +2411,60 @@
       ]
     },
     {
+      "name": "Day 36 - Admin Member To PT",
+      "description": "Requires adminToken, memberToken and memberId of an ACTIVE ROLE_MEMBER. Save memberToken before promotion to verify role-version invalidation.",
+      "item": [
+        {
+          "name": "01 - Promote Active Member To PT",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{adminToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"targetRole\": \"ROLE_PT\"\n}" },
+            "url": "{{baseUrl}}/admin/users/{{memberId}}/role"
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Promotion returns HTTP 200', () => pm.response.to.have.status(200));",
+            "const data = pm.response.json().data; pm.expect(data.oldRole).to.eql('ROLE_MEMBER'); pm.expect(data.newRole).to.eql('ROLE_PT'); pm.expect(data.result).to.eql('SUCCESS');"
+          ] } }]
+        },
+        {
+          "name": "02 - Old Member Token Invalid ACC-005",
+          "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{memberOldToken}}" }], "url": "{{baseUrl}}/users/me" },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Old token returns HTTP 401', () => pm.response.to.have.status(401));",
+            "pm.expect(pm.response.json().errorCode).to.eql('ACC-005');"
+          ] } }]
+        },
+        {
+          "name": "03 - Member Wrong Role AUTH-002",
+          "request": { "method": "PATCH", "header": [{ "key": "Authorization", "value": "Bearer {{memberToken}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"targetRole\": \"ROLE_PT\"\n}" }, "url": "{{baseUrl}}/admin/users/{{memberId}}/role" },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Member receives HTTP 403', () => pm.response.to.have.status(403));",
+            "pm.expect(pm.response.json().errorCode).to.eql('AUTH-002');"
+          ] } }]
+        },
+        {
+          "name": "04 - Invalid Target Role VAL-001",
+          "request": { "method": "PATCH", "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"targetRole\": \"ROLE_ADMIN\"\n}" }, "url": "{{baseUrl}}/admin/users/{{memberId}}/role" },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Invalid target role returns HTTP 400', () => pm.response.to.have.status(400));",
+            "pm.expect(pm.response.json().errorCode).to.eql('VAL-001');"
+          ] } }]
+        },
+        {
+          "name": "05 - Missing Token ACC-005",
+          "request": { "method": "PATCH", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"targetRole\": \"ROLE_PT\"\n}" }, "url": "{{baseUrl}}/admin/users/{{memberId}}/role" },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Missing token returns HTTP 401', () => pm.response.to.have.status(401));",
+            "pm.expect(pm.response.json().errorCode).to.eql('ACC-005');"
+          ] } }]
+        }
+      ]
+    },
+    {
       "name": "Day 34 - Notification Center Foundation",
       "description": "Notification foundation uses the current principal. Requires memberToken and local notification records.",
       "item": [

@@ -1018,27 +1018,31 @@ tháng, `cancelled_by_user_id`, `cancelled_at` và status `CANCELLED`. Cột ng�
 được giữ tương thích nhưng không còn là nguồn tính thời hạn. Dữ liệu chuẩn được
 đổi 30->1, 90->3, 180->6, 365->12 tháng.
 
-## Thiết kế mục tiêu sau M3 - bảng `notifications` (chưa migration)
+## Notification và role transition sau M3 - đã hiện thực V16/V17
 
-Schema Flyway hiện hành vẫn có 27 bảng. Khi Notification Center được triển khai
-sau này, mô hình mục tiêu tăng lên **28 bảng**; không sửa migration cũ và chưa
-chốt số version migration kế tiếp.
+Notification Center đã được triển khai bằng Flyway V16; schema hiện hành được
+Flyway validate đến V17 và có **29 bảng vật lý**, gồm `notifications` và
+`role_transition_audits`. Không sửa migration cũ.
 
 | Cột | Kiểu | Ràng buộc |
 |---|---|---|
 | `id` | BIGINT | PK, auto increment |
 | `recipient_user_id` | BIGINT | NOT NULL, FK `users(id)` ON DELETE RESTRICT |
-| `type` | VARCHAR(50) | NOT NULL, CHECK theo 10 `NotificationType` đã chốt |
+| `notification_type` | VARCHAR(50) | NOT NULL, lưu `NotificationType` dạng chuỗi |
 | `title` | VARCHAR(150) | NOT NULL, plain text |
-| `message` | VARCHAR(500) | NOT NULL, plain text |
-| `target_url` | VARCHAR(255) | NOT NULL, internal absolute path |
-| `reference_type` | VARCHAR(50) | NOT NULL |
-| `reference_id` | BIGINT | NULL khi event không có numeric resource |
-| `deduplication_key` | VARCHAR(190) | NOT NULL, unique |
+| `message` | VARCHAR(1000) | NOT NULL, plain text |
+| `target_url` | VARCHAR(255) | NULL, internal absolute path |
+| `deduplication_key` | VARCHAR(150) | NULL, unique khi có giá trị |
 | `read_at` | TIMESTAMP(6) | NULL, UTC |
 | `created_at`, `updated_at` | TIMESTAMP(6) | NOT NULL, UTC |
 
-Index mục tiêu: `(recipient_user_id, read_at, created_at DESC, id DESC)` cho
-unread/list và `(recipient_user_id, created_at DESC, id DESC)` cho pagination.
+Index hiện hành: `(recipient_user_id, read_at)` cho unread và
+`(recipient_user_id, created_at DESC, id DESC)` cho pagination.
 Unique `uk_notifications_deduplication_key` chống producer lặp. Không dùng JSON,
 không snapshot toàn Entity và giữ notification suốt MVP; không hard delete.
+
+Flyway V17 bổ sung `users.role_version BIGINT NOT NULL DEFAULT 0` để vô hiệu JWT
+cũ khi vai trò thay đổi và bảng `role_transition_audits` gồm `actor_user_id`,
+`target_user_id`, `target_email`, `old_role`, `new_role`, `action`, `result`,
+`failure_reason`, audit timestamp. Audit dùng ID snapshot không FK để ghi được
+cả failure khi target không tồn tại; có index theo actor/target và thời gian tạo.

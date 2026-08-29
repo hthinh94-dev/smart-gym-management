@@ -2086,9 +2086,9 @@ File 12 chỉ được xem là hoàn thành khi các quy ước trên được p
 - Người hủy tham chiếu `users(id)` bằng `ON DELETE RESTRICT`; không xóa lịch sử.
 - Các mapping ngày legacy trong phần lịch sử đã bị contract tháng hiện hành thay thế.
 
-## Thiết kế ORM Notification sau M3 - chưa có source
+## ORM Notification và Role Transition M7
 
-`Notification` dự kiến kế thừa `BaseEntity`, có `@ManyToOne(fetch = LAZY)` tới
+`Notification` kế thừa `BaseEntity`, có `@ManyToOne(fetch = LAZY)` tới
 `User recipient`, không ánh xạ collection ngược trên `User`, không cascade và
 không hard delete. `NotificationType` dùng `EnumType.STRING`; `readAt` nullable.
 Repository cung cấp page query theo recipient, unread count, owner-scoped
@@ -2101,5 +2101,9 @@ nhưng tăng coupling và có thể rollback nghiệp vụ; AFTER_COMMIT giữ n
 chính độc lập nhưng cần dedup/log khi listener lỗi. MVP chọn AFTER_COMMIT và
 không có distributed retry queue. Scheduled producer dùng cùng dedup unique key.
 
-Quan hệ mục tiêu: `users 1 -> N notifications`. Tổng thiết kế tăng từ 27 lên 28
-bảng khi triển khai; schema/source hiện hành vẫn 27 bảng/không có Entity này.
+Quan hệ hiện hành: `users 1 -> N notifications`. Schema V17 có 29 bảng vật lý.
+
+V17 bổ sung `roleVersion` trên `User` và entity `RoleTransitionAudit`. Audit giữ
+actor/target dạng snapshot ID thay vì quan hệ JPA bắt buộc để ghi được failure
+khi target không tồn tại. Producer dùng event `AFTER_COMMIT`, không thêm quan hệ
+domain ngược vào Subscription hoặc Assignment.

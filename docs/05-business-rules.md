@@ -256,3 +256,14 @@ Bảng này xác lập các `ErrorCode` cần kết xuất trong phản hồi AP
 Các API Notification tiếp tục dùng `ACC-004`, `ACC-005`, `ACC-006`,
 `AUTH-002` và `VAL-001` theo registry hiện hành. Registry này là thiết kế, chưa
 khẳng định `ErrorCode` source đã được bổ sung.
+
+### [BR-33] - Chuyển vai trò Member thành PT
+
+- Chỉ Admin ACTIVE được chuyển đúng một `ROLE_MEMBER` ACTIVE thành `ROLE_PT`.
+  Không hỗ trợ PT về Member, Member thành Admin hoặc thay đổi Admin trong MVP.
+- Actor lấy từ principal; không nhận actor/member tùy ý trong body. Không cho
+  actor tự đổi role, không đổi target LOCKED/DISABLED và không tạo assignment.
+- Service khóa target, thay quan hệ `user_roles`, tăng `users.role_version` và
+  ghi audit trong transaction. Audit lỗi không lưu token, password hoặc secret.
+- JWT mang `roleVersion`; filter đối chiếu phiên bản DB. Token phát trước role
+  transition bị xem là không hợp lệ và trả contract xác thực hiện hành.

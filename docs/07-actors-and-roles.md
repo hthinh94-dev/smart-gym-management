@@ -124,3 +124,10 @@ Bước PT review là **tùy chọn**, không phải điều kiện bắt buộc
 
 Recipient luôn lấy từ principal. PT chỉ nhận sự kiện của assignment hợp lệ;
 notification không mở rộng quyền đọc hồ sơ, workout hoặc subscription của PT.
+
+## Role transition M7
+
+Admin có quyền chuyển `ROLE_MEMBER` ACTIVE thành `ROLE_PT`. Member/PT không có
+quyền gọi API này. Role transition không cấp quyền Admin, không hạ quyền PT,
+không thay trạng thái account, hồ sơ, lịch sử, subscription hoặc assignment.
+Target phải đăng nhập lại vì `role_version` làm JWT cũ mất hiệu lực.

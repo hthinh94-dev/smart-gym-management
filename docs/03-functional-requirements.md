@@ -378,10 +378,21 @@ List<Exercise> whitelist = exerciseRepo.findAll().stream()
 | Gói hết hạn | Member | `SUBSCRIPTION_EXPIRED` | `/member/subscription` |
 | Gói hết hạn | PT đang phụ trách | `SUBSCRIPTION_EXPIRED` | `/pt/subscriptions/expiring` |
 | Admin tạo/ngừng assignment | Admin | `PT_ASSIGNED` / `PT_UNASSIGNED` | `/admin/pt-assignments` |
-| Admin tạo/ngừng assignment | PT liên quan | `PT_ASSIGNED` / `PT_UNASSIGNED` | `/pt/members` (planned cùng producer) |
-| Admin tạo/ngừng assignment | Member liên quan | `PT_ASSIGNED` / `PT_UNASSIGNED` | `/member/pt` (planned read-only) |
+| Admin tạo/ngừng assignment | PT liên quan | `PT_ASSIGNED` / `PT_UNASSIGNED` | `/pt/subscriptions/expiring` |
+| Admin tạo/ngừng assignment | Member liên quan | `PT_ASSIGNED` / `PT_UNASSIGNED` | `/member` |
 
 Notification list hỗ trợ page/size/unreadOnly, mặc định mới nhất trước. Chuông
 poll unread count mỗi 45 giây, refetch khi focus và cleanup khi logout/unmount.
 Polling hoặc mở trang không được tạo notification. Nội dung là plain text,
 không render HTML và chỉ điều hướng tới route nội bộ thuộc allowlist.
+
+## Bổ sung M7 - Admin chuyển Member thành PT
+
+- Chỉ `ROLE_ADMIN` được chuyển tài khoản `ROLE_MEMBER` đang `ACTIVE` thành
+  `ROLE_PT` qua `PATCH /api/v1/admin/users/{id}/role`.
+- Request chỉ nhận `targetRole=ROLE_PT`; actor lấy từ JWT principal. Hệ thống
+  không tạo User, không tạo PT-Member assignment và không xóa hồ sơ/lịch sử.
+- Target là Admin/PT, target LOCKED/DISABLED hoặc actor tự đổi role đều bị từ
+  chối. Thao tác chỉ thay quan hệ `user_roles` trong một transaction.
+- Mỗi lần chuyển role ghi audit và tăng `role_version`; JWT cũ của target không
+  còn hợp lệ, target phải đăng nhập lại để nhận quyền PT.

@@ -1291,3 +1291,41 @@ M7. Producer/scheduler Notification thực hiện trong M7.
 - [x] M7 thực hiện liên tục từ Ngày 36 - 27/08 đến Ngày 40 - 31/08.
 - [x] Full Local QA M4+M5+M6 và Deploy Gate 2 chuyển sang Ngày 41 - 01/09.
 - [x] Không tạo tag M4/M5/M6 hoặc deploy M4-M6 trước khi Quality Gate Ngày 41 pass.
+
+## Ngày 36 - Backend Member thành PT và JWT role version
+
+- [x] Thêm `PATCH /api/v1/admin/users/{id}/role`; request chỉ cho
+  `targetRole=ROLE_PT`, actor lấy từ principal.
+- [x] Service khóa target, chỉ nhận Member ACTIVE, không đổi Admin/PT,
+  LOCKED/DISABLED, không tự đổi role và không tạo User/assignment.
+- [x] Migration V17 thêm `users.role_version` và `role_transition_audits`; không
+  sửa migration cũ. Audit lưu success/failure, không lưu dữ liệu nhạy cảm.
+- [x] JWT mới mang `roleVersion`; filter so với principal DB để vô hiệu JWT cũ
+  ngay sau khi role transition thành công.
+- [x] Backend Dockerfile hiện hữu đáp ứng multi-stage, Maven wrapper, non-root
+  runtime và không chứa secret.
+- [x] Targeted Backend M7 đã chạy lại thành công trong Ngày 38; Flyway validate
+  17 migration và schema MySQL local ở V17. `docker-compose.yml` đã được tạo và
+  `docker compose config` pass; build/smoke container vẫn cần Docker daemon local.
+
+**Trạng thái:** Source và targeted test backend Ngày 36 đã hoàn thành; chưa
+commit. Docker smoke chỉ được tuyên bố sau khi build/up và kiểm tra health thực tế.
+
+## Ngày 38 - Hoàn thiện source M7 tăng tốc
+
+- [x] Hoàn thiện producer Notification cho subscription request/approval/cancel,
+  renewal request/approval/cancel và PT assignment/unassignment bằng application
+  event với listener `AFTER_COMMIT` chạy transaction riêng.
+- [x] Scheduler phát đúng mốc 30/5/1 ngày và expired cho Admin, Member, PT có
+  assignment active; deduplication key gồm subscription/type/mốc/recipient.
+- [x] Message được chuẩn hóa plain text, target URL nằm trong allowlist và khớp
+  route frontend hiện có; lỗi listener được log an toàn, không rollback nghiệp vụ.
+- [x] Targeted Backend M7 đạt **70/70**, Flyway validate **17 migration** và schema
+  MySQL local ở V17. Frontend Admin + Notification đạt **68/68**, Vite build pass.
+- [x] Docker Compose config và Postman JSON hợp lệ; Docker build/up/smoke và full
+  Backend regression được kiểm tra riêng.
+- [x] Full Backend regression đạt **565/565**; full Frontend đạt **268/268** và
+  production build pass. Integration Member -> PT đạt **6/6** trên MySQL.
+- [x] Docker build/up/smoke pass: MySQL và Backend healthy, Flyway áp dụng V1-V17
+  trên schema sạch; frontend root cùng `/admin/users`, `/member/progress`,
+  `/member/workout-log` đều trả 200 qua Nginx SPA fallback. Stack đã được hạ sạch.

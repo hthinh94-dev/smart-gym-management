@@ -421,15 +421,23 @@ dùng phải đăng nhập lại. Không đưa `.env`, token, password, connecti
 
 ## Notification Center - thiết kế cho milestone sau M3
 
-Notification Center đã được phê duyệt ở mức **thiết kế**, chưa có source hoặc
-Flyway migration. Nền database, REST API và chuông dùng chung được xếp vào Ngày
-34-35 của M6. M7 bắt đầu Ngày 36 sau targeted test M6, gồm producer,
-Membership/PT/expiry, hardening và role-management đến Ngày 40. Full local QA
-M4+M5+M6 và Deploy Gate 2 được gộp trong Ngày 41 - 01/09; không deploy M4-M6
-trước quality gate này.
+Notification Center đã có migration V16, REST API, chuông dùng chung và producer
+M7 dùng event `AFTER_COMMIT`. Subscription, renewal và PT assignment phát thông
+báo sau commit; scheduler dùng Business Clock phát mốc 30/5/1 ngày và expired,
+chống trùng bằng `deduplication_key`. Full local QA M4+M5+M6 và Deploy Gate 2
+vẫn ở Ngày 41; không deploy M4-M6 trước quality gate này.
 
 Phạm vi đầu dùng bảng `notifications`, REST polling mỗi 45 giây và refetch khi
 cửa sổ lấy lại focus. Admin, Member và PT có chuông, badge chưa đọc, dropdown,
 trang tất cả thông báo, mark-read và mark-all-read. WebSocket, SSE, Redis
 Pub/Sub, Kafka/RabbitMQ, push mobile, email/SMS và notification microservice
 vẫn ngoài MVP. File 05, 10-14 chứa hợp đồng thiết kế chi tiết.
+
+M7 Ngày 36 bổ sung Admin chuyển `ROLE_MEMBER` ACTIVE thành `ROLE_PT` bằng
+`PATCH /api/v1/admin/users/{id}/role`. Backend thay đúng quan hệ `user_roles`,
+ghi audit và tăng `role_version` để JWT cũ mất hiệu lực; không tạo User hoặc
+PT-Member assignment tự động.
+
+Docker local dùng MySQL host port `3307` để không xung đột MySQL phát triển ở
+`3306`; backend kết nối nội bộ `mysql:3306`. Build/smoke M7 đã xác nhận Backend
+và MySQL healthy, Flyway V1-V17 cùng Nginx SPA deep-link hoạt động.

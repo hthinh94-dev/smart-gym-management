@@ -1657,7 +1657,16 @@ WebSocket, SSE, broker, push, email/SMS và microservice riêng được giữ c
 phát triển sau MVP.
 
 Kế hoạch triển khai chia hai phần: nền persistence/API/UI ở Ngày 34-35 M6;
-M7 bắt đầu ở Ngày 36 sau targeted test M6; producer và hardening ở Ngày 37;
+M7 bắt đầu ở Ngày 36 sau targeted test M6; producer và hardening hoàn thiện trong
+đợt tăng tốc Ngày 38;
+Notification producer được hiện thực bằng application event và listener
+`AFTER_COMMIT` chạy transaction mới. Các sự kiện subscription, renewal và PT
+assignment tạo notification đúng recipient; scheduler dùng Business Clock phát
+mốc 30/5/1 ngày và expired, chống trùng bằng deduplication key. Kết quả kiểm thử
+M7: targeted Backend 70/70, integration role transition 6/6, full Backend 565/565,
+full Frontend 268/268 và Vite build thành công. Docker build/up/smoke pass với
+MySQL và Backend healthy, Flyway V1-V17 trên schema sạch và Nginx trả 200 cho
+root cùng các SPA deep-link chính; stack được hạ sau kiểm thử.
 QA role-management ở Ngày 38, tài liệu/rehearsal Ngày 39 và M7 completion Ngày
 40. Full local QA M4+M5+M6 và Deploy Gate 2 ở Ngày 41 sau M7. Producer
 Membership/Renewal/PT assignment, scheduler expiry, evidence và quality gate

@@ -1772,6 +1772,8 @@ tùy ý.
 ### PATCH /api/v1/member/workout-plans/{id}/activate
 **Mô tả:** Kích hoạt giáo án `DRAFT` thuộc sở hữu của Member. Trong cùng transaction, hệ thống chuyển giáo án `ACTIVE` cũ sang `ARCHIVED`, sau đó chuyển giáo án đích sang `ACTIVE` theo BR-26. Endpoint yêu cầu Subscription hợp lệ theo BR-25.
 
+Trong giao diện Recommendation, nút **Chấp nhận giáo án** chỉ xuất hiện khi Recommendation đã tạo thành công và Workout Plan đang ở trạng thái `DRAFT`. Nút gọi chính endpoint này, không tạo bản sao hoặc thêm ngày/bài tập; sau khi thành công, Member được chuyển tới **Giáo án của tôi** (`/member/workout`) để xem toàn bộ Workout Day và Workout Plan Exercise của plan vừa chuyển sang `ACTIVE`. Khu vực Recommendation/Fallback đồng thời hiển thị cảnh báo an toàn yêu cầu Member liên hệ PT để được tư vấn chuyên nghiệp và chính xác nhất.
+
 **Headers:**
 - `Authorization: Bearer <token>` (Role: MEMBER)
 
@@ -2479,7 +2481,7 @@ Cancellation response chứa ID resource, `status=CANCELLED`, `cancelledBy` và
 `cancelledAt`. Error contract dùng `SUB-005`, `VAL-001`, `CON-001`, `ACC-004`,
 `ACC-005`, `ACC-006`, `AUTH-002`.
 
-## Notification Center API - hiện thực nền Ngày 34, producer ở M7
+## Notification Center API - nền Ngày 34, producer hoàn thiện ở M7
 
 Các endpoint nền đã hiện thực trong Ngày 34. Tất cả endpoint yêu cầu JWT, lấy recipient từ principal và gọi
 `AccountStatusGuard` trước Repository. Không endpoint nào nhận recipient ID.
@@ -2503,3 +2505,23 @@ Mark-read và mark-all idempotent. Notification không tồn tại hoặc không
 principal trả HTTP 404/`NOT-001`; page/size sai trả `VAL-001`; thiếu token,
 LOCKED, DISABLED và sai role dùng `ACC-005`, `ACC-004`, `ACC-006`, `AUTH-002`.
 Response không trả recipient, Entity, HTML hoặc dữ liệu nhạy cảm.
+
+Producer M7 dùng application event và `AFTER_COMMIT`; subscription, renewal và
+PT assignment không bị rollback khi delivery notification lỗi. Scheduled job phát
+`SUBSCRIPTION_EXPIRING` ở mốc 30/5/1 ngày và `SUBSCRIPTION_EXPIRED` khi hết hạn.
+Deduplication key chứa resource/type/mốc/recipient; target URL chỉ dùng route nội
+bộ hiện có của Admin, Member và PT.
+
+## PATCH /api/v1/admin/users/{id}/role
+
+Chuyển tài khoản `ROLE_MEMBER` ACTIVE thành `ROLE_PT`. Endpoint chỉ dành cho
+Admin; actor lấy từ JWT principal và body không nhận `memberId`/`actorUserId`.
+
+```json
+{"targetRole":"ROLE_PT"}
+```
+
+Response `200` trả `userId`, `email`, `oldRole`, `newRole`, `actorUserId`,
+`updatedAt`, `result`. Role tùy ý, target Admin/PT, LOCKED/DISABLED, target không
+tồn tại và tự đổi role bị từ chối theo `VAL-001`; sai role `AUTH-002`; token
+thiếu/sai/cũ `ACC-005`; actor bị khóa/vô hiệu hóa dùng `ACC-004`/`ACC-006`.

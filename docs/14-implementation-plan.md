@@ -704,3 +704,13 @@ allowlist route; không render HTML; polling cleanup và không loop; role route
 không overflow tại 1366x768, 1440x900 và 1920x1080. Integration phải chạy các
 luồng approve -> Member, renewal request -> Admin, renewal result -> Member,
 assignment -> PT/Member và expiry job -> đúng recipient/no duplicate.
+
+### Cập nhật thực hiện M7 tăng tốc - Ngày 38
+
+- Member -> PT, audit và JWT role version đã hiện thực bằng Flyway V17.
+- Notification producer dùng `AFTER_COMMIT` cho subscription, renewal và PT
+  assignment; scheduler phát mốc 30/5/1/expired với deduplication theo recipient.
+- Targeted Backend M7 đạt 70/70; Frontend Admin + Notification đạt 68/68; Vite
+  build, Flyway V17 và Docker Compose config pass.
+- Full Backend 565/565, full Frontend 268/268, integration role transition 6/6
+  và Docker build/up/health/SPA deep-link smoke đều pass.
