@@ -35,6 +35,7 @@ public class RecommendationPromptBuilder {
         input.put("mobilityLimitNotes", sanitizer.sanitize(request.mobilityLimitNotes(), 500));
         input.put("dietaryPreference", request.dietaryPreference().name());
         input.put("mealsPerDay", request.mealsPerDay());
+        input.set("calculatedTargets", objectMapper.valueToTree(request.calculatedTargets()));
         addTextArray(input.putArray("foodAllergies"),
                 sanitizer.sanitizeCollection(request.foodAllergies(), 10, 50));
         addTextArray(input.putArray("excludedFoods"),
@@ -57,7 +58,16 @@ public class RecommendationPromptBuilder {
             return "Create a safe workout schedule and meal structure from INPUT_JSON.\n"
                     + "Return exactly one raw JSON object matching the supplied response schema. "
                     + "Do not use markdown, code fences, commentary, or fields outside the schema.\n"
-                    + "Use only exerciseId values from exerciseWhitelist and obey equipment and injury constraints.\n"
+                    + "Return exactly workoutDaysPerWeek workout days numbered consecutively from 1, "
+                    + "set recoveryDaysBeforeNext to 1..3 based on level, frequency and muscle recovery, "
+                    + "and return exactly mealsPerDay meals.\n"
+                    + "Write explanation, exercise notes, and all recovery guidance in Vietnamese; keep splitModel and exercise names in English.\n"
+                    + "Use only exerciseId values from exerciseWhitelist; never invent or duplicate an exerciseId "
+                    + "within one day. Keep plannedSets in 1..5, plannedReps in 1..30, plannedRpe in 6..9, "
+                    + "and restSeconds in 30..300.\n"
+                    + "Obey equipment and injury constraints. Exclude every foodAllergies and excludedFoods item, "
+                    + "respect dietaryPreference, format every meal time as HH:mm, and format every food as "
+                    + "'<specific food> - <quantity> g' or '<specific drink> - <quantity> ml'.\n"
                     + "Do not calculate or return BMI, BMR, TDEE, calories, or macros; those values are owned by the backend.\n"
                     + "INPUT_JSON=" + objectMapper.writeValueAsString(input);
         } catch (JsonProcessingException exception) {

@@ -13,10 +13,16 @@ import com.thinh.smartgym.security.AccountStatusAccessDeniedException;
 import com.thinh.smartgym.security.AuthenticatedUserPrincipal;
 import com.thinh.smartgym.workout.plan.dto.WorkoutDayResponse;
 import com.thinh.smartgym.workout.plan.dto.WorkoutPlanActivationResponse;
+import com.thinh.smartgym.workout.plan.dto.WorkoutPlanArchiveResponse;
+import com.thinh.smartgym.workout.plan.dto.WorkoutPlanExerciseResponse;
+import com.thinh.smartgym.workout.plan.dto.WorkoutPlanExerciseUpdateRequest;
+import com.thinh.smartgym.workout.plan.dto.WorkoutPlanExerciseUpdateResponse;
 import com.thinh.smartgym.workout.plan.dto.WorkoutPlanCurrentResponse;
 import com.thinh.smartgym.workout.plan.dto.WorkoutPlanExerciseResponse;
 import com.thinh.smartgym.workout.plan.service.WorkoutPlanQueryService;
 import com.thinh.smartgym.workout.plan.service.WorkoutPlanActivationService;
+import com.thinh.smartgym.workout.plan.service.WorkoutPlanArchiveService;
+import com.thinh.smartgym.workout.plan.service.WorkoutPlanExerciseUpdateService;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
@@ -32,6 +38,8 @@ import java.time.Instant;
 import java.util.List;
 
 import static org.hamcrest.Matchers.endsWith;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -53,6 +61,12 @@ class MemberWorkoutPlanControllerTest {
 
     @MockitoBean
     private WorkoutPlanActivationService workoutPlanActivationService;
+
+    @MockitoBean
+    private WorkoutPlanArchiveService workoutPlanArchiveService;
+
+    @MockitoBean
+    private WorkoutPlanExerciseUpdateService workoutPlanExerciseUpdateService;
 
     @Test
     void memberReadsCurrentPlanWithNestedSchedule() throws Exception {
@@ -210,6 +224,67 @@ class MemberWorkoutPlanControllerTest {
                         .exists())
                 .andExpect(jsonPath("$.paths['/api/v1/member/workout-plans/{id}/activate'].patch.responses['409']")
                         .exists());
+    }
+
+    @Test
+    void memberArchivesOwnedPlan() throws Exception {
+        AuthenticatedUserPrincipal member = principal(RoleName.ROLE_MEMBER);
+        when(workoutPlanArchiveService.archive(member, 200L)).thenReturn(
+                new WorkoutPlanArchiveResponse(200L, WorkoutPlanStatus.ACTIVE,
+                        WorkoutPlanStatus.ARCHIVED, Instant.parse("2026-08-31T10:00:00Z")));
+
+        mockMvc.perform(patch("/api/v1/member/workout-plans/{id}/archive", 200L)
+                        .with(authentication(token(member))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.previousStatus").value("ACTIVE"))
+                .andExpect(jsonPath("$.data.status").value("ARCHIVED"));
+    }
+
+    @Test
+    void archiveRequiresJwtAndMemberRole() throws Exception {
+        mockMvc.perform(patch("/api/v1/member/workout-plans/{id}/archive", 200L))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.errorCode").value("ACC-005"));
+
+        AuthenticatedUserPrincipal admin = principal(RoleName.ROLE_ADMIN);
+        mockMvc.perform(patch("/api/v1/member/workout-plans/{id}/archive", 200L)
+                        .with(authentication(token(admin))))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.errorCode").value("AUTH-002"));
+    }
+
+    @Test
+    void memberUpdatesOwnedExerciseDetail() throws Exception {
+        AuthenticatedUserPrincipal member = principal(RoleName.ROLE_MEMBER);
+        when(workoutPlanExerciseUpdateService.update(eq(member), eq(200L), eq(300L), any(WorkoutPlanExerciseUpdateRequest.class)))
+                .thenReturn(new WorkoutPlanExerciseUpdateResponse(
+                        new WorkoutPlanExerciseResponse(12L, 300L, "Bench Press", 1, 4, 10,
+                                new BigDecimal("8.0"), 120, "Controlled tempo"),
+                        Instant.parse("2026-08-31T10:00:00Z")));
+
+        mockMvc.perform(patch("/api/v1/member/workout-plans/200/exercises/300")
+                        .with(authentication(token(member)))
+                        .contentType("application/json")
+                        .content("{\"exerciseId\":12,\"plannedSets\":4,\"plannedReps\":10,\"plannedRpe\":8,\"restSeconds\":120,\"notes\":\"Controlled tempo\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.exercise.exerciseId").value(12))
+                .andExpect(jsonPath("$.data.exercise.plannedSets").value(4));
+    }
+
+    @Test
+    void exerciseUpdateRequiresJwtAndMemberRole() throws Exception {
+        mockMvc.perform(patch("/api/v1/member/workout-plans/200/exercises/300")
+                        .contentType("application/json")
+                        .content("{}"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.errorCode").value("ACC-005"));
+        AuthenticatedUserPrincipal admin = principal(RoleName.ROLE_ADMIN);
+        mockMvc.perform(patch("/api/v1/member/workout-plans/200/exercises/300")
+                        .with(authentication(token(admin)))
+                        .contentType("application/json")
+                        .content("{}"))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.errorCode").value("AUTH-002"));
     }
 
     private WorkoutPlanCurrentResponse response() {

@@ -49,6 +49,7 @@ export type WorkoutLogFilters = {
     size: number;
     startDate: string;
     endDate: string;
+    exerciseId?: number;
 };
 
 export type WorkoutLogApiErrorResponse = {

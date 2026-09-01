@@ -9,6 +9,7 @@ import {
     getLatestMemberRecommendation,
     MemberRecommendationApiError,
 } from "../api/memberRecommendationApi";
+import { activateWorkoutPlan } from "../../workout/api/memberWorkoutPlanApi";
 import type { MemberRecommendation } from "../types/recommendation.types";
 import { MemberRecommendationPage } from "./MemberRecommendationPage";
 
@@ -18,6 +19,14 @@ vi.mock("../api/memberRecommendationApi", async (importOriginal) => {
         ...original,
         generateMemberRecommendation: vi.fn(),
         getLatestMemberRecommendation: vi.fn(),
+    };
+});
+
+vi.mock("../../workout/api/memberWorkoutPlanApi", async (importOriginal) => {
+    const original = await importOriginal<typeof import("../../workout/api/memberWorkoutPlanApi")>();
+    return {
+        ...original,
+        activateWorkoutPlan: vi.fn(),
     };
 });
 
@@ -42,6 +51,7 @@ const recommendation: MemberRecommendation = {
         workoutSchedule: [{
             dayNumber: 1,
             dayName: "Buổi 1: Đẩy",
+            recoveryDaysBeforeNext: 2,
             exercises: [{
                 exerciseId: 12,
                 exerciseName: "Dumbbell Bench Press",
@@ -223,10 +233,39 @@ describe("MemberRecommendationPage", () => {
         expect(screen.getByText("DRAFT")).toBeInTheDocument();
     });
 
+    it("chấp nhận DRAFT qua API hiện có rồi chuyển đến Giáo án của tôi", async () => {
+        vi.mocked(getLatestMemberRecommendation).mockResolvedValue(recommendation);
+        vi.mocked(activateWorkoutPlan).mockResolvedValue({
+            workoutPlanId: recommendation.workoutPlanId,
+            previousStatus: "DRAFT",
+            status: "ACTIVE",
+            archivedWorkoutPlanId: null,
+            activatedAt: "2026-08-19T08:00:00Z",
+        });
+        const user = userEvent.setup();
+        renderPage();
+
+        await user.click(await screen.findByRole("button", { name: "Chấp nhận giáo án" }));
+        expect(activateWorkoutPlan).toHaveBeenCalledWith(recommendation.workoutPlanId);
+        expect(await screen.findByRole("heading", { name: "Trang giáo án" })).toBeInTheDocument();
+    });
+
+    it("giữ nguyên Recommendation khi activation thất bại", async () => {
+        vi.mocked(getLatestMemberRecommendation).mockResolvedValue(recommendation);
+        vi.mocked(activateWorkoutPlan).mockRejectedValue(new Error("SUB-001"));
+        const user = userEvent.setup();
+        renderPage();
+
+        await user.click(await screen.findByRole("button", { name: "Chấp nhận giáo án" }));
+        expect(await screen.findByRole("alert")).toHaveTextContent("Không thể kích hoạt giáo án lúc này");
+        expect(screen.getByRole("heading", { name: "Push Pull Legs" })).toBeInTheDocument();
+    });
+
     it("luôn hiển thị medical disclaimer", async () => {
         vi.mocked(getLatestMemberRecommendation).mockResolvedValue(recommendation);
         renderPage();
 
         expect(await screen.findByRole("complementary", { name: "Đề xuất không thay thế tư vấn chuyên môn" })).toBeInTheDocument();
+        expect(screen.getByText("Để nhận được sự tư vấn chuyên nghiệp và chính xác nhất, bạn nên liên hệ PT.")).toBeInTheDocument();
     });
 });

@@ -50,7 +50,8 @@ public class WorkoutSession extends BaseEntity {
     @Column(name = "notes", columnDefinition = "TEXT")
     private String notes;
 
-    @OneToMany(mappedBy = "workoutSession", cascade = CascadeType.ALL, orphanRemoval = true)
+    @OneToMany(mappedBy = "workoutSession", fetch = FetchType.LAZY,
+            cascade = CascadeType.ALL, orphanRemoval = true)
     private Set<WorkoutLog> logs = new LinkedHashSet<>();
 
     public WorkoutSession(User member, WorkoutDay workoutDay, LocalDate sessionDate) {

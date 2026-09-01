@@ -13,10 +13,11 @@
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["dayNumber", "dayName", "exercises"],
+        "required": ["dayNumber", "dayName", "recoveryDaysBeforeNext", "exercises"],
         "properties": {
           "dayNumber": {"type": "integer", "minimum": 1, "maximum": 7},
           "dayName": {"type": "string", "minLength": 1, "maxLength": 100},
+          "recoveryDaysBeforeNext": {"type": "integer", "minimum": 1, "maximum": 3},
           "exercises": {
             "type": "array",
             "minItems": 1,

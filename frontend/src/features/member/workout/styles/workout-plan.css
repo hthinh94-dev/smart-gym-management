@@ -63,3 +63,80 @@
     color: #b8c8d9 !important;
     font-weight: 700;
 }
+
+.workout-plan-actions {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+.workout-draft-actions {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: 14px;
+}
+
+.workout-archive-button {
+    min-height: 42px;
+    padding: 0 16px;
+    color: #ffd5d5;
+    background: #311b27;
+    border: 1px solid #b94858;
+    border-radius: 3px;
+    font: inherit;
+    font-weight: 800;
+    cursor: pointer;
+}
+
+.workout-archive-button:disabled {
+    opacity: .55;
+    cursor: not-allowed;
+}
+
+.workout-exercise-edit {
+    margin-top: 10px;
+    padding: 6px 10px;
+    color: #cce7ff;
+    background: transparent;
+    border: 1px solid #526f91;
+    border-radius: 3px;
+    font: inherit;
+    font-size: 12px;
+    font-weight: 800;
+    cursor: pointer;
+}
+
+.workout-edit-fields {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    margin-top: 18px;
+}
+
+.workout-edit-fields label,
+.workout-edit-notes {
+    display: grid;
+    gap: 6px;
+    color: #b7c6d8;
+    font-size: 13px;
+    font-weight: 800;
+}
+
+.workout-edit-fields input,
+.workout-edit-notes textarea {
+    width: 100%;
+    box-sizing: border-box;
+    min-height: 40px;
+    padding: 8px 10px;
+    color: #eef4fb;
+    background: #0f1a2d;
+    border: 1px solid #52657e;
+    border-radius: 3px;
+    font: inherit;
+}
+
+.workout-edit-notes {
+    margin-top: 14px;
+}

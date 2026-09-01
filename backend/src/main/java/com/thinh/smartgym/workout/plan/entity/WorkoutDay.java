@@ -51,7 +51,8 @@ public class WorkoutDay extends BaseEntity {
     @Column(name = "focus", length = 150)
     private String focus;
 
-    @OneToMany(mappedBy = "workoutDay", cascade = CascadeType.ALL, orphanRemoval = true)
+    @OneToMany(mappedBy = "workoutDay", fetch = FetchType.LAZY,
+            cascade = CascadeType.ALL, orphanRemoval = true)
     private Set<WorkoutPlanExercise> planExercises = new LinkedHashSet<>();
 
     public WorkoutDay(WorkoutPlan workoutPlan, Integer dayNumber, String dayName, String focus) {

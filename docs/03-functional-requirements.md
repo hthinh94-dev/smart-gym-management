@@ -66,6 +66,8 @@ Tầng Backend đảm nhận vai trò bộ lọc bảo mật, xử lý số li�
    - Khi hội viên ghi nhật ký, Backend validate riêng dữ liệu thực tế: `actualSets` (1–10), `actualReps` (1–100), `actualRpe` (1–10) và `weightUsedKg` (≥ 0). Các giá trị này không thuộc AI Output Schema.
    - **Quy tắc chuẩn hóa dữ liệu tĩnh:** Tầng Backend chỉ trích xuất `exerciseId` từ payload của AI gửi về để kiểm tra chéo với Whitelist. Sau đó, hệ thống tự động thực hiện Map/Join dữ liệu để lấy ra `exerciseName` chuẩn gốc từ Master Data trong MySQL của hệ thống trước khi lưu, thay vì tin cậy hoàn toàn vào chuỗi ký tự `exerciseName` do AI sinh ra.
 6. **Lưu trữ dữ liệu:** Lưu giáo án đã được kiểm chứng ở trạng thái `DRAFT` và lưu thực đơn vào Database thông qua JPA Repository. Khi Member chấp nhận giáo án, Backend chuyển giáo án `ACTIVE` cũ sang `ARCHIVED` và kích hoạt giáo án `DRAFT` mới trong cùng transaction; mỗi Member chỉ có tối đa một giáo án `ACTIVE`.
+7. **Thực đơn và phục hồi:** Mỗi food item có định lượng g/ml; calories/macros mỗi bữa được Backend phân bổ từ `CalculatedTargets`. Mỗi Workout Day có hướng dẫn số ngày phục hồi trước buổi tiếp theo.
+8. **Hủy giáo án:** Member có thể chuyển plan `DRAFT`/`ACTIVE` của chính mình sang `ARCHIVED`; không delete và không thay đổi Workout Log cũ.
 
 #### C. Trách nhiệm xử lý của AI Engine (Mô hình LLM thương mại)
 AI đóng vai trò như một bộ máy lập lịch trình và định dạng dữ liệu (Optimizer & Formatter). **AI không được phép tự tính toán BMR, TDEE hay tổng Calorie:**

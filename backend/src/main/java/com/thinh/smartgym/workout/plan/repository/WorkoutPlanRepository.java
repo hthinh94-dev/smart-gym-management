@@ -60,6 +60,13 @@ public interface WorkoutPlanRepository extends JpaRepository<WorkoutPlan, Long> 
             @Param("memberId") Long memberId
     );
 
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT plan FROM WorkoutPlan plan WHERE plan.id = :planId AND plan.member.id = :memberId")
+    Optional<WorkoutPlan> findByIdAndMemberIdForUpdate(
+            @Param("planId") Long planId,
+            @Param("memberId") Long memberId
+    );
+
     long countByMemberIdAndStatus(Long memberId, WorkoutPlanStatus status);
 
 }

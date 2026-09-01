@@ -171,7 +171,7 @@ class RecommendationPersistenceServiceTest {
                 )),
                 new AiRecommendationResponse.NutritionPlan(List.of(
                         new AiRecommendationResponse.MealSuggestion(
-                                "Breakfast", "07:00", List.of("oatmeal"), "Balanced breakfast"
+                                "Breakfast", "07:00", List.of("Oatmeal - 80 g"), "Balanced breakfast"
                         )
                 ))
         );

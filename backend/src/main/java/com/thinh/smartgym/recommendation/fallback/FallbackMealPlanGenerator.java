@@ -25,7 +25,7 @@ public class FallbackMealPlanGenerator {
                     template[0],
                     timeFor(index, profile.getMealsPerDay()),
                     foods,
-                    "Thực đơn mẫu được lọc theo hồ sơ dinh dưỡng của bạn."
+                    "Specific fallback meal with measured portions."
             ));
         }
         return new AiRecommendationResponse.NutritionPlan(meals);
@@ -34,25 +34,25 @@ public class FallbackMealPlanGenerator {
     private List<String[]> templates(DietaryPreference preference) {
         if (preference == DietaryPreference.VEGAN) {
             return List.of(
-                    new String[]{"Bữa sáng", "yến mạch|chuối|hạt chia"},
-                    new String[]{"Bữa trưa", "đậu phụ|cơm gạo lứt|rau xanh"},
-                    new String[]{"Bữa phụ", "táo|hạt điều"},
-                    new String[]{"Bữa tối", "đậu lăng|khoai lang|salad"}
+                    new String[]{"Breakfast", "Oatmeal - 80 g|Banana - 120 g|Chia seeds - 15 g"},
+                    new String[]{"Lunch", "Tofu - 180 g|Brown rice - 180 g|Green vegetables - 150 g"},
+                    new String[]{"Snack", "Apple - 180 g|Cashews - 25 g"},
+                    new String[]{"Dinner", "Lentils - 180 g|Sweet potato - 200 g|Salad - 150 g"}
             );
         }
         if (preference == DietaryPreference.VEGETARIAN) {
             return List.of(
-                    new String[]{"Bữa sáng", "trứng luộc|yến mạch|chuối"},
-                    new String[]{"Bữa trưa", "đậu phụ|cơm gạo lứt|rau xanh"},
-                    new String[]{"Bữa phụ", "sữa chua|táo"},
-                    new String[]{"Bữa tối", "trứng|khoai lang|salad"}
+                    new String[]{"Breakfast", "Boiled eggs - 100 g|Oatmeal - 70 g|Banana - 120 g"},
+                    new String[]{"Lunch", "Tofu - 180 g|Brown rice - 180 g|Green vegetables - 150 g"},
+                    new String[]{"Snack", "Yogurt - 150 g|Apple - 180 g"},
+                    new String[]{"Dinner", "Eggs - 100 g|Sweet potato - 200 g|Salad - 150 g"}
             );
         }
         return List.of(
-                new String[]{"Bữa sáng", "trứng luộc|yến mạch|chuối"},
-                new String[]{"Bữa trưa", "ức gà|cơm gạo lứt|rau xanh"},
-                new String[]{"Bữa phụ", "sữa chua|táo"},
-                new String[]{"Bữa tối", "cá hồi|khoai lang|salad"}
+                new String[]{"Breakfast", "Boiled eggs - 100 g|Oatmeal - 70 g|Banana - 120 g"},
+                new String[]{"Lunch", "Chicken breast - 180 g|Brown rice - 180 g|Green vegetables - 150 g"},
+                new String[]{"Snack", "Yogurt - 150 g|Apple - 180 g"},
+                new String[]{"Dinner", "Salmon - 160 g|Sweet potato - 200 g|Salad - 150 g"}
         );
     }
 
@@ -60,10 +60,24 @@ public class FallbackMealPlanGenerator {
         String normalizedFood = food.toLowerCase(Locale.ROOT);
         return profile.getFoodAllergies().stream()
                 .map(value -> value.toLowerCase(Locale.ROOT))
-                .anyMatch(normalizedFood::contains)
+                .anyMatch(value -> containsBlockedTerm(normalizedFood, value))
                 || profile.getExcludedFoods().stream()
                 .map(value -> value.toLowerCase(Locale.ROOT))
-                .anyMatch(normalizedFood::contains);
+                .anyMatch(value -> containsBlockedTerm(normalizedFood, value));
+    }
+
+    private boolean containsBlockedTerm(String food, String blocked) {
+        if (food.contains(blocked)) return true;
+        return switch (blocked) {
+            case "trứng" -> food.contains("egg");
+            case "sữa" -> food.contains("milk") || food.contains("yogurt");
+            case "thịt gà", "gà", "ức gà" -> food.contains("chicken");
+            case "cá", "cá hồi" -> food.contains("fish") || food.contains("salmon");
+            case "đậu phụ" -> food.contains("tofu");
+            case "yến mạch" -> food.contains("oatmeal");
+            case "chuối" -> food.contains("banana");
+            default -> false;
+        };
     }
 
     private String timeFor(int index, Byte mealsPerDay) {

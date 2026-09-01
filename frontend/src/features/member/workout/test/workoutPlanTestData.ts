@@ -6,6 +6,7 @@ export const currentWorkoutPlan: CurrentWorkoutPlan = {
     status: "ACTIVE",
     recommendationSource: "AI_GENERATED",
     activatedAt: "2026-07-15T14:15:00Z",
+    nutritionPlan: { mealStructure: [{ mealName: "Breakfast", timeSuggest: "07:00", foods: ["Oatmeal - 80 g"], description: "Dinh dưỡng nạp vào: 675 kcal" }] },
     workoutSchedule: [
         {
             dayNumber: 1,

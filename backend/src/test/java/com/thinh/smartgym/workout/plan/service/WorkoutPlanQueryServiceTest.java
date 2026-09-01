@@ -22,6 +22,8 @@ import com.thinh.smartgym.workout.plan.entity.WorkoutDay;
 import com.thinh.smartgym.workout.plan.entity.WorkoutPlan;
 import com.thinh.smartgym.workout.plan.entity.WorkoutPlanExercise;
 import com.thinh.smartgym.workout.plan.repository.WorkoutPlanRepository;
+import com.thinh.smartgym.recommendation.repository.AiRecommendationRepository;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -48,11 +50,15 @@ class WorkoutPlanQueryServiceTest {
     @Mock
     private AccountStatusGuard accountStatusGuard;
 
+    @Mock
+    private AiRecommendationRepository aiRecommendationRepository;
+
     private WorkoutPlanQueryService service;
 
     @BeforeEach
     void setUp() {
-        service = new WorkoutPlanQueryService(workoutPlanRepository, accountStatusGuard);
+        service = new WorkoutPlanQueryService(workoutPlanRepository, accountStatusGuard,
+                aiRecommendationRepository, new ObjectMapper());
     }
 
     @Test

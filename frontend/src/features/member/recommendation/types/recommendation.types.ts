@@ -20,6 +20,7 @@ export interface RecommendationExercise {
 export interface RecommendationWorkoutDay {
     dayNumber: number;
     dayName: string;
+    recoveryDaysBeforeNext: number;
     exercises: RecommendationExercise[];
 }
 
@@ -68,7 +69,7 @@ export function cleanRecommendationText(value: string) {
 export function toWorkoutPlanPreview(recommendation: MemberRecommendation): WorkoutPlanPreview {
     return {
         workoutPlanId: recommendation.workoutPlanId,
-        planName: `Đề xuất ${recommendation.aiSuggestion.splitModel}`,
+        planName: recommendation.aiSuggestion.splitModel,
         status: recommendation.workoutPlanStatus,
         recommendationSource: recommendation.recommendationSource,
         activatedAt: null,
@@ -77,6 +78,7 @@ export function toWorkoutPlanPreview(recommendation: MemberRecommendation): Work
         workoutSchedule: recommendation.aiSuggestion.workoutSchedule.map((day) => ({
             dayNumber: day.dayNumber,
             dayName: day.dayName,
+            focus: `Nghỉ ${day.recoveryDaysBeforeNext} ngày trước buổi tập tiếp theo.`,
             exercises: day.exercises.map((exercise, index) => ({
                 ...exercise,
                 notes: exercise.notes ? cleanRecommendationText(exercise.notes) : exercise.notes,

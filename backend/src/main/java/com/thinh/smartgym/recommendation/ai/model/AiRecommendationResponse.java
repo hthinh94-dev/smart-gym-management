@@ -16,9 +16,17 @@ public record AiRecommendationResponse(
         workoutSchedule = workoutSchedule == null ? List.of() : List.copyOf(workoutSchedule);
     }
 
-    public record WorkoutDay(int dayNumber, String dayName, List<WorkoutExercise> exercises) {
+    public record WorkoutDay(int dayNumber, String dayName, int recoveryDaysBeforeNext,
+                             List<WorkoutExercise> exercises) {
         public WorkoutDay {
+            if (recoveryDaysBeforeNext <= 0) {
+                recoveryDaysBeforeNext = 1;
+            }
             exercises = exercises == null ? List.of() : List.copyOf(exercises);
+        }
+
+        public WorkoutDay(int dayNumber, String dayName, List<WorkoutExercise> exercises) {
+            this(dayNumber, dayName, 1, exercises);
         }
     }
 

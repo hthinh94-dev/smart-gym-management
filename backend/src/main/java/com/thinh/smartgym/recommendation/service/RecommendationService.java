@@ -15,13 +15,16 @@ import com.thinh.smartgym.security.AuthenticatedUserPrincipal;
 import com.thinh.smartgym.workout.plan.fallback.RuleBasedWorkoutPlanGenerator;
 import com.thinh.smartgym.workout.plan.fallback.model.FallbackPlanDraft;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.math.RoundingMode;
 
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class RecommendationService {
 
     private static final int MAX_AI_GENERATION_ATTEMPTS = 2;
@@ -68,11 +71,14 @@ public class RecommendationService {
         for (int attempt = 1; attempt <= MAX_AI_GENERATION_ATTEMPTS; attempt++) {
             AiRecommendationResponse suggestion =
                     aiRecommendationClient.requestRecommendation(preparation.aiRequest());
+            suggestion = enrichNutritionTargets(suggestion, preparation);
             try {
                 schemaValidator.validate(suggestion, preparation);
                 return suggestion;
             } catch (AiRecommendationValidationException exception) {
                 lastValidationFailure = exception;
+                log.warn("AI recommendation failed business validation on generation attempt {}: {}",
+                        attempt, exception.getMessage());
                 if (attempt == MAX_AI_GENERATION_ATTEMPTS) {
                     throw exception;
                 }
@@ -109,6 +115,7 @@ public class RecommendationService {
                     .map(day -> new AiRecommendationResponse.WorkoutDay(
                             day.dayNumber(),
                             day.dayName(),
+                            recoveryDays(preparation.profile().getWorkoutDaysPerWeek()),
                             day.exercises().stream()
                                     .map(exercise -> new AiRecommendationResponse.WorkoutExercise(
                                             exercise.exerciseId(),
@@ -123,6 +130,7 @@ public class RecommendationService {
             AiRecommendationResponse response = new AiRecommendationResponse(
                     workoutDraft.splitModel(), workoutDraft.explanation(), days, nutrition
             );
+            response = enrichNutritionTargets(response, preparation);
             schemaValidator.validate(response, preparation);
             return response;
         } catch (BusinessException exception) {
@@ -130,6 +138,44 @@ public class RecommendationService {
         } catch (RuntimeException exception) {
             throw generationFailed(warningCode);
         }
+    }
+
+    private AiRecommendationResponse enrichNutritionTargets(
+            AiRecommendationResponse response,
+            RecommendationPreparation preparation
+    ) {
+        if (response.nutritionPlan() == null || response.nutritionPlan().mealStructure() == null) {
+            return response;
+        }
+        int mealCount = response.nutritionPlan().mealStructure().size();
+        if (mealCount == 0) return response;
+        var targets = preparation.calculatedTargets();
+        List<AiRecommendationResponse.MealSuggestion> sourceMeals = response.nutritionPlan().mealStructure();
+        List<AiRecommendationResponse.MealSuggestion> meals = java.util.stream.IntStream.range(0, mealCount)
+                .mapToObj(index -> {
+                    AiRecommendationResponse.MealSuggestion meal = sourceMeals.get(index);
+                    return new AiRecommendationResponse.MealSuggestion(
+                        meal.mealName(), meal.timeSuggest(), meal.foods(),
+                        "Dinh dưỡng nạp vào: "
+                                + share(targets.dailyCaloriesKcal(), mealCount, index, 2) + " kcal, "
+                                + share(targets.proteinGrams(), mealCount, index, 2) + " g protein, "
+                                + share(targets.carbGrams(), mealCount, index, 2) + " g carbs, "
+                                + share(targets.fatGrams(), mealCount, index, 2) + " g fat."
+                    );
+                }).toList();
+        return new AiRecommendationResponse(response.splitModel(), response.explanation(),
+                response.workoutSchedule(), new AiRecommendationResponse.NutritionPlan(meals));
+    }
+
+    private java.math.BigDecimal share(java.math.BigDecimal total, int count, int index, int scale) {
+        java.math.BigDecimal base = total.divide(java.math.BigDecimal.valueOf(count), scale, RoundingMode.HALF_UP);
+        return (index == count - 1
+                ? total.subtract(base.multiply(java.math.BigDecimal.valueOf(count - 1)))
+                : base).setScale(scale, RoundingMode.HALF_UP);
+    }
+
+    private int recoveryDays(Byte workoutDaysPerWeek) {
+        return workoutDaysPerWeek != null && workoutDaysPerWeek >= 5 ? 1 : 2;
     }
 
     private BusinessException generationFailed(String warningCode) {

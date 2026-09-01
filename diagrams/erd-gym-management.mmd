@@ -5,6 +5,7 @@ erDiagram
         VARCHAR email UK "Unique email address (lowercase and trimmed)"
         VARCHAR password_hash "BCrypt password hash"
         VARCHAR account_status "ACTIVE, LOCKED, DISABLED"
+        BIGINT role_version "Invalidates JWT after role transition"
         TIMESTAMP created_at "Creation timestamp (UTC)"
         TIMESTAMP updated_at "Update timestamp (UTC)"
     }
@@ -23,18 +24,29 @@ erDiagram
         TIMESTAMP updated_at "Update timestamp (UTC)"
     }
 
-    %% PLANNED POST-M3: target design only; no Flyway migration/source yet.
     notifications {
         BIGINT id PK "Primary key"
         BIGINT recipient_user_id FK "Owner; derived from principal"
-        VARCHAR type "Ten approved NotificationType values"
+        VARCHAR notification_type "Ten approved NotificationType values"
         VARCHAR title "Plain text, max 150"
-        VARCHAR message "Plain text, max 500"
-        VARCHAR target_url "Allowlisted internal route, max 255"
-        VARCHAR reference_type "Business reference category"
-        BIGINT reference_id "Nullable business reference"
+        VARCHAR message "Plain text, max 1000"
+        VARCHAR target_url "Nullable allowlisted internal route, max 255"
         VARCHAR deduplication_key UK "Producer idempotency key"
         TIMESTAMP read_at "Nullable UTC read time"
+        TIMESTAMP created_at "UTC creation time"
+        TIMESTAMP updated_at "UTC update time"
+    }
+
+    role_transition_audits {
+        BIGINT id PK "Primary key"
+        BIGINT actor_user_id "Snapshot actor ID; nullable"
+        BIGINT target_user_id "Snapshot target ID; nullable"
+        VARCHAR target_email "Snapshot target email"
+        VARCHAR old_role "Previous role"
+        VARCHAR new_role "Requested role"
+        VARCHAR action "ADMIN_MEMBER_TO_PT"
+        VARCHAR result "SUCCESS or FAILURE"
+        VARCHAR failure_reason "Sanitized failure reason"
         TIMESTAMP created_at "UTC creation time"
         TIMESTAMP updated_at "UTC update time"
     }
@@ -354,4 +366,4 @@ erDiagram
     users ||--o{ ai_recommendations : "requests"
     ai_recommendations o|--|| workout_plans : "creates"
     ai_recommendations ||--|{ nutrition_meal_suggestions : "contains"
-    users ||--o{ notifications : "receives planned notifications"
+    users ||--o{ notifications : "receives notifications"

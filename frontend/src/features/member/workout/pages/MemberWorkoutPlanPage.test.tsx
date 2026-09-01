@@ -24,8 +24,10 @@ describe("MemberWorkoutPlanPage", () => {
         resolve?.({ status: 200, data: { success: true, message: "ok", data: currentWorkoutPlan } });
         expect(await screen.findByRole("heading", { name: currentWorkoutPlan.planName })).toBeInTheDocument();
         const dayHeadings = screen.getAllByRole("heading", { level: 2 }).map((node) => node.textContent);
-        expect(dayHeadings).toEqual(["Buổi 1: Toàn thân", "Buổi 2: Thân trên"]);
-        expect(screen.getByRole("link", { name: "Xem thư viện bài tập" })).toHaveAttribute("href", "/exercises");
+        expect(dayHeadings).toEqual(["Buổi 1: Toàn thân", "Buổi 2: Thân trên", "Thực đơn chi tiết"]);
+        expect(screen.getByRole("link", { name: "Xem thư viện bài tập" })).toHaveAttribute("href", "/member/exercises");
+        expect(screen.getByRole("heading", { name: "Thực đơn chi tiết" })).toBeInTheDocument();
+        expect(screen.getByText("Oatmeal - 80 g")).toBeInTheDocument();
         expect(screen.queryByRole("button", { name: /kích hoạt/i })).not.toBeInTheDocument();
     });
 
@@ -54,6 +56,22 @@ describe("MemberWorkoutPlanPage", () => {
         expect(get).toHaveBeenCalledTimes(1);
         expect(post).not.toHaveBeenCalled();
         expect(patch).not.toHaveBeenCalled();
+    });
+
+    it("xác nhận trước khi hủy giáo án ACTIVE và disable khi xử lý", async () => {
+        vi.spyOn(httpClient, "get").mockResolvedValue({ status: 200, data: { success: true, message: "ok", data: currentWorkoutPlan } });
+        let resolvePatch: ((value: unknown) => void) | undefined;
+        const patch = vi.spyOn(httpClient, "patch").mockReturnValue(new Promise((done) => { resolvePatch = done; }) as never);
+        const user = userEvent.setup();
+        renderPage();
+        await user.click(await screen.findByRole("button", { name: "Hủy giáo án" }));
+        expect(screen.getByRole("dialog")).toHaveTextContent("Nhật ký tập luyện cũ vẫn được giữ nguyên");
+        const confirm = screen.getByRole("button", { name: "Xác nhận hủy" });
+        await user.click(confirm);
+        expect(patch).toHaveBeenCalledWith(`/member/workout-plans/${currentWorkoutPlan.workoutPlanId}/archive`);
+        expect(screen.getByRole("button", { name: "Đang hủy" })).toBeDisabled();
+        resolvePatch?.({ status: 200, data: { success: true, message: "Đã hủy", data: { workoutPlanId: currentWorkoutPlan.workoutPlanId, previousStatus: "ACTIVE", status: "ARCHIVED", archivedAt: "2026-08-31T10:00:00Z" } } });
+        expect(await screen.findByRole("status")).toHaveTextContent("Đã hủy giáo án thành công");
     });
 
     it("chỉ hiển thị nút kích hoạt cho preview DRAFT và cho phép hủy dialog", async () => {

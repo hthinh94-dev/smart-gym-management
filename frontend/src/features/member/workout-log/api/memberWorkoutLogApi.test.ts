@@ -19,6 +19,12 @@ describe("memberWorkoutLogApi", () => {
         expect(get).toHaveBeenCalledWith("/member/workout-logs", { params: { page: 0, size: 10, startDate: "2026-08-01", endDate: "2026-08-20" } });
     });
 
+    it("truyền exerciseId cùng bộ lọc ngày", async () => {
+        const get = vi.spyOn(httpClient, "get").mockResolvedValue({ status: 200, data: { success: true, message: "ok", data: { content: [], totalElements: 0, totalPages: 0, currentPage: 0, pageSize: 10 } } });
+        await getWorkoutLogHistory({ page: 0, size: 10, startDate: "", endDate: "", exerciseId: 12 });
+        expect(get).toHaveBeenCalledWith("/member/workout-logs", { params: { page: 0, size: 10, exerciseId: 12 } });
+    });
+
     it("phân biệt SUB-001 và lỗi mạng", async () => {
         vi.spyOn(httpClient, "post").mockRejectedValueOnce({ isAxiosError: true, response: { status: 403, data: { success: false, errorCode: "SUB-001", message: "Thiếu subscription" } } });
         await expect(upsertWorkoutLog({ exerciseId: 12, workoutPlanDetailId: 1055, logDate: "2026-08-20", actualSets: 4, actualReps: 10, weightUsedKg: 0, actualRpe: 8 })).rejects.toMatchObject({ errorCode: "SUB-001" });

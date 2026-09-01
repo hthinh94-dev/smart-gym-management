@@ -53,6 +53,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -166,15 +167,25 @@ class WorkoutLogServiceTest {
 
     @Test
     void pagedHistoryUsesPrincipalMemberAndDateFilters() {
-        when(logRepository.findHistory(any(), any(), any(), any()))
+        when(logRepository.findHistory(any(), any(), any(), any(), any()))
                 .thenReturn(new PageImpl<>(List.of()));
 
         PageResponse<WorkoutLogResponse> response = service.history(principal, 0, 20,
-                TODAY.minusDays(10), TODAY);
+                TODAY.minusDays(10), TODAY, null);
 
         assertThat(response.currentPage()).isZero();
-        verify(logRepository).findHistory(eq(42L), eq(TODAY.minusDays(10)), eq(TODAY), any());
+        verify(logRepository).findHistory(eq(42L), eq(TODAY.minusDays(10)), eq(TODAY), isNull(), any());
         verify(subscriptionGuard, never()).requireActiveSubscription(any());
+    }
+
+    @Test
+    void pagedHistoryPassesExerciseFilterWithoutChangingOwnerScope() {
+        when(logRepository.findHistory(any(), any(), any(), any(), any()))
+                .thenReturn(new PageImpl<>(List.of()));
+
+        service.history(principal, 0, 20, null, null, 12L);
+
+        verify(logRepository).findHistory(eq(42L), isNull(), isNull(), eq(12L), any());
     }
 
     private WorkoutLogUpsertRequest request(LocalDate date, int sets, int reps, String weight, String rpe) {

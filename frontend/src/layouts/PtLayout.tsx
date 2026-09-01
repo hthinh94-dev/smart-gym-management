@@ -24,7 +24,8 @@ export function PtLayout() {
             </Link>
             <nav className="pt-nav" aria-label="Điều hướng khu vực huấn luyện viên">
                 <NavLink to="/pt/subscriptions/expiring" className={({ isActive }) => isActive ? "active" : ""}>Gói tập sắp hết hạn</NavLink>
-                <NavLink to="/exercises" className={({ isActive }) => isActive ? "active" : ""}>Thư viện bài tập</NavLink>
+                <NavLink to="/pt/exercises" className={({ isActive }) => isActive ? "active" : ""}>Thư viện bài tập</NavLink>
+                <NavLink to="/pt/notifications" className={({ isActive }) => isActive ? "active" : ""}>Thông báo</NavLink>
             </nav>
             <div className="pt-session">
                 <NotificationBell />

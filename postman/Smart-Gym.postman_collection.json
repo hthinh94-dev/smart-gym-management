@@ -1,8 +1,8 @@
 {
   "info": {
     "_postman_id": "97c29ec9-3170-4e38-9395-b1653996e1e8",
-    "name": "Smart Gym - Local API Verification through Day 32",
-    "description": "Local verification through M6 Day 32: Auth/RBAC, Profile/Progress, Membership/PT, Exercise Library, Workout Plan, Recommendation and Workout Log. Fill local-only variables before running protected folders. Do not commit real credentials or tokens.",
+    "name": "Smart Gym - Local API Verification M1-M7",
+    "description": "Local verification through M7: Auth/RBAC, Profile/Progress, Membership/PT, Exercise Library, Workout Plan/Log, Recommendation, Dashboard, role transition and Notification Center. Fill local-only variables before running protected folders. Do not commit real credentials or tokens.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
@@ -64,6 +64,10 @@
     },
     {
       "key": "subscriptionPackageId",
+      "value": ""
+    },
+    {
+      "key": "adminPackageId",
       "value": ""
     },
     {
@@ -164,7 +168,7 @@
           "script": {
             "type": "text/javascript",
             "exec": [
-              "const email = `member.${Date.now()}@smartgym.test`;",
+              "var email = `member.${Date.now()}@smartgym.test`;",
               "pm.collectionVariables.set('registerEmail', email);",
               "pm.collectionVariables.set('duplicateEmail', `  ${email.toUpperCase()}  `);"
             ]
@@ -176,7 +180,7 @@
             "type": "text/javascript",
             "exec": [
               "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
-              "const body = pm.response.json();",
+              "var body = pm.response.json();",
               "pm.test('ACTIVE ROLE_MEMBER without secret fields', () => {",
               "  pm.expect(body.success).to.eql(true);",
               "  pm.expect(body.data.email).to.eql(pm.collectionVariables.get('registerEmail'));",
@@ -213,7 +217,7 @@
             "exec": [
               "pm.test('HTTP 409 ACC-001', () => {",
               "  pm.response.to.have.status(409);",
-              "  const body = pm.response.json();",
+              "  var body = pm.response.json();",
               "  pm.expect(body.success).to.eql(false);",
               "  pm.expect(body.errorCode).to.eql('ACC-001');",
               "  pm.expect(body.details.field).to.eql('email');",
@@ -278,7 +282,7 @@
             "exec": [
               "pm.test('HTTP 400 ACC-002 for confirmPassword', () => {",
               "  pm.response.to.have.status(400);",
-              "  const body = pm.response.json();",
+              "  var body = pm.response.json();",
               "  pm.expect(body.errorCode).to.eql('ACC-002');",
               "  pm.expect(body.details.field).to.eql('confirmPassword');",
               "});"
@@ -351,7 +355,7 @@
             "exec": [
               "pm.test('Client cannot assign ADMIN or DISABLED', () => {",
               "  pm.response.to.have.status(201);",
-              "  const body = pm.response.json();",
+              "  var body = pm.response.json();",
               "  pm.expect(body.data.role).to.eql('ROLE_MEMBER');",
               "  pm.expect(body.data.accountStatus).to.eql('ACTIVE');",
               "});"
@@ -384,7 +388,7 @@
             "exec": [
               "pm.test('HTTP 200 with configured JWT contract', () => {",
               "  pm.response.to.have.status(200);",
-              "  const body = pm.response.json();",
+              "  var body = pm.response.json();",
               "  pm.expect(body.success).to.eql(true);",
               "  pm.expect(body.data.tokenType).to.eql('Bearer');",
               "  pm.expect(body.data.expiresIn).to.be.a('number').and.above(0);",
@@ -422,7 +426,7 @@
             "exec": [
               "pm.test('HTTP 401 ACC-007 without token', () => {",
               "  pm.response.to.have.status(401);",
-              "  const body = pm.response.json();",
+              "  var body = pm.response.json();",
               "  pm.expect(body.success).to.eql(false);",
               "  pm.expect(body.errorCode).to.eql('ACC-007');",
               "  pm.expect(body.details).to.be.an('object');",
@@ -457,7 +461,7 @@
             "exec": [
               "pm.test('HTTP 200 returns authenticated principal', () => {",
               "  pm.response.to.have.status(200);",
-              "  const body = pm.response.json();",
+              "  var body = pm.response.json();",
               "  pm.expect(body.success).to.eql(true);",
               "  pm.expect(body.data.email).to.eql(pm.collectionVariables.get('registerEmail'));",
               "  pm.expect(body.data.role).to.eql('ROLE_MEMBER');",
@@ -489,7 +493,7 @@
             "exec": [
               "pm.test('HTTP 401 ACC-005 for malformed JWT', () => {",
               "  pm.response.to.have.status(401);",
-              "  const body = pm.response.json();",
+              "  var body = pm.response.json();",
               "  pm.expect(body.success).to.eql(false);",
               "  pm.expect(body.errorCode).to.eql('ACC-005');",
               "});"
@@ -544,7 +548,7 @@
                 "exec": [
                   "pm.test('Admin login returns ROLE_ADMIN', () => {",
                   "  pm.response.to.have.status(200);",
-                  "  const body = pm.response.json();",
+                  "  var body = pm.response.json();",
                   "  pm.expect(body.success).to.eql(true);",
                   "  pm.expect(body.data.user.role).to.eql('ROLE_ADMIN');",
                   "  pm.collectionVariables.set('adminToken', body.data.accessToken);",
@@ -578,7 +582,7 @@
                 "exec": [
                   "pm.test('Member login stores the pre-lock token', () => {",
                   "  pm.response.to.have.status(200);",
-                  "  const body = pm.response.json();",
+                  "  var body = pm.response.json();",
                   "  pm.expect(body.data.user.role).to.eql('ROLE_MEMBER');",
                   "  pm.collectionVariables.set('memberOldToken', body.data.accessToken);",
                   "});"
@@ -611,7 +615,7 @@
                 "exec": [
                   "pm.test('Admin receives a paged Member list', () => {",
                   "  pm.response.to.have.status(200);",
-                  "  const body = pm.response.json();",
+                  "  var body = pm.response.json();",
                   "  pm.expect(body.success).to.eql(true);",
                   "  pm.expect(body.data.content).to.be.an('array');",
                   "  pm.expect(body.data).to.include.all.keys('totalElements', 'totalPages', 'currentPage', 'pageSize');",
@@ -668,7 +672,7 @@
                 "exec": [
                   "pm.test('ACTIVE Member becomes LOCKED without subscription change', () => {",
                   "  pm.response.to.have.status(200);",
-                  "  const body = pm.response.json();",
+                  "  var body = pm.response.json();",
                   "  pm.expect(body.success).to.eql(true);",
                   "  pm.expect(body.data.accountStatus).to.eql('LOCKED');",
                   "  pm.expect(body.data.subscriptionStatus).to.include('không thay đổi');",
@@ -706,7 +710,7 @@
                 "exec": [
                   "pm.test('Pre-lock token is blocked by AccountStatusGuard', () => {",
                   "  pm.response.to.have.status(403);",
-                  "  const body = pm.response.json();",
+                  "  var body = pm.response.json();",
                   "  pm.expect(body.errorCode).to.eql('ACC-004');",
                   "  pm.expect(body.details.accountStatus).to.eql('LOCKED');",
                   "});"
@@ -735,7 +739,7 @@
                 "exec": [
                   "pm.test('LOCKED Member cannot receive a new token', () => {",
                   "  pm.response.to.have.status(403);",
-                  "  const body = pm.response.json();",
+                  "  var body = pm.response.json();",
                   "  pm.expect(body.errorCode).to.eql('ACC-004');",
                   "  pm.expect(body).not.to.have.property('accessToken');",
                   "});"
@@ -768,7 +772,7 @@
                 "exec": [
                   "pm.test('LOCKED Member returns to ACTIVE', () => {",
                   "  pm.response.to.have.status(200);",
-                  "  const body = pm.response.json();",
+                  "  var body = pm.response.json();",
                   "  pm.expect(body.success).to.eql(true);",
                   "  pm.expect(body.data.accountStatus).to.eql('ACTIVE');",
                   "});"
@@ -797,7 +801,7 @@
                 "exec": [
                   "pm.test('Unlocked Member receives a new token', () => {",
                   "  pm.response.to.have.status(200);",
-                  "  const body = pm.response.json();",
+                  "  var body = pm.response.json();",
                   "  pm.expect(body.data.user.role).to.eql('ROLE_MEMBER');",
                   "  pm.collectionVariables.set('memberToken', body.data.accessToken);",
                   "});"
@@ -858,7 +862,7 @@
                 "exec": [
                   "pm.test('Profile upsert returns calculated targets', () => {",
                   "  pm.response.to.have.status(200);",
-                  "  const body = pm.response.json();",
+                  "  var body = pm.response.json();",
                   "  pm.expect(body.success).to.eql(true);",
                   "  pm.expect(body.data.bioProfile.weightKg).to.eql(72.2);",
                   "  pm.expect(body.data.bioProfile.targetWeightKg).to.eql(68.0);",
@@ -900,7 +904,7 @@
                 "exec": [
                   "pm.test('Profile GET returns the principal owner only', () => {",
                   "  pm.response.to.have.status(200);",
-                  "  const body = pm.response.json();",
+                  "  var body = pm.response.json();",
                   "  pm.expect(body.success).to.eql(true);",
                   "  pm.expect(body.data).to.include.all.keys('memberId', 'bioProfile', 'nutritionProfile', 'calculatedTargets', 'updatedAt');",
                   "  pm.expect(body.data.bioProfile.weightKg).to.eql(72.2);",
@@ -936,9 +940,8 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "const parts = new Intl.DateTimeFormat('en-US', { timeZone: 'Asia/Ho_Chi_Minh', year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(new Date());",
-                  "const values = Object.fromEntries(parts.map(({ type, value }) => [type, value]));",
-                  "pm.collectionVariables.set('progressDate', `${values.year}-${values.month}-${values.day}`);"
+                  "var vietnamNow = new Date(Date.now() + (7 * 60 * 60 * 1000));",
+                  "pm.collectionVariables.set('progressDate', vietnamNow.toISOString().slice(0, 10));"
                 ]
               }
             },
@@ -949,7 +952,7 @@
                 "exec": [
                   "pm.test('HTTP 200 with safe Body Progress contract', () => {",
                   "  pm.response.to.have.status(200);",
-                  "  const body = pm.response.json();",
+                  "  var body = pm.response.json();",
                   "  pm.expect(body.success).to.eql(true);",
                   "  pm.expect(body.data).to.include.all.keys('id', 'memberId', 'recordDate', 'weightKg', 'createdAt', 'updatedAt');",
                   "  pm.expect(body.data.recordDate).to.eql(pm.collectionVariables.get('progressDate'));",
@@ -991,7 +994,7 @@
                 "exec": [
                   "pm.test('Same date updates the existing row', () => {",
                   "  pm.response.to.have.status(200);",
-                  "  const body = pm.response.json();",
+                  "  var body = pm.response.json();",
                   "  pm.expect(String(body.data.id)).to.eql(pm.collectionVariables.get('progressId'));",
                   "  pm.expect(body.data.weightKg).to.eql(71.8);",
                   "});"
@@ -1028,7 +1031,7 @@
                 "exec": [
                   "pm.test('History is ordered and has one row for the test date', () => {",
                   "  pm.response.to.have.status(200);",
-                  "  const data = pm.response.json().data;",
+                  "  var data = pm.response.json().data;",
                   "  pm.expect(data).to.be.an('array');",
                   "  pm.expect(data.filter(item => item.recordDate === pm.collectionVariables.get('progressDate'))).to.have.lengthOf(1);",
                   "  pm.expect(data.map(item => item.recordDate)).to.eql([...data.map(item => item.recordDate)].sort());",
@@ -1056,10 +1059,8 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "const tomorrow = new Date(Date.now() + 86400000);",
-                  "const parts = new Intl.DateTimeFormat('en-US', { timeZone: 'Asia/Ho_Chi_Minh', year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(tomorrow);",
-                  "const values = Object.fromEntries(parts.map(({ type, value }) => [type, value]));",
-                  "pm.variables.set('futureProgressDate', `${values.year}-${values.month}-${values.day}`);"
+                  "var vietnamTomorrow = new Date(Date.now() + (31 * 60 * 60 * 1000));",
+                  "pm.variables.set('futureProgressDate', vietnamTomorrow.toISOString().slice(0, 10));"
                 ]
               }
             },
@@ -1155,6 +1156,54 @@
       ]
     },
     {
+      "name": "M3 - Admin Membership Package CRUD",
+      "description": "Admin package operations used by the frontend Admin Packages page.",
+      "item": [
+        {
+          "name": "01 - List Admin Packages",
+          "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }], "url": "{{baseUrl}}/admin/packages" },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Admin package list returns HTTP 200', () => pm.response.to.have.status(200));",
+            "pm.expect(pm.response.json().data).to.be.an('array');"
+          ] } }]
+        },
+        {
+          "name": "02 - Create Admin Package",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }, { "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"Postman Package {{$timestamp}}\",\n  \"durationMonths\": 3,\n  \"price\": 1200000,\n  \"description\": \"Local Postman verification\"\n}" },
+            "url": "{{baseUrl}}/admin/packages"
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Create package returns HTTP 201', () => pm.response.to.have.status(201));",
+            "var body = pm.response.json(); pm.collectionVariables.set('adminPackageId', body.data.id);"
+          ] } }]
+        },
+        {
+          "name": "03 - Update Admin Package",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }, { "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"Postman Package Updated {{$timestamp}}\",\n  \"durationMonths\": 6,\n  \"price\": 2200000,\n  \"description\": \"Updated by local Postman verification\"\n}" },
+            "url": "{{baseUrl}}/admin/packages/{{adminPackageId}}"
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Update package returns HTTP 200', () => pm.response.to.have.status(200));",
+            "pm.expect(pm.response.json().data.durationMonths).to.eql(6);"
+          ] } }]
+        },
+        {
+          "name": "04 - Deactivate Admin Package",
+          "request": { "method": "DELETE", "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }], "url": "{{baseUrl}}/admin/packages/{{adminPackageId}}" },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Deactivate package returns HTTP 200', () => pm.response.to.have.status(200));",
+            "pm.expect(pm.response.json().data.isActive).to.eql(false);"
+          ] } }]
+        }
+      ]
+    },
+    {
       "name": "Day 17 - Member Subscription Request",
       "item": [
         {
@@ -1166,7 +1215,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('Active package catalog returns HTTP 200', () => pm.response.to.have.status(200));",
-                  "const body = pm.response.json();",
+                  "var body = pm.response.json();",
                   "pm.expect(body.success).to.eql(true);",
                   "pm.expect(body.data).to.be.an('array');",
                   "if (body.data.length > 0) pm.collectionVariables.set('subscriptionPackageId', body.data[0].id);"
@@ -1189,7 +1238,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('Create subscription returns HTTP 201', () => pm.response.to.have.status(201));",
-                  "const body = pm.response.json();",
+                  "var body = pm.response.json();",
                   "pm.expect(body.success).to.eql(true);",
                   "pm.expect(body.data.status).to.eql('PENDING');",
                   "pm.expect(body.data).not.to.have.any.keys('startDate', 'endDate', 'password', 'passwordHash');",
@@ -1325,7 +1374,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('Admin pending list returns 200', () => pm.response.to.have.status(200));",
-                  "const body = pm.response.json(); pm.expect(body.success).to.eql(true); pm.expect(body.data.content).to.be.an('array');"
+                  "var body = pm.response.json(); pm.expect(body.success).to.eql(true); pm.expect(body.data.content).to.be.an('array');"
                 ]
               }
             }
@@ -1350,7 +1399,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('Admin renewal list returns 200', () => pm.response.to.have.status(200));",
-                  "const body = pm.response.json(); pm.expect(body.success).to.eql(true); body.data.content.forEach(item => pm.expect(item.requestType).to.eql('RENEWAL'));"
+                  "var body = pm.response.json(); pm.expect(body.success).to.eql(true); body.data.content.forEach(item => pm.expect(item.requestType).to.eql('RENEWAL'));"
                 ]
               }
             }
@@ -1383,7 +1432,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('Renewal request returns HTTP 201', () => pm.response.to.have.status(201));",
-                  "const body = pm.response.json(); pm.expect(body.success).to.eql(true); pm.expect(body.data.renewalRequestStatus).to.eql('PENDING');"
+                  "var body = pm.response.json(); pm.expect(body.success).to.eql(true); pm.expect(body.data.renewalRequestStatus).to.eql('PENDING');"
                 ]
               }
             }
@@ -1416,7 +1465,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('Renewal approval returns 200', () => pm.response.to.have.status(200));",
-                  "const body = pm.response.json(); pm.expect(body.success).to.eql(true); pm.expect(body.data.renewalRequestStatus).to.eql('PROCESSED'); pm.expect(body.data.newEndDate).to.exist;"
+                  "var body = pm.response.json(); pm.expect(body.success).to.eql(true); pm.expect(body.data.renewalRequestStatus).to.eql('PROCESSED'); pm.expect(body.data.newEndDate).to.exist;"
                 ]
               }
             }
@@ -1449,7 +1498,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('Cancel returns 200', () => pm.response.to.have.status(200));",
-                  "const body = pm.response.json(); pm.expect(body.success).to.eql(true); pm.expect(body.data.status).to.eql('CANCELLED');"
+                  "var body = pm.response.json(); pm.expect(body.success).to.eql(true); pm.expect(body.data.status).to.eql('CANCELLED');"
                 ]
               }
             }
@@ -1515,7 +1564,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('Admin creates active assignment', () => pm.response.to.have.status(201));",
-                  "const body = pm.response.json(); pm.expect(body.success).to.eql(true); pm.expect(body.data.active).to.eql(true);",
+                  "var body = pm.response.json(); pm.expect(body.success).to.eql(true); pm.expect(body.data.active).to.eql(true);",
                   "pm.collectionVariables.set('ptMemberAssignmentId', body.data.id);"
                 ]
               }
@@ -1541,7 +1590,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('Admin assignment list returns 200', () => pm.response.to.have.status(200));",
-                  "const body = pm.response.json(); pm.expect(body.success).to.eql(true); pm.expect(body.data).to.be.an('array');"
+                  "var body = pm.response.json(); pm.expect(body.success).to.eql(true); pm.expect(body.data).to.be.an('array');"
                 ]
               }
             }
@@ -1566,7 +1615,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('Admin expiry list follows 1..30 contract', () => pm.response.to.have.status(200));",
-                  "const body = pm.response.json(); pm.expect(body.success).to.eql(true); body.data.forEach(item => { pm.expect(item.daysRemaining).to.be.within(1, 30); pm.expect(item.memberFullName).to.be.a('string'); pm.expect(item.memberEmail).to.be.a('string'); });"
+                  "var body = pm.response.json(); pm.expect(body.success).to.eql(true); body.data.forEach(item => { pm.expect(item.daysRemaining).to.be.within(1, 30); pm.expect(item.memberFullName).to.be.a('string'); pm.expect(item.memberEmail).to.be.a('string'); });"
                 ]
               }
             }
@@ -1591,7 +1640,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('PT expiry list is read-only and scoped', () => pm.response.to.have.status(200));",
-                  "const body = pm.response.json(); pm.expect(body.success).to.eql(true); body.data.forEach(item => pm.expect(item.daysRemaining).to.be.within(1, 30));"
+                  "var body = pm.response.json(); pm.expect(body.success).to.eql(true); body.data.forEach(item => pm.expect(item.daysRemaining).to.be.within(1, 30));"
                 ]
               }
             }
@@ -1659,7 +1708,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('Unassign is soft inactive', () => pm.response.to.have.status(200));",
-                  "const body = pm.response.json(); pm.expect(body.success).to.eql(true); pm.expect(body.data.active).to.eql(false);"
+                  "var body = pm.response.json(); pm.expect(body.success).to.eql(true); pm.expect(body.data.active).to.eql(false);"
                 ]
               }
             }
@@ -1685,7 +1734,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('Packages return HTTP 200', () => pm.response.to.have.status(200));",
-                  "const body = pm.response.json(); pm.expect(body.success).to.eql(true);",
+                  "var body = pm.response.json(); pm.expect(body.success).to.eql(true);",
                   "body.data.forEach(item => { pm.expect(item).to.have.property('durationMonths'); pm.expect(item).not.to.have.property('durationDays'); pm.expect(item.durationMonths).to.be.within(1, 36); });"
                 ]
               }
@@ -1711,7 +1760,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('Member cancellation returns HTTP 200', () => pm.response.to.have.status(200));",
-                  "const body = pm.response.json(); pm.expect(body.success).to.eql(true); pm.expect(body.data.status).to.eql('CANCELLED'); pm.expect(body.data.subscriptionId).to.eql(Number(pm.collectionVariables.get('subscriptionId')));"
+                  "var body = pm.response.json(); pm.expect(body.success).to.eql(true); pm.expect(body.data.status).to.eql('CANCELLED'); pm.expect(body.data.subscriptionId).to.eql(Number(pm.collectionVariables.get('subscriptionId')));"
                 ]
               }
             }
@@ -1736,7 +1785,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('Repeated cancellation returns HTTP 409', () => pm.response.to.have.status(409));",
-                  "const body = pm.response.json(); pm.expect(body.success).to.eql(false); pm.expect(body.errorCode).to.eql('CON-001');"
+                  "var body = pm.response.json(); pm.expect(body.success).to.eql(false); pm.expect(body.errorCode).to.eql('CON-001');"
                 ]
               }
             }
@@ -1761,7 +1810,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('Member renewal cancellation returns HTTP 200', () => pm.response.to.have.status(200));",
-                  "const body = pm.response.json(); pm.expect(body.success).to.eql(true); pm.expect(body.data.status).to.eql('CANCELLED'); pm.expect(body.data.activeSubscriptionId).to.eql(Number(pm.collectionVariables.get('activeSubscriptionId')));"
+                  "var body = pm.response.json(); pm.expect(body.success).to.eql(true); pm.expect(body.data.status).to.eql('CANCELLED'); pm.expect(body.data.activeSubscriptionId).to.eql(Number(pm.collectionVariables.get('activeSubscriptionId')));"
                 ]
               }
             }
@@ -1786,7 +1835,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('Admin active list returns HTTP 200', () => pm.response.to.have.status(200));",
-                  "const body = pm.response.json(); pm.expect(body.success).to.eql(true); pm.expect(body.data.content).to.be.an('array'); body.data.content.forEach(item => pm.expect(item.status).to.eql('ACTIVE'));"
+                  "var body = pm.response.json(); pm.expect(body.success).to.eql(true); pm.expect(body.data.content).to.be.an('array'); body.data.content.forEach(item => pm.expect(item.status).to.eql('ACTIVE'));"
                 ]
               }
             }
@@ -1819,7 +1868,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('Admin active cancellation returns HTTP 200', () => pm.response.to.have.status(200));",
-                  "const body = pm.response.json(); pm.expect(body.success).to.eql(true); pm.expect(body.data.status).to.eql('CANCELLED');"
+                  "var body = pm.response.json(); pm.expect(body.success).to.eql(true); pm.expect(body.data.status).to.eql('CANCELLED');"
                 ]
               }
             }
@@ -1844,7 +1893,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('Admin renewal cancellation returns HTTP 200', () => pm.response.to.have.status(200));",
-                  "const body = pm.response.json(); pm.expect(body.success).to.eql(true); pm.expect(body.data.status).to.eql('CANCELLED');"
+                  "var body = pm.response.json(); pm.expect(body.success).to.eql(true); pm.expect(body.data.status).to.eql('CANCELLED');"
                 ]
               }
             }
@@ -1864,7 +1913,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('Missing token returns HTTP 401', () => pm.response.to.have.status(401));",
-                  "const body = pm.response.json(); pm.expect(body.success).to.eql(false); pm.expect(body.errorCode).to.eql('ACC-005');"
+                  "var body = pm.response.json(); pm.expect(body.success).to.eql(false); pm.expect(body.errorCode).to.eql('ACC-005');"
                 ]
               }
             }
@@ -1884,7 +1933,7 @@
           },
           "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
             "pm.test('Member list returns HTTP 200', () => pm.response.to.have.status(200));",
-            "const body = pm.response.json(); pm.expect(body.success).to.eql(true); pm.expect(body.data.content).to.be.an('array'); pm.expect(body.data.pageSize).to.eql(10);",
+            "var body = pm.response.json(); pm.expect(body.success).to.eql(true); pm.expect(body.data.content).to.be.an('array'); pm.expect(body.data.pageSize).to.eql(10);",
             "if (body.data.content.length) pm.collectionVariables.set('exerciseId', body.data.content[0].id);"
           ] } }]
         },
@@ -1897,7 +1946,7 @@
           },
           "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
             "pm.test('PT list returns HTTP 200', () => pm.response.to.have.status(200));",
-            "const body = pm.response.json(); pm.expect(body.data.content.every(item => item.isActive === true)).to.eql(true);"
+            "var body = pm.response.json(); pm.expect(body.data.content.every(item => item.isActive === true)).to.eql(true);"
           ] } }]
         },
         {
@@ -1909,7 +1958,7 @@
           },
           "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
             "pm.test('Exercise detail returns HTTP 200', () => pm.response.to.have.status(200));",
-            "const body = pm.response.json(); pm.expect(body.success).to.eql(true); pm.expect(body.data.id).to.eql(Number(pm.collectionVariables.get('exerciseId')));"
+            "var body = pm.response.json(); pm.expect(body.success).to.eql(true); pm.expect(body.data.id).to.eql(Number(pm.collectionVariables.get('exerciseId')));"
           ] } }]
         },
         {
@@ -1921,7 +1970,7 @@
           },
           "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
             "pm.test('Admin list returns HTTP 200', () => pm.response.to.have.status(200));",
-            "const body = pm.response.json(); pm.expect(body.data.content).to.be.an('array'); if (body.data.content.length) pm.expect(body.data.content[0]).to.have.property('isActive');"
+            "var body = pm.response.json(); pm.expect(body.data.content).to.be.an('array'); if (body.data.content.length) pm.expect(body.data.content[0]).to.have.property('isActive');"
           ] } }]
         },
         {
@@ -1930,7 +1979,7 @@
             { "listen": "prerequest", "script": { "type": "text/javascript", "exec": ["pm.collectionVariables.set('exerciseName', `Postman Day 22 Exercise ${Date.now()}`);"] } },
             { "listen": "test", "script": { "type": "text/javascript", "exec": [
               "pm.test('Create returns HTTP 201', () => pm.response.to.have.status(201));",
-              "const body = pm.response.json(); pm.expect(body.success).to.eql(true); pm.expect(body.data.isActive).to.eql(true); pm.collectionVariables.set('exerciseId', body.data.id);"
+              "var body = pm.response.json(); pm.expect(body.success).to.eql(true); pm.expect(body.data.isActive).to.eql(true); pm.collectionVariables.set('exerciseId', body.data.id);"
             ] } }
           ],
           "request": {
@@ -1950,7 +1999,7 @@
           },
           "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
             "pm.test('Update same normalized name returns HTTP 200', () => pm.response.to.have.status(200));",
-            "const body = pm.response.json(); pm.expect(body.data.difficultyLevel).to.eql('INTERMEDIATE');"
+            "var body = pm.response.json(); pm.expect(body.data.difficultyLevel).to.eql('INTERMEDIATE');"
           ] } }]
         },
         {
@@ -1963,7 +2012,7 @@
           },
           "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
             "pm.test('Duplicate returns HTTP 409', () => pm.response.to.have.status(409));",
-            "const body = pm.response.json(); pm.expect(body.errorCode).to.eql('EXR-002');"
+            "var body = pm.response.json(); pm.expect(body.errorCode).to.eql('EXR-002');"
           ] } }]
         },
         {
@@ -1975,7 +2024,7 @@
           },
           "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
             "pm.test('Member receives HTTP 403', () => pm.response.to.have.status(403));",
-            "const body = pm.response.json(); pm.expect(body.errorCode).to.eql('AUTH-002');"
+            "var body = pm.response.json(); pm.expect(body.errorCode).to.eql('AUTH-002');"
           ] } }]
         },
         {
@@ -1983,7 +2032,7 @@
           "request": { "method": "GET", "header": [], "url": "{{baseUrl}}/exercises" },
           "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
             "pm.test('Missing token returns HTTP 401', () => pm.response.to.have.status(401));",
-            "const body = pm.response.json(); pm.expect(body.errorCode).to.eql('ACC-005');"
+            "var body = pm.response.json(); pm.expect(body.errorCode).to.eql('ACC-005');"
           ] } }]
         },
         {
@@ -1995,7 +2044,7 @@
           },
           "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
             "pm.test('Unknown exercise returns HTTP 404', () => pm.response.to.have.status(404));",
-            "const body = pm.response.json(); pm.expect(body.errorCode).to.eql('EXR-001');"
+            "var body = pm.response.json(); pm.expect(body.errorCode).to.eql('EXR-001');"
           ] } }]
         },
         {
@@ -2007,7 +2056,7 @@
           },
           "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
             "pm.test('Deactivate returns HTTP 200', () => pm.response.to.have.status(200));",
-            "const body = pm.response.json(); pm.expect(body.data.isActive).to.eql(false);"
+            "var body = pm.response.json(); pm.expect(body.data.isActive).to.eql(false);"
           ] } }]
         }
       ]
@@ -2024,7 +2073,7 @@
           },
           "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
             "pm.test('Current plan returns HTTP 200', () => pm.response.to.have.status(200));",
-            "const body = pm.response.json(); pm.expect(body.success).to.eql(true); pm.expect(body.data.status).to.eql('ACTIVE'); pm.expect(body.data.workoutSchedule).to.be.an('array');",
+            "var body = pm.response.json(); pm.expect(body.success).to.eql(true); pm.expect(body.data.status).to.eql('ACTIVE'); pm.expect(body.data.workoutSchedule).to.be.an('array');",
             "body.data.workoutSchedule.forEach((day, index, days) => { if (index) pm.expect(day.dayNumber).to.be.above(days[index - 1].dayNumber); day.exercises.forEach((exercise, exerciseIndex, exercises) => { if (exerciseIndex) pm.expect(exercise.exerciseOrder).to.be.above(exercises[exerciseIndex - 1].exerciseOrder); }); });",
             "pm.collectionVariables.set('currentWorkoutPlanId', body.data.workoutPlanId);"
           ] } }]
@@ -2038,7 +2087,7 @@
           },
           "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
             "pm.test('No active plan returns HTTP 404', () => pm.response.to.have.status(404));",
-            "const body = pm.response.json(); pm.expect(body.errorCode).to.eql('WRK-001'); pm.expect(body.details.requiredPlanStatus).to.eql('ACTIVE');"
+            "var body = pm.response.json(); pm.expect(body.errorCode).to.eql('WRK-001'); pm.expect(body.details.requiredPlanStatus).to.eql('ACTIVE');"
           ] } }]
         },
         {
@@ -2050,7 +2099,7 @@
           },
           "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
             "pm.test('Ownership remains principal-scoped', () => pm.response.to.have.status(200));",
-            "const body = pm.response.json(); pm.expect(String(body.data.workoutPlanId)).to.eql(String(pm.collectionVariables.get('currentWorkoutPlanId'))); pm.expect(body.data).not.to.have.property('memberId');"
+            "var body = pm.response.json(); pm.expect(String(body.data.workoutPlanId)).to.eql(String(pm.collectionVariables.get('currentWorkoutPlanId'))); pm.expect(body.data).not.to.have.property('memberId');"
           ] } }]
         },
         {
@@ -2058,7 +2107,7 @@
           "request": { "method": "GET", "header": [], "url": "{{baseUrl}}/member/workout-plans/current" },
           "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
             "pm.test('Missing token returns HTTP 401', () => pm.response.to.have.status(401));",
-            "const body = pm.response.json(); pm.expect(body.errorCode).to.eql('ACC-005');"
+            "var body = pm.response.json(); pm.expect(body.errorCode).to.eql('ACC-005');"
           ] } }]
         },
         {
@@ -2070,7 +2119,7 @@
           },
           "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
             "pm.test('Admin receives HTTP 403', () => pm.response.to.have.status(403));",
-            "const body = pm.response.json(); pm.expect(body.errorCode).to.eql('AUTH-002');"
+            "var body = pm.response.json(); pm.expect(body.errorCode).to.eql('AUTH-002');"
           ] } }]
         },
         {
@@ -2082,7 +2131,7 @@
           },
           "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
             "pm.test('Locked member receives HTTP 403', () => pm.response.to.have.status(403));",
-            "const body = pm.response.json(); pm.expect(body.errorCode).to.eql('ACC-004'); pm.expect(body.details.accountStatus).to.eql('LOCKED');"
+            "var body = pm.response.json(); pm.expect(body.errorCode).to.eql('ACC-004'); pm.expect(body.details.accountStatus).to.eql('LOCKED');"
           ] } }]
         }
       ]
@@ -2100,7 +2149,7 @@
           },
           "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
             "pm.test('Activation returns HTTP 200', () => pm.response.to.have.status(200));",
-            "const body = pm.response.json(); pm.expect(body.success).to.eql(true); pm.expect(body.data.workoutPlanId).to.eql(Number(pm.collectionVariables.get('draftWorkoutPlanId'))); pm.expect(body.data.previousStatus).to.eql('DRAFT'); pm.expect(body.data.status).to.eql('ACTIVE'); pm.expect(body.data.activatedAt).to.be.a('string');",
+            "var body = pm.response.json(); pm.expect(body.success).to.eql(true); pm.expect(body.data.workoutPlanId).to.eql(Number(pm.collectionVariables.get('draftWorkoutPlanId'))); pm.expect(body.data.previousStatus).to.eql('DRAFT'); pm.expect(body.data.status).to.eql('ACTIVE'); pm.expect(body.data.activatedAt).to.be.a('string');",
             "if (body.data.archivedWorkoutPlanId) pm.collectionVariables.set('archivedWorkoutPlanId', body.data.archivedWorkoutPlanId);"
           ] } }]
         },
@@ -2113,7 +2162,35 @@
           },
           "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
             "pm.test('Current plan returns newly activated plan', () => pm.response.to.have.status(200));",
-            "const body = pm.response.json(); pm.expect(body.data.status).to.eql('ACTIVE'); pm.expect(body.data.workoutPlanId).to.eql(Number(pm.collectionVariables.get('draftWorkoutPlanId')));"
+            "var body = pm.response.json(); pm.expect(body.data.status).to.eql('ACTIVE'); pm.expect(body.data.workoutPlanId).to.eql(Number(pm.collectionVariables.get('draftWorkoutPlanId')));"
+          ] } }]
+        },
+        {
+          "name": "02B - Archive Current Plan",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Authorization", "value": "Bearer {{memberToken}}" }],
+            "url": "{{baseUrl}}/member/workout-plans/{{draftWorkoutPlanId}}/archive"
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Archive returns HTTP 200', () => pm.response.to.have.status(200));",
+            "var body = pm.response.json(); pm.expect(body.success).to.eql(true); pm.expect(body.data.status).to.eql('ARCHIVED');"
+          ] } }]
+        },
+        {
+          "name": "02C - Update Workout Plan Exercise",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{memberToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": { "mode": "raw", "raw": "{\"exerciseId\":{{exerciseId}},\"plannedSets\":4,\"plannedReps\":10,\"plannedRpe\":8,\"restSeconds\":120,\"notes\":\"Controlled tempo\"}" },
+            "url": "{{baseUrl}}/member/workout-plans/{{activeWorkoutPlanId}}/exercises/{{workoutPlanDetailId}}"
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Workout Plan Exercise update returns HTTP 200', () => pm.response.to.have.status(200));",
+            "var body = pm.response.json(); pm.expect(body.success).to.eql(true); pm.expect(body.data.exercise.workoutPlanDetailId).to.eql(Number(pm.collectionVariables.get('workoutPlanDetailId')));"
           ] } }]
         },
         {
@@ -2125,7 +2202,7 @@
           },
           "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
             "pm.test('Wrong ownership returns HTTP 404 WRK-001', () => pm.response.to.have.status(404));",
-            "const body = pm.response.json(); pm.expect(body.success).to.eql(false); pm.expect(body.errorCode).to.eql('WRK-001');"
+            "var body = pm.response.json(); pm.expect(body.success).to.eql(false); pm.expect(body.errorCode).to.eql('WRK-001');"
           ] } }]
         },
         {
@@ -2137,7 +2214,7 @@
           },
           "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
             "pm.test('Archived plan returns HTTP 400 VAL-001', () => pm.response.to.have.status(400));",
-            "const body = pm.response.json(); pm.expect(body.errorCode).to.eql('VAL-001'); pm.expect(body.details.currentStatus).to.eql('ARCHIVED');"
+            "var body = pm.response.json(); pm.expect(body.errorCode).to.eql('VAL-001'); pm.expect(body.details.currentStatus).to.eql('ARCHIVED');"
           ] } }]
         },
         {
@@ -2149,7 +2226,7 @@
           },
           "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
             "pm.test('Expired subscription returns HTTP 403 SUB-001', () => pm.response.to.have.status(403));",
-            "const body = pm.response.json(); pm.expect(body.errorCode).to.eql('SUB-001');"
+            "var body = pm.response.json(); pm.expect(body.errorCode).to.eql('SUB-001');"
           ] } }]
         },
         {
@@ -2157,7 +2234,7 @@
           "request": { "method": "PATCH", "header": [], "url": "{{baseUrl}}/member/workout-plans/{{draftWorkoutPlanId}}/activate" },
           "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
             "pm.test('Missing token returns HTTP 401 ACC-005', () => pm.response.to.have.status(401));",
-            "const body = pm.response.json(); pm.expect(body.errorCode).to.eql('ACC-005');"
+            "var body = pm.response.json(); pm.expect(body.errorCode).to.eql('ACC-005');"
           ] } }]
         },
         {
@@ -2169,7 +2246,7 @@
           },
           "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
             "pm.test('Admin receives HTTP 403 AUTH-002', () => pm.response.to.have.status(403));",
-            "const body = pm.response.json(); pm.expect(body.errorCode).to.eql('AUTH-002');"
+            "var body = pm.response.json(); pm.expect(body.errorCode).to.eql('AUTH-002');"
           ] } }]
         },
         {
@@ -2181,7 +2258,7 @@
           },
           "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
             "pm.test('Concurrent result is one allowed outcome', () => pm.expect([200, 409]).to.include(pm.response.code));",
-            "const body = pm.response.json(); if (pm.response.code === 200) pm.expect(body.data.status).to.eql('ACTIVE'); else pm.expect(body.errorCode).to.eql('CON-001');"
+            "var body = pm.response.json(); if (pm.response.code === 200) pm.expect(body.data.status).to.eql('ACTIVE'); else pm.expect(body.errorCode).to.eql('CON-001');"
           ] } }]
         },
         {
@@ -2193,7 +2270,7 @@
           },
           "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
             "pm.test('Concurrent result is one allowed outcome', () => pm.expect([200, 409]).to.include(pm.response.code));",
-            "const body = pm.response.json(); if (pm.response.code === 200) pm.expect(body.data.status).to.eql('ACTIVE'); else pm.expect(body.errorCode).to.eql('CON-001');"
+            "var body = pm.response.json(); if (pm.response.code === 200) pm.expect(body.data.status).to.eql('ACTIVE'); else pm.expect(body.errorCode).to.eql('CON-001');"
           ] } }]
         },
         {
@@ -2205,7 +2282,7 @@
           },
           "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
             "pm.test('Exactly one current endpoint result remains ACTIVE', () => pm.response.to.have.status(200));",
-            "const body = pm.response.json(); pm.expect(body.data.status).to.eql('ACTIVE'); pm.expect([Number(pm.collectionVariables.get('concurrentDraftWorkoutPlanIdA')), Number(pm.collectionVariables.get('concurrentDraftWorkoutPlanIdB'))]).to.include(body.data.workoutPlanId);"
+            "var body = pm.response.json(); pm.expect(body.data.status).to.eql('ACTIVE'); pm.expect([Number(pm.collectionVariables.get('concurrentDraftWorkoutPlanIdA')), Number(pm.collectionVariables.get('concurrentDraftWorkoutPlanIdB'))]).to.include(body.data.workoutPlanId);"
           ] } }]
         }
       ]
@@ -2223,7 +2300,7 @@
           },
           "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
             "pm.test('Generate returns success or safe AI fallback', () => pm.expect([200, 502]).to.include(pm.response.code));",
-            "const body = pm.response.json(); if (pm.response.code === 200) { pm.expect(['AI_GENERATED', 'FALLBACK_TEMPLATE']).to.include(body.data.recommendationSource); pm.expect(body.data.workoutPlanStatus).to.eql('DRAFT'); } else pm.expect(body.errorCode).to.eql('AI-001');"
+            "var body = pm.response.json(); if (pm.response.code === 200) { pm.expect(['AI_GENERATED', 'FALLBACK_TEMPLATE']).to.include(body.data.recommendationSource); pm.expect(body.data.workoutPlanStatus).to.eql('DRAFT'); } else pm.expect(body.errorCode).to.eql('AI-001');"
           ] } }]
         },
         {
@@ -2231,7 +2308,7 @@
           "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{memberToken}}" }], "url": "{{baseUrl}}/member/recommendations/latest" },
           "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
             "pm.test('Latest returns recommendation or WRK-001', () => pm.expect([200, 404]).to.include(pm.response.code));",
-            "const body = pm.response.json(); if (pm.response.code === 404) pm.expect(body.errorCode).to.eql('WRK-001'); else pm.expect(body.data.recommendationId).to.exist;"
+            "var body = pm.response.json(); if (pm.response.code === 404) pm.expect(body.errorCode).to.eql('WRK-001'); else pm.expect(body.data.recommendationId).to.exist;"
           ] } }]
         },
         {
@@ -2285,7 +2362,7 @@
           "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{memberToken}}" }], "url": "{{baseUrl}}/member/workout-plans/current" },
           "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
             "pm.test('Current plan returns HTTP 200', () => pm.response.to.have.status(200));",
-            "const body = pm.response.json(); const exercise = body.data.workoutSchedule.flatMap(day => day.exercises)[0]; pm.expect(exercise.workoutPlanDetailId).to.be.a('number'); pm.collectionVariables.set('workoutPlanDetailId', exercise.workoutPlanDetailId); pm.collectionVariables.set('exerciseId', exercise.exerciseId);"
+            "var body = pm.response.json(); var exercise = body.data.workoutSchedule.flatMap(day => day.exercises)[0]; pm.expect(exercise.workoutPlanDetailId).to.be.a('number'); pm.collectionVariables.set('workoutPlanDetailId', exercise.workoutPlanDetailId); pm.collectionVariables.set('exerciseId', exercise.exerciseId);"
           ] } }]
         },
         {
@@ -2304,7 +2381,7 @@
         },
         {
           "name": "04 - History With Date Filter",
-          "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{memberToken}}" }], "url": "{{baseUrl}}/member/workout-logs?page=0&size=10&startDate={{workoutLogDate}}&endDate={{workoutLogDate}}" },
+          "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{memberToken}}" }], "url": "{{baseUrl}}/member/workout-logs?page=0&size=10&startDate={{workoutLogDate}}&endDate={{workoutLogDate}}&exerciseId={{exerciseId}}" },
           "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
             "pm.test('History returns HTTP 200', () => pm.response.to.have.status(200)); pm.expect(pm.response.json().data.content).to.be.an('array');"
           ] } }]
@@ -2354,7 +2431,7 @@
           "name": "01 - Analytics Success Or Empty",
           "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{memberToken}}" }], "url": "{{baseUrl}}/member/body-progress/analytics?startDate={{analyticsStartDate}}&endDate={{analyticsEndDate}}" },
           "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
-            "pm.test('Progress analytics returns HTTP 200', () => pm.response.to.have.status(200)); const data = pm.response.json().data; pm.expect(data.timeseries).to.be.an('array'); pm.expect(data.workoutFrequencyByWeek).to.be.an('array'); pm.expect(data.weightProgressByExercise).to.be.an('array');"
+            "pm.test('Progress analytics returns HTTP 200', () => pm.response.to.have.status(200)); var data = pm.response.json().data; pm.expect(data.timeseries).to.be.an('array'); pm.expect(data.workoutFrequencyByWeek).to.be.an('array'); pm.expect(data.weightProgressByExercise).to.be.an('array');"
           ] } }]
         },
         {
@@ -2386,7 +2463,7 @@
           },
           "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
             "pm.test('Admin summary returns HTTP 200', () => pm.response.to.have.status(200));",
-            "const body = pm.response.json(); pm.expect(body.success).to.eql(true);",
+            "var body = pm.response.json(); pm.expect(body.success).to.eql(true);",
             "pm.expect(body.data.totalMembers).to.be.a('number'); pm.expect(body.data.activeSubscriptions).to.be.a('number');",
             "pm.expect(body.data.totalExercises).to.be.a('number'); pm.expect(body.data.totalConfirmedSubscriptionValue).to.exist;",
             "pm.expect(body.data.generatedAt).to.be.a('string');"
@@ -2427,7 +2504,7 @@
           },
           "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
             "pm.test('Promotion returns HTTP 200', () => pm.response.to.have.status(200));",
-            "const data = pm.response.json().data; pm.expect(data.oldRole).to.eql('ROLE_MEMBER'); pm.expect(data.newRole).to.eql('ROLE_PT'); pm.expect(data.result).to.eql('SUCCESS');"
+            "var data = pm.response.json().data; pm.expect(data.oldRole).to.eql('ROLE_MEMBER'); pm.expect(data.newRole).to.eql('ROLE_PT'); pm.expect(data.result).to.eql('SUCCESS');"
           ] } }]
         },
         {
@@ -2473,7 +2550,7 @@
           "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{memberToken}}" }], "url": "{{baseUrl}}/notifications?page=0&size=20&unreadOnly=false" },
           "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
             "pm.test('Notification list returns HTTP 200', () => pm.response.to.have.status(200));",
-            "const body = pm.response.json(); pm.expect(body.success).to.eql(true); pm.expect(body.data.content).to.be.an('array');",
+            "var body = pm.response.json(); pm.expect(body.success).to.eql(true); pm.expect(body.data.content).to.be.an('array');",
             "pm.expect(body.data.pageSize).to.eql(20);"
           ] } }]
         },
@@ -2489,7 +2566,7 @@
           "name": "03 - Mark One Read",
           "request": { "method": "PATCH", "header": [{ "key": "Authorization", "value": "Bearer {{memberToken}}" }], "url": "{{baseUrl}}/notifications/{{notificationId}}/read" },
           "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
-            "pm.test('Mark one read returns HTTP 200', () => pm.response.to.have.status(200)); const data = pm.response.json().data; pm.expect(data.isRead).to.eql(true); pm.expect(data.readAt).to.be.a('string');"
+            "pm.test('Mark one read returns HTTP 200', () => pm.response.to.have.status(200)); var data = pm.response.json().data; pm.expect(data.isRead).to.eql(true); pm.expect(data.readAt).to.be.a('string');"
           ] } }]
         },
         {

@@ -2,7 +2,7 @@
 
 ## 1. Mục đích
 
-Tài liệu này quy định cách ánh xạ baseline 25 bảng vật lý trong `docs/11-database-design.md` bằng Hibernate/Spring Data JPA. Schema local hiện hành bổ sung `member_fitness_goals` thành bảng `@ElementCollection` thứ 10 và Flyway V11 bổ sung Entity `PtMemberAssignment`, tương ứng tổng cộng 27 bảng vật lý và 17 Java Entity trong mô hình đích. Source đến Ngày 22 đã hiện thực 10 Entity thuộc Auth, Profile, Progress, Membership và Exercise; 7 Entity Workout/AI còn lại là thiết kế cho các mốc sau. Nội dung bao gồm annotation, Fetch Strategy, Cascade Strategy, Optimistic/Pessimistic Locking, Soft Delete và transaction boundary. Tài liệu là căn cứ để hiện thực tầng Persistence mà không vi phạm Business Rules, Use Case và API Contract đã chốt.
+Tài liệu này quy định cách ánh xạ 29 bảng vật lý hiện hành trong `docs/11-database-design.md` bằng Hibernate/Spring Data JPA. Schema gồm baseline 25 bảng, `member_fitness_goals`, `pt_member_assignments`, `notifications` và `role_transition_audits`; source M7 đã hiện thực 19 Java Entity nghiệp vụ cùng 10 `@ElementCollection`. Nội dung bao gồm annotation, Fetch Strategy, Cascade Strategy, Optimistic/Pessimistic Locking, Soft Delete và transaction boundary. Tài liệu là căn cứ để hiện thực tầng Persistence mà không vi phạm Business Rules, Use Case và API Contract đã chốt.
 
 ---
 
@@ -1393,9 +1393,9 @@ Bốn Collection của Exercise lần lượt dùng `Set<MuscleGroup>`, `Set<Equ
 
 ## 5. Cascade và Fetch Strategy
 
-Bảng dưới đây liệt kê toàn bộ quan hệ của baseline 25 bảng và phần mở rộng
-`member_fitness_goals` và Entity `PtMemberAssignment`, tương ứng 27 bảng hiện hành, cùng chiến lược thiết kế
-JPA:
+Bảng dưới đây liệt kê quan hệ lõi của baseline 25 bảng và hai phần mở rộng qua
+M3 (`member_fitness_goals`, `PtMemberAssignment`), tương ứng 27 bảng tại mốc đó.
+Mapping Notification và Role Audit M7 được bổ sung ở phần cuối tài liệu:
 
 | Thực thể gốc | Thực thể liên quan | Annotation JPA | Fetch Type | Cascade Type | Lý do lựa chọn thiết kế |
 | :--- | :--- | :--- | :--- | :--- | :--- |
@@ -2048,8 +2048,8 @@ public class MembershipPackage {
 
 | Tiêu chí | Kết quả yêu cầu |
 | :--- | :--- |
-| Bảng vật lý | 27/27 bảng hiện hành được truy vết trong Mục 9, gồm `member_fitness_goals` và `pt_member_assignments`. |
-| Entity JPA | Mô hình đích có 17 Entity: `User`, `Role`, `UserRole`, `MemberProfile`, `MembershipPackage`, `MemberSubscription`, `SubscriptionRenewalRequest`, `PtMemberAssignment`, `Exercise`, `WorkoutPlan`, `WorkoutDay`, `WorkoutPlanExercise`, `WorkoutSession`, `WorkoutLog`, `BodyProgress`, `AiRecommendation`, `NutritionMealSuggestion`. Source đến Ngày 23 đã có 13 Entity; `WorkoutSession`, `WorkoutLog` và hai Entity AI/Nutrition vẫn ở trạng thái designed. |
+| Bảng vật lý | 29/29 bảng hiện hành được truy vết, gồm các phần mở rộng `member_fitness_goals`, `pt_member_assignments`, `notifications` và `role_transition_audits`. |
+| Entity JPA | Source M7 có 19 Entity nghiệp vụ: 17 Entity lõi trước M6 cùng `Notification` và `RoleTransitionAudit`; toàn bộ Workout/AI/Log đã hiện thực. |
 | Collection table | Mô hình đích có 10 `@ElementCollection`: 6 thuộc `MemberProfile`, 4 thuộc `Exercise`. Source Ngày 22 đã hiện thực đủ 10 collection; timestamp do MySQL quản lý bằng default/on-update. |
 | Fetch | Mọi `@ManyToOne`, `@OneToMany`, `@OneToOne` đều khai báo LAZY tường minh. |
 | Cascade sở hữu | `WorkoutPlan → WorkoutDay → WorkoutPlanExercise` và `AiRecommendation → NutritionMealSuggestion` dùng `ALL + orphanRemoval`. |

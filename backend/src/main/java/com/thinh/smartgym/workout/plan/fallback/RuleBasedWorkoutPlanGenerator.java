@@ -52,12 +52,12 @@ public class RuleBasedWorkoutPlanGenerator {
 
         FitnessGoal workoutGoal = mapWorkoutGoal(profile.getFitnessGoal());
         FallbackPlanDraft draft = new FallbackPlanDraft(
-                "Personalized " + workoutDays + "-Day Fallback Plan",
+                "Giáo án dự phòng " + workoutDays + " buổi",
                 workoutDays + "-Day Full Body Rotation",
                 workoutGoal,
                 WorkoutPlanStatus.DRAFT,
                 WorkoutPlanSource.FALLBACK_TEMPLATE,
-                "Rule-based plan generated from the member exercise whitelist.",
+                "Lịch tập mẫu được xây dựng từ danh sách bài tập an toàn của hội viên.",
                 days
         );
         Set<Long> whitelistIds = whitelist.stream()

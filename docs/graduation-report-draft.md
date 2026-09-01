@@ -59,7 +59,7 @@ Mục tiêu của đề tài là xây dựng một hệ thống Web hỗ trợ q
 
 Sau khi hoàn thành, đề tài dự kiến cung cấp một hệ thống Web có khả năng vận hành khép kín cho quản trị viên và hội viên. Quản trị viên có thể quản lý tài khoản, gói tập, subscription và thư viện bài tập. Hội viên có thể cập nhật hồ sơ, đăng ký hoặc gia hạn gói tập, nhận giáo án, ghi nhật ký và theo dõi tiến độ. Từ M3, vai trò PT có phạm vi tối thiểu để xem cảnh báo hết hạn của đúng Member được Admin phân công; các nghiệp vụ PT chuyên sâu vẫn là phần mở rộng sau MVP.
 
-Về kỹ thuật, hệ thống sử dụng React cho Frontend, Spring Boot 3.4.3 và Java 21 cho Backend, MySQL 8 cho cơ sở dữ liệu. Frontend và Backend trao đổi thông qua RESTful API dưới tiền tố `/api/v1`. Baseline thiết kế gồm 25 bảng vật lý; M2 bổ sung `member_fitness_goals` và M3 bổ sung `pt_member_assignments`, đưa schema hiện hành lên 27 bảng được quản lý bằng Flyway và ánh xạ bằng JPA Hibernate.
+Về kỹ thuật, hệ thống sử dụng React cho Frontend, Spring Boot 3.4.3 và Java 21 cho Backend, MySQL 8 cho cơ sở dữ liệu. Frontend và Backend trao đổi thông qua RESTful API dưới tiền tố `/api/v1`. Baseline thiết kế gồm 25 bảng vật lý; các phần mở rộng M2, M3, M6 và M7 đưa schema hiện hành lên 29 bảng qua 17 migration Flyway, được ánh xạ bằng JPA Hibernate.
 
 Hệ thống dự kiến triển khai xác thực JWT stateless, phân quyền theo vai trò và kiểm tra trạng thái tài khoản tại thời điểm xử lý request. Chức năng AI được xây dựng theo mô hình Hybrid, có kiểm tra JSON Schema, exercise whitelist, giới hạn nghiệp vụ và fallback. Sản phẩm cuối cùng dự kiến được đóng gói bằng Docker Compose, có tài liệu OpenAPI, dữ liệu mẫu và bộ kiểm thử cho các luồng nghiệp vụ quan trọng.
 
@@ -77,10 +77,13 @@ Backend chịu trách nhiệm tính các chỉ số sinh học và dinh dưỡng
 |---|---|
 | Admin | Quản lý tài khoản, gói tập, subscription, bài tập và số liệu tổng hợp cơ bản |
 | Member | Quản lý hồ sơ, đăng ký gói, nhận giáo án, ghi nhật ký và theo dõi tiến độ |
-| PT | Được khai báo bằng `ROLE_PT`, chưa có API và giao diện nghiệp vụ trong MVP |
+| PT | Xem thời hạn gói của Member được Admin phân công và nhận Notification liên quan; không có phân hệ PT chuyên sâu |
 | Anonymous Guest | Trạng thái chưa xác thực; được xem gói tập công khai và đăng ký tài khoản |
 
-Anonymous Guest không phải một role trong cơ sở dữ liệu. `ROLE_PT` được seed để chuẩn bị khả năng mở rộng, nhưng không phải điều kiện để luồng Admin–Member hoạt động.
+Anonymous Guest không phải một role trong cơ sở dữ liệu. `ROLE_PT` là vai trò mở
+rộng tối thiểu: Admin quản lý assignment, còn PT chỉ đọc expiry của đúng Member
+được phân công và nhận Notification liên quan. Vai trò này không phải điều kiện
+để luồng Admin–Member hoạt động.
 
 ### 1.3.3. Nội dung ngoài phạm vi
 
@@ -154,22 +157,30 @@ Recommendation tạo ra Workout Plan ở trạng thái `DRAFT`. Khi hội viên 
 
 ## 2.2. Tác nhân hệ thống
 
-Hệ thống xác định ba tác nhân tham gia trực tiếp vào MVP là Anonymous Guest, Member và Admin. Anonymous Guest có thể xem gói tập công khai và đăng ký tài khoản. Member quản lý dữ liệu cá nhân, gói tập, giáo án và tiến độ. Admin quản lý các tài nguyên dùng chung và xử lý yêu cầu của hội viên.
+Hệ thống xác định bốn tác nhân trong phạm vi MVP là Anonymous Guest, Member,
+Admin và PT ở mức mở rộng tối thiểu. Anonymous Guest có thể xem gói tập công khai
+và đăng ký tài khoản. Member quản lý dữ liệu cá nhân, gói tập, giáo án và tiến độ.
+Admin quản lý tài nguyên dùng chung, xử lý yêu cầu của hội viên và assignment.
 
-PT được chuẩn bị trong cấu trúc RBAC bằng `ROLE_PT`. Các API và giao diện riêng cho PT thuộc nhóm Should-have nên không tham gia vào luồng hoạt động bắt buộc của phiên bản MVP.
+PT dùng `ROLE_PT`, chỉ đọc expiry của Member có assignment active và nhận
+Notification liên quan. Dashboard PT đầy đủ, quản lý giáo án, chat và lịch hẹn
+vẫn thuộc nhóm Should-have ngoài MVP.
 
 | Tác nhân | Trách nhiệm chính |
 |---|---|
 | Anonymous Guest | Xem gói tập công khai, đăng ký và bắt đầu luồng đăng nhập |
 | Member | Quản lý hồ sơ, subscription, giáo án, nhật ký và tiến độ cá nhân |
 | Admin | Quản lý tài khoản, package, subscription và Exercise master data |
-| PT | Vai trò mở rộng, chưa có nghiệp vụ bắt buộc trong MVP |
+| PT | Xem expiry của Member được phân công và nhận Notification đúng recipient |
 
 ## 2.3. Phân tích Use Case
 
 ### 2.3.1. Phạm vi Use Case tổng quát
 
-Mô hình Use Case của MVP tập trung vào ba tác nhân Anonymous Guest, Member và Admin. Anonymous Guest tham gia đăng ký và bắt đầu quá trình đăng nhập. Member thực hiện các nghiệp vụ cá nhân gồm hồ sơ, subscription, recommendation, giáo án, nhật ký và tiến độ. Admin quản lý tài nguyên dùng chung, xử lý subscription và trạng thái tài khoản. PT không tham gia vào Use Case bắt buộc vì phân hệ này thuộc phạm vi Should-have. Phạm vi phân tích chỉ gồm các quan hệ trên, không bổ sung chức năng ngoài 10 Use Case đã chốt.
+Mô hình Use Case cốt lõi tập trung vào Anonymous Guest, Member và Admin. PT tham
+gia ở phạm vi hỗ trợ tối thiểu đã hiện thực: xem expiry của Member được phân công
+và nhận Notification; đây không phải một phân hệ PT đầy đủ. Phạm vi phân tích
+không bổ sung chức năng ngoài 10 Use Case cốt lõi đã chốt.
 
 ### 2.3.2. Danh sách Use Case cốt lõi
 
@@ -474,7 +485,7 @@ Controller tiếp nhận request, thực hiện validation đầu vào, lấy Pr
 
 Database sử dụng MySQL 8 với InnoDB, `utf8mb4` và `utf8mb4_unicode_ci`. Tên bảng, cột, constraint và index dùng `snake_case`; thuộc tính Java dùng `camelCase`. Bảng Entity nghiệp vụ dùng khóa chính `BIGINT AUTO_INCREMENT`; bảng liên kết và collection dùng khóa ghép có ý nghĩa nghiệp vụ.
 
-Enum được lưu bằng `VARCHAR` và ánh xạ bằng `EnumType.STRING`. Audit timestamp sử dụng `TIMESTAMP(6)` theo UTC; ngày nghiệp vụ dùng SQL `DATE` được xác định theo `Asia/Ho_Chi_Minh`. Cả 27 bảng hiện hành đều có `created_at` và `updated_at`.
+Enum được lưu bằng `VARCHAR` và ánh xạ bằng `EnumType.STRING`. Audit timestamp sử dụng `TIMESTAMP(6)` theo UTC; ngày nghiệp vụ dùng SQL `DATE` được xác định theo `Asia/Ho_Chi_Minh`. Cả 29 bảng hiện hành đều có `created_at` và `updated_at`.
 
 ### 3.2.2. Phân rã Flyway Migration
 
@@ -491,11 +502,15 @@ Enum được lưu bằng `VARCHAR` và ánh xạ bằng `EnumType.STRING`. Audi
 | V9 | Mục tiêu kép, cân nặng đích và thành phần cơ/mỡ | 1 |
 | V10 | Ghi chú hạn chế vận động tự nhập | 0 |
 | V11 | Quan hệ phân công PT-Member tối thiểu | 1 |
-| **Tổng cộng hiện hành** | | **27** |
+| V12–V13 | Hardening thời hạn tháng và cancellation | 0 |
+| V14–V15 | Seed và hiệu chỉnh Exercise Library | 0 |
+| V16 | Notification Center | 1 |
+| V17 | Role transition audit và `role_version` | 1 |
+| **Tổng cộng hiện hành** | | **29** |
 
 Flyway là nguồn sở hữu DDL duy nhất. Migration đã áp dụng không được sửa; thay đổi schema phải tạo migration mới. Hibernate chỉ chạy `validate` để phát hiện sai lệch giữa Entity và schema.
 
-### 3.2.3. Danh sách 27 bảng vật lý hiện hành
+### 3.2.3. Danh sách 29 bảng vật lý hiện hành
 
 | Phân hệ | Bảng |
 |---|---|
@@ -507,6 +522,8 @@ Flyway là nguồn sở hữu DDL duy nhất. Migration đã áp dụng không �
 | Workout Log | `workout_sessions`, `workout_logs` |
 | Progress | `body_progress` |
 | AI/Nutrition | `ai_recommendations`, `nutrition_meal_suggestions` |
+| Notification | `notifications` |
+| Role Audit | `role_transition_audits` |
 
 ### 3.2.4. Quan hệ và lực lượng kết hợp
 
@@ -527,6 +544,8 @@ Flyway là nguồn sở hữu DDL duy nhất. Migration đã áp dụng không �
 | `users` – `body_progress` | `1 – 0..N` | Member có chuỗi dữ liệu thể trạng theo ngày, duy nhất theo `(member_id, record_date)`. |
 | `users`/`workout_plans` – `ai_recommendations` | `1 – 0..N`; `1 – 0..1` | Member có thể tạo nhiều recommendation; một Workout Plan có tối đa một AI Recommendation do `workout_plan_id` là unique. |
 | `ai_recommendations` – `nutrition_meal_suggestions` | `1 – 1..N` | Recommendation hợp lệ phải có số bữa đúng `mealsPerDay`; mỗi bữa thuộc đúng một recommendation. |
+| `users` – `notifications` | `1 – 0..N` | Mỗi notification thuộc đúng một recipient; API luôn giới hạn theo principal. |
+| `role_transition_audits` – User snapshot | Không FK | Actor/target lưu ID snapshot để vẫn audit được request thất bại khi target không tồn tại. |
 
 Các lực lượng `1..N` đối với Workout Day, Workout Plan Exercise, Workout Log và Meal Suggestion là ràng buộc nghiệp vụ được kiểm tra tại Service hoặc Validator. Khóa ngoại chỉ bảo đảm chiều bản ghi con thuộc về một bản ghi cha, không tự bảo đảm bản ghi cha luôn có ít nhất một bản ghi con.
 
@@ -541,7 +560,7 @@ Check constraint bảo vệ enum, trạng thái và giới hạn dữ liệu. C�
 Baseline V1–V8 đã được đối chiếu với metadata MySQL 8, ghi nhận 25 bảng, 54
 CHECK constraints, 34 khóa ngoại và 18 unique constraints. Sau V9–V10, gate M2
 xác nhận schema version 10 có 26 bảng. Flyway V11 của M3 bổ sung
-`pt_member_assignments`, đưa schema hiện hành lên version 11 với 27 bảng; Flyway
+`pt_member_assignments`, đưa schema tại mốc M3 lên version 11 với 27 bảng; Flyway
 và Hibernate validate thành công.
 
 ### 3.2.6. Bảo toàn lịch sử (History Retention)
@@ -747,7 +766,7 @@ Bảng trạng thái trên được dùng để phân biệt kết quả đã c�
 
 Datasource nhận thông tin kết nối từ `DB_URL` hoặc các biến `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER` và `DB_PASSWORD`. Mật khẩu không có fallback trong source code. Kết nối đặt timezone UTC; Hibernate dùng `ddl-auto=validate` và `open-in-view=false`. Để integration test local có thể chạy tái lập bằng Maven, test resources import optional file `.env` đã bị Git ignore; cơ chế này không nằm trong artifact runtime và environment của CI/production vẫn là nguồn cấu hình ưu tiên.
 
-Flyway được bật tại `classpath:db/migration`. Baseline Ngày 5 dùng V1–V8 với 25 bảng; V9–V10 mở rộng Profile/Body Progress, V11 bổ sung PT-Member ownership, V12–V13 hardening Membership và V14–V15 seed/hiệu chỉnh Exercise Library. Mười lăm migration hiện quản lý 27 bảng vật lý, seed ba role hệ thống và 36 bài tập. Các migration đã chạy thành công trên MySQL 8.0.44; Hibernate khởi tạo `EntityManagerFactory` với schema version 15.
+Flyway được bật tại `classpath:db/migration`. Baseline Ngày 5 dùng V1–V8 với 25 bảng; V9–V15 mở rộng và hardening Profile, Membership, PT và Exercise; V16 thêm Notification Center, V17 thêm role audit và `role_version`. Mười bảy migration hiện quản lý 29 bảng vật lý, seed ba role hệ thống và 36 bài tập. Flyway/Hibernate đã xác nhận schema version 17 trên MySQL local và Docker smoke.
 
 ### 4.2.2. JPA Auditing và ORM Auth đã triển khai
 
@@ -763,7 +782,7 @@ Tại baseline Ngày 5, mã nguồn ánh xạ `User`, `Role`, `UserRole` và `Us
 
 ### 4.2.4. Kiểm chứng schema
 
-Schema baseline đã được thực thi từ cơ sở dữ liệu trống trên MySQL 8.0.44. Kết quả metadata V1–V8 xác nhận 25 bảng, 54 CHECK constraints, 34 khóa ngoại, 18 unique constraints và ba role được seed. Sau V9–V11, schema hiện hành có 27 bảng; DDL tổng hợp và ERD đã được đồng bộ với `member_fitness_goals` cùng `pt_member_assignments`. Các kiểm thử âm tại tầng Database tiếp tục bảo vệ unique, FK, CHECK constraint và ownership quan trọng.
+Schema baseline đã được thực thi từ cơ sở dữ liệu trống trên MySQL 8.0.44. Kết quả metadata V1–V8 xác nhận 25 bảng, 54 CHECK constraints, 34 khóa ngoại, 18 unique constraints và ba role được seed. Sau V9–V11, schema tại mốc M3 có 27 bảng; DDL tổng hợp và ERD khi đó được đồng bộ với `member_fitness_goals` cùng `pt_member_assignments`. Các kiểm thử âm tại tầng Database tiếp tục bảo vệ unique, FK, CHECK constraint và ownership quan trọng.
 
 Kết quả này cho thấy các ràng buộc quan trọng không chỉ tồn tại trong tài liệu thiết kế mà đã được MySQL thực thi. Tuy nhiên, kiểm thử optimistic locking và transaction nghiệp vụ đầy đủ vẫn cần được bổ sung khi các Entity và Service tương ứng được triển khai.
 
@@ -1307,9 +1326,9 @@ SubscriptionGuard và expiry reminder chưa được triển khai trong Ngày 18
 
 ## 4.13. Hiện thực M3 Ngày 19 - Guard, Expiry Reminder và PT Ownership
 
-Schema hiện hành có 27 bảng qua Flyway V1-V11. Mô hình ORM đích gồm 17 Entity,
-trong đó source đến Ngày 19 đã hiện thực 9 Entity thuộc Auth, Profile, Progress và
-Membership; các Entity Exercise/Workout/AI còn lại thuộc kế hoạch sau M3.
+Schema hiện hành có 29 bảng qua Flyway V1-V17. Source M7 có 19 Entity nghiệp vụ,
+đã bao phủ Auth, Profile, Membership, Exercise, Workout, Progress, AI,
+Notification và Role Transition Audit.
 
 Backend cung cấp `SubscriptionGuard`, scheduler đồng bộ trạng thái hết hạn,
 Flyway V11, API quản lý assignment, Admin expiry API và PT expiry API. OpenAPI mô
@@ -1333,7 +1352,7 @@ assignment active và không có thao tác duyệt, hủy hoặc gia hạn.
   thành công. Cảnh báo bundle trên 500 kB không làm thay đổi nghiệp vụ.
 - OpenAPI có 26 operation; Postman có 47 request, trong đó folder Ngày 19 có 7
   request bao phủ assignment, expiry và các trường hợp authorization âm.
-- DDL tổng hợp và Mermaid ERD cùng có 27 bảng; ERD thể hiện 37 quan hệ theo V1-V11.
+- Tại mốc Ngày 19, DDL tổng hợp và Mermaid ERD có 27 bảng, 37 quan hệ theo V1-V11.
 
 Full regression M1-M3, manual localhost và deploy thuộc Local QA Ngày 20 và
 Deploy Gate 1. Ngày 19 hoàn thành source M3, chưa deploy.
@@ -1596,7 +1615,7 @@ Flyway validate **15 migration** và Hibernate khởi động thành công. Full
 regression đạt **234/234** trên 53 test files và Vite production build pass.
 Đây là kết quả coding, automated verification và cập nhật Postman collection;
 manual localhost, evidence và quality gate M4+M5+M6 được gộp để đánh giá tại Ngày
-36, không ghi nhận pass quality gate trước.
+41 (01/09/2026) sau M7, không ghi nhận pass quality gate trước.
 
 ## 4.23. Progress Analytics API Ngày 33
 
@@ -1638,8 +1657,9 @@ mark đã đọc và mark-all có tính idempotent.
 
 Response không serialize Entity, dùng `PageResponse`/`ApiResponse` chuẩn và đã công
 bố trong OpenAPI/Postman. Targeted notification backend đạt **6/6 test pass**, Flyway
-validate 16 migration và áp dụng V16 thành công trên MySQL local. Producer sau commit và
-scheduled expiry notification được giữ cho Ngày 37 theo kế hoạch.
+validate 16 migration và áp dụng V16 thành công trên MySQL local. Tại thời điểm
+Ngày 34, producer sau commit và scheduled expiry notification được giữ cho Ngày
+37; hạng mục này sau đó đã được hiện thực và kiểm chứng trong M7.
 
 ## Phạm vi mở rộng Notification Center M6/M7
 
@@ -1664,14 +1684,20 @@ Notification producer được hiện thực bằng application event và listen
 assignment tạo notification đúng recipient; scheduler dùng Business Clock phát
 mốc 30/5/1 ngày và expired, chống trùng bằng deduplication key. Kết quả kiểm thử
 M7: targeted Backend 70/70, integration role transition 6/6, full Backend 565/565,
-full Frontend 268/268 và Vite build thành công. Docker build/up/smoke pass với
+full Frontend 272/272 và Vite build thành công. Docker build/up/smoke pass với
 MySQL và Backend healthy, Flyway V1-V17 trên schema sạch và Nginx trả 200 cho
 root cùng các SPA deep-link chính; stack được hạ sau kiểm thử.
+
+Audit tổng thể M1-M7 bổ sung màn hình Admin PT Assignment kết nối API thật và
+Postman Admin Package CRUD. Artifacts dữ liệu được đồng bộ ở 29 bảng, 17 migration,
+ 19 Entity nghiệp vụ; collection Postman hiện có 120 request và 50 operation
+Controller. Notification navigation
+chặn URL ngoài, protocol-relative và backslash trước khi gọi React Router.
+React Router được nâng lên 7.18.3; production dependency audit không còn advisory.
 QA role-management ở Ngày 38, tài liệu/rehearsal Ngày 39 và M7 completion Ngày
-40. Full local QA M4+M5+M6 và Deploy Gate 2 ở Ngày 41 sau M7. Producer
-Membership/Renewal/PT assignment, scheduler expiry, evidence và quality gate
-vẫn được thực hiện theo các ngày tương ứng, không được coi là đã hoàn thành trong
-Ngày 34.
+40. Source và module verification M7 đã hoàn thành; Full local QA M4+M5+M6 và
+Deploy Gate 2 vẫn ở Ngày 41 sau M7. Không coi Full QA hoặc Deploy Gate 2 là pass
+chỉ từ kết quả source/targeted test.
 
 ## 4.26. Rà soát source M6 Ngày 35
 
@@ -1694,3 +1720,70 @@ do môi trường bị chặn kết nối (`Permission denied`). Vì vậy chưa
 hoặc full Backend test của Ngày 35 pass. Kết quả test đã xác nhận từ Ngày 34 vẫn
 được giữ nguyên; full local QA M4-M6, evidence và Deploy Gate 2 được thực hiện ở
 Ngày 41 sau khi M7 hoàn thành theo kế hoạch mới.
+
+Đợt hardening trước Full Local QA bổ sung điều hướng Exercise Library theo role,
+direct route Admin Dashboard, filter Workout Log theo exercise, meal portions cùng
+target calories/macros do Backend phân bổ và recovery guidance. Member có thể hủy
+plan DRAFT/ACTIVE bằng chuyển trạng thái sang ARCHIVED; hệ thống không xóa plan,
+meal, Workout Day/Exercise hoặc Workout Log và không chỉnh sửa inplace plan ACTIVE.
+Automated regression sau hardening và update plan đạt 581/581 Backend test, 276/276 Frontend
+test và Vite production build pass; manual localhost/evidence chưa được suy diễn
+từ kết quả tự động này.
+
+## Phụ lục - Kết quả Full Local QA và Release Preparation
+
+**Ngày ghi nhận:** 01/09/2026
+**HEAD được rà soát:** `85f42ba` (`main` đồng bộ `origin/main`)
+**Phạm vi:** M4-M7 hardening trên local; không sử dụng website deploy.
+
+### Kết quả tự động
+
+| Hạng mục | Kết quả | Ghi chú |
+|---|---|---|
+| Backend full regression | PASS - 581/581 | 0 failure, 0 error, 0 skipped |
+| Frontend full test | PASS - 276/276 | 69 test files |
+| Frontend production build | PASS | Vite build thành công; còn cảnh báo bundle >500 kB |
+| npm production audit | PASS | 0 vulnerabilities |
+| Flyway/Hibernate | PASS | 17 migration, schema version 17, Hibernate validate pass |
+| Database/ERD | PASS | 29 bảng trong schema draft và ERD; 19 Entity nghiệp vụ |
+| API/Postman JSON | PASS | 50 Controller operations; collection parse hợp lệ, 120 request |
+| Newman - Auth/RBAC | PASS | 21 request, 22 assertion với fixture local tạm |
+| Newman - Profile/Progress/Package/Subscription | PASS | 17 request, 17 assertion với fixture local sạch |
+| Docker Compose build/up/health/deep-link | PASS | MySQL và Backend healthy; Nginx trả HTTP 200 cho root và các deep-link M4-M7 |
+| `git diff --check` | PASS | Không có whitespace error |
+
+### Manual UI và AI
+
+Manual localhost các phase M1-M7 và AI success/timeout/invalid/fallback/fallback
+failure được người dùng xác nhận đã kiểm thử thành công. Lượt hardening này không
+bổ sung ảnh evidence M4-M7 vào repository; các evidence lịch sử M2/M3 đang có được
+giữ nguyên. Trạng thái evidence mới được ghi là: **Manual evidence do người dùng
+xác nhận, chưa lưu ảnh M4-M7 trong repository**. Không đưa password, JWT, API key,
+database credential hoặc connection string vào báo cáo.
+
+### Release preparation
+
+- Source đã bổ sung direct `/admin/dashboard`, navigation Exercise Library và
+  Notification theo role, Workout Log filter theo `exerciseId`, meal quantity,
+  recovery guidance, Backend nutrition allocation và archive plan không xóa lịch sử.
+- Postman đã bổ sung request archive và update detail; collection hiện hành có 120 request.
+- Dockerfile, Nginx, Compose, healthcheck, non-root runtime và SPA deep-link đã
+  được chạy thực tế. Backend chạy user `smartgym`; Frontend chạy Nginx unprivileged
+  và lắng nghe nội bộ tại cổng 8080, vẫn công bố localhost cổng 8081.
+
+### Blocker và test gap
+
+- Docker quality gate: **PASS**. `docker compose build`, `up -d`, healthcheck và
+  root/deep-link HTTP 200 đã chạy thực tế; stack đã được dừng sạch bằng `docker compose down`.
+- Newman runner: đã chạy thực tế bằng Newman tạm thời, không thêm dependency hay file
+  environment chứa credential vào repository. Hai nhóm độc lập đạt 38 request và 39
+  assertion. Full collection 120 request chưa được phép gọi PASS vì các folder còn lại
+  cần fixture trạng thái riêng (PT, subscription ACTIVE/EXPIRED, workout plan
+  DRAFT/ARCHIVED và notification) và một lượt chạy chung sẽ tạo false failure do
+  precondition chồng chéo.
+- Full Local QA quality gate: manual localhost và AI provider mock được người dùng xác
+  nhận; automated regression và Docker đạt. Full Newman 120 request được chủ dự án
+  chấp nhận bỏ qua vì collection cần fixture trạng thái độc lập giữa các folder; kết quả
+  Newman đã chạy được giữ ở mức targeted, không diễn giải thành full-run PASS.
+- Repository hiện còn nhiều file modified/untracked từ các thay đổi M4-M7; chưa
+  commit, chưa tạo tag M4/M5/M6 và chưa push trong lần rà soát này.

@@ -3,8 +3,8 @@
 -- MySQL 8
 -- Consolidated design reference aligned with the current Flyway history.
 -- Do not execute this file against an existing Flyway-managed database.
--- The notifications table below is a post-M3 target design only. It has no
--- Flyway migration or source implementation at the time of this update.
+-- Flyway migrations remain the executable source of truth. This consolidated
+-- reference includes Notification V16 and Role Transition Audit V17.
 
 -- Mọi TIMESTAMP được ghi/đọc theo UTC; DATE nghiệp vụ được Backend quy đổi
 -- từ timezone Asia/Ho_Chi_Minh trước khi lưu.
@@ -20,6 +20,7 @@ CREATE TABLE users (
     email           VARCHAR(150)    NOT NULL,
     password_hash   VARCHAR(255)    NOT NULL,
     account_status  VARCHAR(20)     NOT NULL DEFAULT 'ACTIVE',
+    role_version    BIGINT          NOT NULL DEFAULT 0,
     created_at      TIMESTAMP(6)    NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
     updated_at      TIMESTAMP(6)    NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),
     CONSTRAINT pk_users                 PRIMARY KEY (id),
@@ -672,42 +673,56 @@ CREATE INDEX idx_ai_recommendations_member_created
     ON ai_recommendations (member_id, created_at);
 
 -- ==============================================================================
--- 9A. NOTIFICATION CENTER TARGET DESIGN (PLANNED / NOT IMPLEMENTED)
+-- 9A. NOTIFICATION CENTER (FLYWAY V16)
 -- ==============================================================================
 
 CREATE TABLE notifications (
     id                    BIGINT         NOT NULL AUTO_INCREMENT,
     recipient_user_id     BIGINT         NOT NULL,
-    type                  VARCHAR(50)    NOT NULL,
+    notification_type     VARCHAR(50)    NOT NULL,
     title                 VARCHAR(150)   NOT NULL,
-    message               VARCHAR(500)   NOT NULL,
-    target_url            VARCHAR(255)   NOT NULL,
-    reference_type        VARCHAR(50)    NOT NULL,
-    reference_id          BIGINT         NULL,
-    deduplication_key     VARCHAR(190)   NOT NULL,
+    message               VARCHAR(1000)  NOT NULL,
+    target_url            VARCHAR(255)   NULL,
+    deduplication_key     VARCHAR(150)   NULL,
     read_at               TIMESTAMP(6)   NULL,
     created_at            TIMESTAMP(6)   NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
     updated_at            TIMESTAMP(6)   NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),
     CONSTRAINT pk_notifications PRIMARY KEY (id),
     CONSTRAINT fk_notifications_recipient FOREIGN KEY (recipient_user_id)
-        REFERENCES users (id) ON DELETE RESTRICT,
-    CONSTRAINT uk_notifications_deduplication_key UNIQUE (deduplication_key),
-    CONSTRAINT chk_notifications_type CHECK (type IN (
-        'SUBSCRIPTION_REQUESTED', 'SUBSCRIPTION_APPROVED',
-        'SUBSCRIPTION_CANCELLED', 'RENEWAL_REQUESTED', 'RENEWAL_APPROVED',
-        'RENEWAL_CANCELLED', 'SUBSCRIPTION_EXPIRING',
-        'SUBSCRIPTION_EXPIRED', 'PT_ASSIGNED', 'PT_UNASSIGNED'
-    )),
-    CONSTRAINT chk_notifications_title CHECK (CHAR_LENGTH(TRIM(title)) BETWEEN 1 AND 150),
-    CONSTRAINT chk_notifications_message CHECK (CHAR_LENGTH(TRIM(message)) BETWEEN 1 AND 500),
-    CONSTRAINT chk_notifications_target_url CHECK (target_url LIKE '/%')
+        REFERENCES users (id),
+    CONSTRAINT uk_notifications_deduplication_key UNIQUE (deduplication_key)
 );
 
-CREATE INDEX idx_notifications_recipient_read_created
-    ON notifications (recipient_user_id, read_at, created_at DESC, id DESC);
+CREATE INDEX idx_notifications_recipient_read
+    ON notifications (recipient_user_id, read_at);
 
 CREATE INDEX idx_notifications_recipient_created
     ON notifications (recipient_user_id, created_at DESC, id DESC);
+
+-- ==============================================================================
+-- 9B. ROLE TRANSITION AUDIT (FLYWAY V17)
+-- ==============================================================================
+
+CREATE TABLE role_transition_audits (
+    id              BIGINT        NOT NULL AUTO_INCREMENT,
+    actor_user_id   BIGINT        NULL,
+    target_user_id  BIGINT        NULL,
+    target_email    VARCHAR(150)  NULL,
+    old_role        VARCHAR(50)   NULL,
+    new_role        VARCHAR(50)   NULL,
+    action          VARCHAR(80)   NOT NULL,
+    result          VARCHAR(20)   NOT NULL,
+    failure_reason  VARCHAR(500)  NULL,
+    created_at      TIMESTAMP(6)  NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+    updated_at      TIMESTAMP(6)  NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),
+    CONSTRAINT pk_role_transition_audits PRIMARY KEY (id)
+);
+
+CREATE INDEX idx_role_transition_audits_target_created
+    ON role_transition_audits (target_user_id, created_at DESC);
+
+CREATE INDEX idx_role_transition_audits_actor_created
+    ON role_transition_audits (actor_user_id, created_at DESC);
 
 -- ==============================================================================
 -- 10. DỮ LIỆU HẠT GIỐNG (SEED DATA — CHỈ SEED ROLES TĨNH)

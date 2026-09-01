@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { httpClient } from "../../../../lib/httpClient";
 import { fallbackWorkoutPlan } from "../fixtures/fallbackWorkoutPlan";
 import { currentWorkoutPlan } from "../test/workoutPlanTestData";
-import { activateWorkoutPlan, getCurrentWorkoutPlan, isCurrentWorkoutPlan, isWorkoutPlanPreview, MemberWorkoutPlanApiError } from "./memberWorkoutPlanApi";
+import { activateWorkoutPlan, archiveWorkoutPlan, getCurrentWorkoutPlan, isCurrentWorkoutPlan, isWorkoutPlanPreview, MemberWorkoutPlanApiError } from "./memberWorkoutPlanApi";
 
 afterEach(() => vi.restoreAllMocks());
 
@@ -49,5 +49,11 @@ describe("memberWorkoutPlanApi", () => {
             vi.spyOn(httpClient, "patch").mockRejectedValueOnce({ isAxiosError: true, response: { status: 400, data: { success: false, errorCode, message: "Lỗi activation" } } });
             await expect(activateWorkoutPlan(302)).rejects.toMatchObject({ errorCode });
         }
+    });
+
+    it("gọi PATCH archive đúng owner context và parse ARCHIVED", async () => {
+        const patch = vi.spyOn(httpClient, "patch").mockResolvedValue({ status: 200, data: { success: true, message: "Đã hủy", data: { workoutPlanId: 302, previousStatus: "ACTIVE", status: "ARCHIVED", archivedAt: "2026-08-31T10:00:00Z" } } });
+        await expect(archiveWorkoutPlan(302)).resolves.toMatchObject({ workoutPlanId: 302, status: "ARCHIVED" });
+        expect(patch).toHaveBeenCalledWith("/member/workout-plans/302/archive");
     });
 });

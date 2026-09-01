@@ -186,14 +186,14 @@ smart-gym-management/
 |   `-- erd-gym-management.mmd
 |-- docs/                    # Đặc tả, API, dữ liệu, kiến trúc và tiến độ
 |-- frontend/                # React + TypeScript cho Guest, Admin, Member và PT
-|-- postman/                 # 82 request xuyên suốt M1-M4 đến Workout Plan activation
+|-- postman/                 # 120 request kiểm thử xuyên suốt M1-M7 và hardening
 |-- .env.example             # Mẫu biến môi trường cấp repository
 `-- README.md
 ```
 
 Phân loại file:
 
-- `backend/src/**`, `backend/pom.xml`, Maven Wrapper và 15 migration là thành phần
+- `backend/src/**`, `backend/pom.xml`, Maven Wrapper và 17 migration là thành phần
   chạy thực tế của Backend.
 - `database/schema-draft.sql` là tài liệu DDL tổng hợp; Flyway migration vẫn là
   nguồn thực thi schema khi ứng dụng chạy.
@@ -224,6 +224,8 @@ Các biến được hỗ trợ:
 | `DB_URL` | Không | Ghi đè toàn bộ JDBC URL nếu được cấu hình |
 | `DB_USER` | Có | Tài khoản MySQL |
 | `DB_PASSWORD` | Có | Mật khẩu MySQL |
+| `MYSQL_ROOT_PASSWORD` | Khi dùng Compose | Mật khẩu root chỉ dùng cho MySQL container local |
+| `MYSQL_HOST_PORT` | Không | Cổng MySQL publish ra host, mặc định `3307` |
 | `JWT_SECRET` | Có | Khóa ký JWT, tối thiểu 32 byte |
 | `JWT_ACCESS_TOKEN_EXPIRATION_MS` | Không | Mặc định `3600000` ms |
 | `CORS_ALLOWED_ORIGINS` | Không | Danh sách origin cụ thể, phân tách bằng dấu phẩy; mặc định `http://localhost:5173` |
@@ -231,7 +233,7 @@ Các biến được hỗ trợ:
 | `AI_PROVIDER` | Không | `disabled` mặc định; đặt `gemini` để dùng Gemini REST |
 | `GEMINI_API_KEY` | Khi bật Gemini | API key chỉ đặt ở process/secret manager local, tuyệt đối không commit |
 | `GEMINI_BASE_URL` | Không | Mặc định `https://generativelanguage.googleapis.com/v1beta/models` |
-| `GEMINI_MODEL` | Không | Mặc định `gemini-2.5-flash`, có thể thay bằng model được cấp quyền |
+| `GEMINI_MODEL` | Không | Mặc định `gemini-3.5-flash-lite` để đáp ứng giới hạn độ trễ của request đồng bộ; có thể thay bằng model được cấp quyền sau khi đo timeout |
 | `AI_TIMEOUT_MS` | Không | Ngân sách provider, mặc định tối đa `25000` ms |
 | `AI_MAX_RETRIES` | Không | Số attempt provider, backend giới hạn tối đa `2` |
 
@@ -438,6 +440,26 @@ M7 Ngày 36 bổ sung Admin chuyển `ROLE_MEMBER` ACTIVE thành `ROLE_PT` bằn
 ghi audit và tăng `role_version` để JWT cũ mất hiệu lực; không tạo User hoặc
 PT-Member assignment tự động.
 
+Admin quản lý assignment tại `/admin/pt-assignments`: danh sách, chọn PT/Member
+ACTIVE, tạo và ngừng phân công đều dùng backend thật; Notification target trỏ
+đúng route này.
+
 Docker local dùng MySQL host port `3307` để không xung đột MySQL phát triển ở
-`3306`; backend kết nối nội bộ `mysql:3306`. Build/smoke M7 đã xác nhận Backend
-và MySQL healthy, Flyway V1-V17 cùng Nginx SPA deep-link hoạt động.
+`3306`; backend kết nối nội bộ `mysql:3306`. Docker QA ngày 01/09 xác nhận MySQL
+và Backend healthy, Flyway V1-V17, Nginx SPA deep-link và container runtime non-root.
+Frontend lắng nghe nội bộ cổng `8080` bằng Nginx unprivileged, vẫn được công bố tại
+`http://localhost:8081`.
+Render được cấu hình thủ công trên Dashboard cho môi trường demo; repository
+không cần `render.yaml`. Full Local QA M4-M6 và Deploy Gate 2 vẫn là bước Ngày 41.
+Checklist dữ liệu local cho M7 và QA Ngày 41 nằm tại
+[m7-local-qa-data-setup.md](./docs/m7-local-qa-data-setup.md); không commit
+password, JWT hoặc secret.
+
+Hardening cuối M4-M7 bổ sung `/admin/dashboard`, navigation Exercise Library theo
+role, filter Workout Log theo `exerciseId`, thực đơn có định lượng và target dinh
+dưỡng do Backend phân bổ, hướng dẫn phục hồi, cùng endpoint archive giáo án.
+Archive chỉ chuyển `DRAFT`/`ACTIVE` sang `ARCHIVED`, giữ nguyên toàn bộ lịch sử.
+Notification page giữ navigation theo role; chuông refetch unread ngay khi mở và
+tiếp tục polling REST 45 giây, không dùng WebSocket/SSE.
+Member có thể cập nhật detail bài tập an toàn qua endpoint owner-scoped; detail ACTIVE
+đã có log được bảo vệ lịch sử và yêu cầu archive/tạo plan mới.

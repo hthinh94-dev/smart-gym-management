@@ -39,6 +39,7 @@ import com.thinh.smartgym.workout.plan.repository.WorkoutPlanRepository;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
@@ -91,8 +92,9 @@ class WorkoutLogIntegrationTest {
 
         assertThat(created.created()).isTrue();
         assertThat(updated.created()).isFalse();
-        assertThat(logRepository.count()).isEqualTo(1);
-        assertThat(sessionRepository.count()).isEqualTo(1);
+        assertThat(logRepository.findHistory(member.getId(), today, today, exercise.getId(),
+                PageRequest.of(0, 10)).getTotalElements()).isEqualTo(1);
+        assertThat(sessionRepository.findForUpdate(member.getId(), today)).isPresent();
         assertThat(updated.response().actualSets()).isEqualTo(5);
 
         ProgressAnalyticsResponse analytics = progressAnalyticsService.getAnalytics(

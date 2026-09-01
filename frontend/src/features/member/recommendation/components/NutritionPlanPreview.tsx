@@ -5,7 +5,7 @@ export function NutritionPlanPreview({ meals }: { meals: NutritionMealSuggestion
         <header>
             <div>
                 <p className="page-eyebrow">Dinh dưỡng trong ngày</p>
-                <h2 id="nutritionPreviewTitle">Gợi ý cấu trúc bữa ăn</h2>
+                <h2 id="nutritionPreviewTitle">Thực đơn chi tiết</h2>
             </div>
             <span>{meals.length} bữa</span>
         </header>
@@ -18,7 +18,8 @@ export function NutritionPlanPreview({ meals }: { meals: NutritionMealSuggestion
                     </div>
                     <strong>Bữa {index + 1}</strong>
                 </div>
-                <p>{cleanRecommendationText(meal.description)}</p>
+                <p className="nutrition-target-label">Dinh dưỡng nạp vào</p>
+                <p>{cleanRecommendationText(meal.description.replace(/^Dinh dưỡng nạp vào:\s*/i, ""))}</p>
                 <ul>{meal.foods.map((food) => <li key={food}>{cleanRecommendationText(food)}</li>)}</ul>
             </article>)}
         </div>

@@ -27,6 +27,7 @@ import java.util.List;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -105,14 +106,14 @@ class MemberWorkoutLogControllerTest {
                         .with(authentication(token(admin))))
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.errorCode").value("AUTH-002"));
-        verify(service, never()).history(any(), any(Integer.class), any(Integer.class), any(), any());
+        verify(service, never()).history(any(), any(Integer.class), any(Integer.class), any(), any(), any());
     }
 
     @Test
     void memberCanReadPagedAndExerciseHistory() throws Exception {
         AuthenticatedUserPrincipal member = principal(RoleName.ROLE_MEMBER);
         when(service.history(eq(member), eq(0), eq(20), eq(LocalDate.of(2026, 8, 1)),
-                eq(LocalDate.of(2026, 8, 21))))
+                eq(LocalDate.of(2026, 8, 21)), isNull()))
                 .thenReturn(new PageResponse<>(List.of(), 0, 0, 0, 20));
         when(service.exerciseHistory(member, 12L))
                 .thenReturn(new WorkoutLogHistoryResponse(12L, "Bench Press", List.of()));

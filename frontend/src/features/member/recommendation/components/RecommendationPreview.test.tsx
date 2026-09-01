@@ -25,6 +25,7 @@ const recommendation: MemberRecommendation = {
         workoutSchedule: [{
             dayNumber: 1,
             dayName: "Buổi 1: Đẩy",
+            recoveryDaysBeforeNext: 2,
             exercises: [{
                 exerciseId: 12,
                 exerciseName: "Dumbbell Bench Press",
@@ -56,6 +57,8 @@ describe("RecommendationPreview", () => {
         expect(screen.getByText("Dumbbell Bench Press")).toBeInTheDocument();
         expect(screen.getByRole("heading", { name: "Bữa sáng" })).toBeInTheDocument();
         expect(screen.getByText("Trứng gà")).toBeInTheDocument();
+        expect(screen.getByText("Dinh dưỡng nạp vào")).toBeInTheDocument();
+        expect(screen.getByText("Nghỉ 2 ngày trước buổi tập tiếp theo.")).toBeInTheDocument();
     });
 
     it("cho phép mở giáo án DRAFT để kích hoạt ở trang Workout", async () => {
@@ -65,6 +68,26 @@ describe("RecommendationPreview", () => {
 
         await user.click(screen.getByRole("button", { name: "Xem và kích hoạt giáo án" }));
         expect(onOpenWorkout).toHaveBeenCalledTimes(1);
+    });
+
+    it("chỉ hiển thị nút chấp nhận cho giáo án DRAFT", async () => {
+        const onAcceptWorkoutPlan = vi.fn();
+        const user = userEvent.setup();
+        const { rerender } = render(<RecommendationPreview
+            recommendation={recommendation}
+            onOpenWorkout={vi.fn()}
+            onAcceptWorkoutPlan={onAcceptWorkoutPlan}
+        />);
+
+        await user.click(screen.getByRole("button", { name: "Chấp nhận giáo án" }));
+        expect(onAcceptWorkoutPlan).toHaveBeenCalledTimes(1);
+
+        rerender(<RecommendationPreview
+            recommendation={{ ...recommendation, workoutPlanStatus: "ACTIVE" }}
+            onOpenWorkout={vi.fn()}
+            onAcceptWorkoutPlan={onAcceptWorkoutPlan}
+        />);
+        expect(screen.queryByRole("button", { name: "Chấp nhận giáo án" })).not.toBeInTheDocument();
     });
 
     it("hiển thị nguồn fallback theo contract và vẫn cho xem giáo án", () => {

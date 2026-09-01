@@ -12,6 +12,9 @@ import com.thinh.smartgym.workout.plan.entity.WorkoutDay;
 import com.thinh.smartgym.workout.plan.entity.WorkoutPlan;
 import com.thinh.smartgym.workout.plan.entity.WorkoutPlanExercise;
 import com.thinh.smartgym.workout.plan.repository.WorkoutPlanRepository;
+import com.thinh.smartgym.recommendation.repository.AiRecommendationRepository;
+import com.thinh.smartgym.recommendation.ai.model.AiRecommendationResponse;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -26,6 +29,8 @@ public class WorkoutPlanQueryService {
 
     private final WorkoutPlanRepository workoutPlanRepository;
     private final AccountStatusGuard accountStatusGuard;
+    private final AiRecommendationRepository aiRecommendationRepository;
+    private final ObjectMapper objectMapper;
 
     @Transactional(readOnly = true)
     public WorkoutPlanCurrentResponse getCurrentPlan(AuthenticatedUserPrincipal principal) {
@@ -62,8 +67,23 @@ public class WorkoutPlanQueryService {
                 plan.getStatus(),
                 plan.getRecommendationSource(),
                 plan.getActivatedAt(),
-                schedule
+                schedule,
+                nutritionPlan(plan.getId())
         );
+    }
+
+    private AiRecommendationResponse.NutritionPlan nutritionPlan(Long workoutPlanId) {
+        return aiRecommendationRepository.findByWorkoutPlan_Id(workoutPlanId)
+                .map(recommendation -> {
+                    try {
+                        return objectMapper.readValue(recommendation.getAiSuggestion(),
+                                AiRecommendationResponse.class).nutritionPlan();
+                    } catch (com.fasterxml.jackson.core.JsonProcessingException exception) {
+                        throw new BusinessException(ErrorCode.INTERNAL_CONFIGURATION_ERROR,
+                                "Dữ liệu thực đơn đã lưu không đúng contract.",
+                                Map.of("workoutPlanId", workoutPlanId));
+                    }
+                }).orElse(null);
     }
 
     private WorkoutDayResponse toDayResponse(WorkoutDay day) {

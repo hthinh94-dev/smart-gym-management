@@ -60,11 +60,11 @@ Nguồn đối chiếu chính:
 | M1 | 27/07 - 01/08 - Hoàn thành local | Authentication, Security, OpenAPI, React shell | Register, Login, JWT, RBAC, khóa/mở khóa | `v0.1.0-m1-auth` |
 | M2 | **03/08 - 06/08** | Member Profile, Calculator, Body Progress nền | Cập nhật profile, tính BMI/BMR/TDEE/macros, ghi cân nặng | `v0.2.0-m2-profile` |
 | M3 | **07/08 - 11/08** | Landing Page, Membership, Renewal, SubscriptionGuard, expiry reminder | Guest xem Landing/gói; Member đăng ký/gia hạn; Admin duyệt; Admin/PT thấy thời hạn | `v0.3.0-m3-membership` |
-| Deploy 1 | **12/08** | Aiven MySQL Free + Render Backend Free + Vercel Frontend Hobby; regression M1-M3 | Full M1-M3 pass local; Internet pass root/deep-link, health, Package, OpenAPI và CORS. Flow cần tài khoản được hoãn, chưa tuyên bố pass | `deploy-m1-m3` |
+| Deploy 1 | **12/08** | Aiven MySQL Free + Render Backend Free + Vercel Frontend Hobby; regression M1-M3 | Full M1-M3 pass local; Internet pass root/deep-link, health, Package, OpenAPI và CORS. Flow cần tài khoản được hoãn, chưa tuyên bố pass; Render cấu hình thủ công trên Dashboard, không yêu cầu `render.yaml` | `deploy-m1-m3` |
 | M4 | **13/08 - 17/08** | Exercise Library và Workout Plan core | Hoàn thành source; local QA gộp sau M6 | `v0.4.0-m4-exercise-workout` |
 | M5 | **18/08 - 22/08** | AI Hybrid Recommendation | Hoàn thành source; local QA gộp sau M6 | `v0.5.0-m5-ai-recommendation` |
 | M6 | **23/08 - 26/08** | Workout Log và Progress Analytics | Hoàn thành toàn bộ source và targeted tests | `v0.6.0-m6-progress` |
-| M7 | **28/08 - 31/08** | Docker, hardening, Member -> PT, tài liệu, slide, demo và đóng gói | Bắt đầu sau M6 source + targeted test; hoàn thành toàn bộ source trước QA chung | `v1.0.0-final` |
+| M7 | **27/08 - 31/08** | Docker, hardening, Member -> PT, Notification, tài liệu, slide, demo và đóng gói | Bắt đầu Ngày 36 sau M6 source + targeted test; hoàn thành toàn bộ source trước QA chung | `v1.0.0-final` |
 | Quality Gate + Deploy 2 | **01/09** | Full local QA M4+M5+M6 sau M7 rồi deploy ngay trong cùng gate | Full Member journey M1-M6 pass trên web; chỉ sau đó đóng đồ án | `deploy-m4-m6` |
 
 ## 5. Kế hoạch chi tiết theo ngày
@@ -126,7 +126,7 @@ Browser
 Đây là môi trường demo đồ án, không phải production thương mại. Vercel chỉ chứa
 static frontend và biến public `VITE_API_BASE_URL`; JWT secret và thông tin MySQL
 chỉ đặt trong Render secrets. Render kết nối Aiven bằng JDBC/TLS. Flyway của
-Backend tạo schema từ V1 đến **V13**, sau đó Hibernate chỉ `ddl-auto=validate`.
+Backend tạo schema từ V1 đến **V17**, sau đó Hibernate chỉ `ddl-auto=validate`.
 
 #### Hiện trạng phải xử lý trong Ngày 21
 
@@ -362,7 +362,7 @@ hình nội bộ của server.
 | **Ngày 32 - 23/08** | Workout Log và history | Create/update-in-place log, session theo ngày, guard, history endpoints và inactive exercise projection | Form log, lịch sử và filter ngày | Targeted BR-09B/BR-19/BR-28, ownership, pagination và history tests |
 | **Ngày 33 - 24/08** | Progress analytics API | Body Progress read, ISO-week frequency và max weight theo exercise/date | Biểu đồ cân nặng/tần suất/mức tạ nền | Targeted grouping/timezone/ownership/empty-data tests |
 | **Ngày 34 - 25/08** | Dashboard và tích hợp M6 | Tối ưu query, OpenAPI và Postman | Hoàn thiện Member Dashboard, charts và full journey UI | Targeted API/component tests; hoàn thiện source M6 |
-| **Ngày 35 - 26/08** | **Hoàn thành source và tích hợp M6** | Chốt Workout Log/Progress API, OpenAPI, query/N+1 review, targeted regression và lỗi source còn lại | Chốt Dashboard/charts/full Member journey UI, component tests và production build check | Không full QA, không tag; sau targeted test pass được chuyển sang M7 Ngày 37 |
+| **Ngày 35 - 26/08** | **Hoàn thành source và tích hợp M6** | Chốt Workout Log/Progress API, OpenAPI, query/N+1 review, targeted regression và lỗi source còn lại | Chốt Dashboard/charts/full Member journey UI, component tests và production build check | Không full QA, không tag; sau targeted test pass được chuyển sang M7 Ngày 36 |
 
 ### Quality Gate duy nhất và Deploy Gate 2 - M4 đến M6 sau M7
 
@@ -395,14 +395,14 @@ Nội dung bắt buộc của quality gate Ngày 41:
 | Gate | Áp dụng | Điều kiện đạt |
 | --- | --- | --- |
 | Coding Day Check | Ngày phát triển feature | Viết test cùng code và chạy targeted unit/integration/component test cho phần vừa thay đổi; không yêu cầu full regression hoặc manual localhost. |
-| Module Local QA | Ngày 06, 11, 15, 20, 37-39 và 41/08 | Sau từng module M7 vẫn test localhost riêng; Full Local QA M4+M5+M6 chỉ gộp tại Ngày 41 sau khi M7 hoàn thành. Chạy lại toàn bộ sau mỗi lỗi ảnh hưởng rộng. |
+| Module Local QA | Ngày 06, 11, 15, 20, 37-39 và Ngày 41 (01/09) | Sau từng module M7 vẫn test localhost riêng; Full Local QA M4+M5+M6 chỉ gộp tại Ngày 41 sau khi M7 hoàn thành. Chạy lại toàn bộ sau mỗi lỗi ảnh hưởng rộng. |
 | API Contract | Endpoint mới | Prefix `/api/v1`, DTO đúng File 10, error/warning code đúng File 05, OpenAPI cập nhật. |
 | Security | Endpoint bảo vệ | JWT, role, AccountStatus, subscription và ownership được kiểm tra đúng tầng. |
 | Database | Persistence | Entity/Repository khớp Flyway; migration mới có test; không sửa migration cũ. |
 | Landing | M3 | Guest thấy Landing trước Login/Register; authenticated user được chuyển dashboard; package API có loading/error/empty. |
 | PT expiry | M3 | Admin thấy toàn bộ gói sắp hết hạn; PT chỉ thấy assigned member; cảnh báo khi `1 <= daysRemaining <= 30`. |
 | AI | M5 trở đi | AI/fallback qua validator chung; timeout/invalid có fallback; không lưu dữ liệu một phần. |
-| Role management | M7 - Ngày 37-40 | Đăng ký luôn tạo `ROLE_MEMBER`; chỉ Admin được chuyển Member → PT; không Member → Admin; không hạ quyền Admin/PT trong MVP; audit, JWT invalidation, user_roles unique và ownership phải pass trước Ngày 41. |
+| Role management | M7 - Ngày 36-40 | Đăng ký luôn tạo `ROLE_MEMBER`; chỉ Admin được chuyển Member → PT; không Member → Admin; không hạ quyền Admin/PT trong MVP; audit, JWT invalidation, user_roles unique và ownership phải pass trước Ngày 41. |
 | Deploy 1 | 12/08 | M1-M3 pass trên web trước khi bắt đầu M4. |
 | Deploy 2 | 01/09 | Sau khi M7 hoàn thành: Full local QA M4+M5+M6 pass trước, sau đó deploy Render/Vercel/Aiven và M1-M6 pass trên web; không deploy M4-M6 trước ngày này. |
 | Final | 01/09 trở đi | Sau Deploy Gate 2 pass: chốt báo cáo, slide, video, backup và tag final; không ghi nhận đóng đồ án trước gate. |
@@ -664,8 +664,9 @@ producer tham chiếu các luồng Workout/AI chưa ổn định.
 | Ngày | Milestone | Phạm vi Notification | File source dự kiến | Test và gate |
 |---|---|---|---|---|
 | **Ngày 34 - 25/08** | M6 Dashboard/integration | Thiết kế runtime nền: migration mới sau version hiện hành, `Notification`/repository/service/controller, list/count/read/read-all; bell/dropdown/page dùng chung cho 3 layout; REST polling 45s | `backend/.../notification/**`, `frontend/src/features/notifications/**`, Admin/Member/PT layouts | Ownership, page/size/sort, count, mark idempotent, AccountStatusGuard; bell/badge/dropdown/cache/route tests. Chưa tích hợp toàn bộ producer |
-| **Ngày 35 - 26/08** | M6 source completion | Chốt notification foundation và targeted tests nếu có trong phạm vi source M6 | Chốt UI foundation, component tests và build check | Không full QA, không tag; targeted pass thì bắt đầu M7 Ngày 37 |
-| **Ngày 37 - 28/08** | M7 role-management + Docker | Producer Membership/Renewal/PT assignment, expiry 30/5/1/expired, Member -> PT, audit/JWT hardening, Docker config | Admin User Management action/dialog và Docker polling smoke test | Targeted unit/integration/component tests; test localhost module mới |
+| **Ngày 35 - 26/08** | M6 source completion | Chốt notification foundation và targeted tests nếu có trong phạm vi source M6 | Chốt UI foundation, component tests và build check | Không full QA, không tag; targeted pass thì bắt đầu M7 Ngày 36 |
+| **Ngày 36 - 27/08** | M7 role-management + Docker | Member -> PT, audit/JWT hardening, Docker source và role contract | Admin User Management action/dialog | Targeted unit/integration/component tests |
+| **Ngày 37 - 28/08** | M7 producer/scheduler | Producer Membership/Renewal/PT assignment, expiry 30/5/1/expired; Docker integration | Notification UI integration | Targeted notification tests; local module test |
 | **Ngày 38 - 29/08** | M7 local QA + hardening | QA riêng Member -> PT, JWT cũ, Admin cuối, ownership/assignment; sửa lỗi; hoàn thiện notification producer/scheduler | QA role UI, Docker Compose và notification UI | Module local QA pass; chưa Full QA M4-M6 |
 | **Ngày 39 - 30/08** | M7 documentation/integration | Screenshot, OpenAPI/Postman, diagram, báo cáo, slide; tích hợp toàn bộ M7 vào demo | Chốt route, evidence và presentation flow | Targeted integration pass; không deploy M4-M6 |
 | **Ngày 40 - 31/08** | M7 completion + Feature Freeze | Chốt source, Docker, hardening, Member -> PT, Notification và tài liệu; backup, rehearsal | Bản final candidate sẵn sàng cho Ngày 41 | M7 hoàn thành; chưa QA/tag/deploy M4-M6 |
@@ -678,16 +679,16 @@ producer tham chiếu các luồng Workout/AI chưa ổn định.
   internal route allowlist và plain text.
 - Event matrix File 03 đầy đủ; rollback không tạo record; expiry không duplicate.
 - Không WebSocket/SSE/broker/push/email/SMS. Real-time chỉ ở backlog sau MVP.
-- M6/M7 chỉ được đánh dấu hoàn thành sau test thực tế; tài liệu hiện tại chỉ ghi
-  kế hoạch, không tuyên bố Notification đã hoạt động.
+- M6/M7 chỉ được đánh dấu hoàn thành sau test thực tế. Source M7 và module
+  verification đã hoàn thành; Full Local QA M4-M6 và Deploy Gate 2 vẫn chờ Ngày 41.
 
-### File và test dự kiến
+### File và test đã triển khai
 
-Backend dự kiến thêm `notification/entity/Notification.java`,
+Backend đã có `notification/entity/Notification.java`,
 `NotificationType.java`, repository, DTO, `NotificationService`,
 `NotificationController`, event records/listeners và expiry producer; migration
 mới lấy version kế tiếp tại thời điểm coding, không ghi cứng trong kế hoạch.
-Frontend dự kiến thêm `features/notifications/{api,types,components,pages}` với
+Frontend đã có `features/notifications/{api,types,components,pages}` với
 `NotificationBell`, `NotificationBadge`, `NotificationDropdown`,
 `NotificationList`, `NotificationItem`, `NotificationsPage`, rồi gắn vào ba
 layout mà không thay đổi route protection.
@@ -712,5 +713,15 @@ assignment -> PT/Member và expiry job -> đúng recipient/no duplicate.
   assignment; scheduler phát mốc 30/5/1/expired với deduplication theo recipient.
 - Targeted Backend M7 đạt 70/70; Frontend Admin + Notification đạt 68/68; Vite
   build, Flyway V17 và Docker Compose config pass.
-- Full Backend 565/565, full Frontend 268/268, integration role transition 6/6
-  và Docker build/up/health/SPA deep-link smoke đều pass.
+- Full Backend 581/581, full Frontend 278/278, production build và npm production
+  audit đều pass. Docker build/up/health/SPA deep-link smoke chạy lại ngày 01/09
+  đều pass trên MySQL schema sạch; Backend và Nginx frontend đều chạy non-root.
+- Hardening trước gate bổ sung direct Admin Dashboard, navigation Exercise theo
+  role, Workout Log exercise filter, meal/recovery contract và archive giáo án;
+  đã chạy lại full regression và đạt PASS. Full Newman 120 request được chủ dự án
+  chấp nhận bỏ qua vì từng folder cần fixture trạng thái độc lập; các lượt Newman
+  targeted đã chạy vẫn được ghi tách biệt, không gọi là full-run PASS.
+- Audit cuối bổ sung UI Admin PT Assignment và Postman Admin Package CRUD, đưa
+  collection lên 120 request; schema draft/ERD được đồng bộ 29 bảng V1-V17.
+- Render deployment tiếp tục dùng cấu hình thủ công qua Dashboard; không tạo
+  `render.yaml` vì đây không phải điều kiện bắt buộc của Deploy Gate 2.

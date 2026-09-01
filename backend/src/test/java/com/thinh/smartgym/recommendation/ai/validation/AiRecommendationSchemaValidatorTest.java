@@ -14,10 +14,18 @@ import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.assertThatCode;
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 class AiRecommendationSchemaValidatorTest {
+
+    @Test
+    void legacyPersistedDayDefaultsMissingRecoveryToOneDay() {
+        AiRecommendationResponse.WorkoutDay day = new AiRecommendationResponse.WorkoutDay(
+                1, "Day 1", 0, List.of(exercise(1L)));
+        assertThat(day.recoveryDaysBeforeNext()).isEqualTo(1);
+    }
 
     @Test
     void validate_rejectsExerciseOutsideWhitelist() {
@@ -95,12 +103,43 @@ class AiRecommendationSchemaValidatorTest {
                 safe.splitModel(), safe.explanation(), safe.workoutSchedule(),
                 new AiRecommendationResponse.NutritionPlan(List.of(
                         new AiRecommendationResponse.MealSuggestion(
-                                "Breakfast", "07:00", List.of("oatmeal"), " ")
+                                "Breakfast", "07:00", List.of("Oatmeal - 80 g"), " ")
                 )));
 
         assertThatThrownBy(() -> new AiRecommendationSchemaValidator().validate(response, preparation))
                 .isInstanceOf(AiRecommendationValidationException.class)
                 .hasMessageContaining("description");
+    }
+
+    @Test
+    void validate_rejectsMealWithoutMeasuredQuantity() {
+        RecommendationPreparation preparation = preparation(1L);
+        AiRecommendationResponse safe = response(1L, "Push Up");
+        AiRecommendationResponse response = new AiRecommendationResponse(
+                safe.splitModel(), safe.explanation(), safe.workoutSchedule(),
+                new AiRecommendationResponse.NutritionPlan(List.of(
+                        new AiRecommendationResponse.MealSuggestion(
+                                "Breakfast", "07:00", List.of("Oatmeal"), "Safe meal")
+                )));
+
+        assertThatThrownBy(() -> new AiRecommendationSchemaValidator().validate(response, preparation))
+                .isInstanceOf(AiRecommendationValidationException.class)
+                .hasMessageContaining("unsafe");
+    }
+
+    @Test
+    void validate_rejectsRecoveryOutsideOneToThreeDays() {
+        RecommendationPreparation preparation = preparation(1L);
+        AiRecommendationResponse safe = response(1L, "Push Up");
+        AiRecommendationResponse response = new AiRecommendationResponse(
+                safe.splitModel(), safe.explanation(),
+                List.of(new AiRecommendationResponse.WorkoutDay(
+                        1, "Day 1", 4, safe.workoutSchedule().getFirst().exercises())),
+                safe.nutritionPlan());
+
+        assertThatThrownBy(() -> new AiRecommendationSchemaValidator().validate(response, preparation))
+                .isInstanceOf(AiRecommendationValidationException.class)
+                .hasMessageContaining("recoveryDaysBeforeNext");
     }
 
     private RecommendationPreparation preparation(Long exerciseId) {
@@ -158,7 +197,7 @@ class AiRecommendationSchemaValidatorTest {
     private AiRecommendationResponse.NutritionPlan meals() {
         return new AiRecommendationResponse.NutritionPlan(List.of(
                 new AiRecommendationResponse.MealSuggestion(
-                        "Breakfast", "07:00", List.of("oatmeal"), "Safe meal"
+                        "Breakfast", "07:00", List.of("Oatmeal - 80 g"), "Safe meal"
                 )
         ));
     }

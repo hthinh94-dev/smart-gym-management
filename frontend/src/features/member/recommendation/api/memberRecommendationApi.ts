@@ -52,11 +52,12 @@ function isWorkoutDay(value: unknown): value is RecommendationWorkoutDay {
     return isRecord(value)
         && isPositiveInteger(value.dayNumber)
         && typeof value.dayName === "string" && value.dayName.trim().length > 0
+        && Number.isInteger(value.recoveryDaysBeforeNext) && value.recoveryDaysBeforeNext >= 1 && value.recoveryDaysBeforeNext <= 3
         && Array.isArray(value.exercises) && value.exercises.length > 0
         && value.exercises.every(isRecommendationExercise);
 }
 
-function isMeal(value: unknown): value is NutritionMealSuggestion {
+export function isMeal(value: unknown): value is NutritionMealSuggestion {
     return isRecord(value)
         && typeof value.mealName === "string" && value.mealName.trim().length > 0
         && typeof value.timeSuggest === "string" && value.timeSuggest.trim().length > 0

@@ -105,7 +105,7 @@ class MemberRecommendationControllerTest {
                 new AiRecommendationResponse.WorkoutDay(1, "Day 1", List.of(exercise))),
                 new AiRecommendationResponse.NutritionPlan(List.of(
                         new AiRecommendationResponse.MealSuggestion("Breakfast", "07:00",
-                                List.of("oats"), "Balanced meal"))));
+                                List.of("Oats - 80 g"), "Balanced meal"))));
         return new RecommendationResponse(201L, 301L, "DRAFT", WorkoutPlanSource.AI_GENERATED,
                 null, Instant.parse("2026-08-18T04:00:00Z"),
                 new CalculatedTargets(decimal("22"), decimal("1600"), decimal("2400"),

@@ -26,6 +26,8 @@ class FallbackMealPlanGeneratorTest {
                 .flatExtracting(meal -> meal.foods())
                 .noneMatch(food -> containsAny(food.toLowerCase(),
                         "trứng", "sữa", "thịt", "gà", "cá"));
+        assertThat(result.mealStructure()).flatExtracting(meal -> meal.foods())
+                .allMatch(food -> food.matches("(?iu)^.+\\s-\\s\\d+(?:[.,]\\d+)?\\s*(g|ml)$"));
     }
 
     @Test

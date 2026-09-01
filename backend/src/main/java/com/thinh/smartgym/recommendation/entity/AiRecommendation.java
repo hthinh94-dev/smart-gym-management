@@ -67,7 +67,8 @@ public class AiRecommendation extends BaseEntity {
     @Column(name = "ai_suggestion", nullable = false, columnDefinition = "json")
     private String aiSuggestion;
 
-    @OneToMany(mappedBy = "recommendation", cascade = CascadeType.ALL, orphanRemoval = true)
+    @OneToMany(mappedBy = "recommendation", fetch = FetchType.LAZY,
+            cascade = CascadeType.ALL, orphanRemoval = true)
     private Set<NutritionMealSuggestion> mealSuggestions = new LinkedHashSet<>();
 
     public AiRecommendation(

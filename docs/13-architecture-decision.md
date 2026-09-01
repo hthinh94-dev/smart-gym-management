@@ -4,7 +4,7 @@
 
 Tài liệu này chốt kiến trúc hiện thực cho MVP sau khi đối chiếu phạm vi, Business Rules, API Contract, thiết kế database/JPA và nền tảng Backend đã khởi tạo. Đây là tài liệu bổ sung cho các đặc tả hiện có; không thay thế các hợp đồng tại File 02–12.
 
-**Quyết định:** dự án sử dụng **Modular Layered Monolith**: một ứng dụng Spring Boot triển khai theo module nghiệp vụ, giao tiếp REST/JWT với React + TypeScript và lưu dữ liệu MySQL 8 qua JPA/Flyway. Đây là kiến trúc phù hợp với phạm vi 9 tuần, 32 API hợp đồng, baseline 25 bảng vật lý cùng hai phần mở rộng `member_fitness_goals` và `pt_member_assignments` thành 27 bảng hiện hành, với các luồng transaction rõ ràng của MVP.
+**Quyết định:** dự án sử dụng **Modular Layered Monolith**: một ứng dụng Spring Boot triển khai theo module nghiệp vụ, giao tiếp REST/JWT với React + TypeScript và lưu dữ liệu MySQL 8 qua JPA/Flyway. Source hiện có 50 operation Controller, 29 bảng vật lý qua 17 migration và các transaction boundary rõ ràng của MVP.
 
 Kiến trúc đề xuất ban đầu được giữ về hướng tổng thể, nhưng áp dụng các điều chỉnh bắt buộc sau:
 
@@ -133,11 +133,17 @@ flowchart LR
 Quy ước hiện thực:
 
 - `AiRecommendationClient` là interface nội bộ. Mỗi `OpenAi...Client` hoặc `Gemini...Client` là adapter riêng; `RecommendationOrchestrator` không biết payload HTTP của provider.
+- Adapter Gemini gửi API key bằng header `x-goog-api-key`; không đặt key trong
+  query string hoặc URL để tránh lộ secret qua access log, proxy và telemetry.
 - `PromptSanitizerService` chỉ nhận field theo allowlist/enum, giới hạn độ dài, loại control character và không hỗ trợ `customPrompt` tự do.
 - `AiResponseValidator` là cổng chung cho response AI **và** fallback: kiểm tra JSON schema, số ngày/số bữa, whitelist, chống chỉ định, sets/reps/RPE/rest và dietary constraints. Không âm thầm clamp dữ liệu sai.
 - Resilience4j điều khiển timeout/retry/circuit breaker. Retry HTTP chỉ dành cho timeout, 429 và 5xx; response sai rule/schema có tối đa một lần yêu cầu tái sinh, sau đó fallback.
 - `FallbackTemplateResolver` chọn template theo dữ liệu thực tế (level, số ngày, whitelist). Chỉ dùng Factory/Strategy tại điểm có nhiều thuật toán/template thay thế nhau; không tạo pattern rỗng.
 - Sau khi hợp lệ, backend lưu `WorkoutPlan` ở `DRAFT`, `AiRecommendation`, `NutritionMealSuggestion` trong cùng transaction và trả `calculatedTargets` do backend sở hữu. Khi fallback thành công, HTTP 200 kèm `AI_TIMEOUT` hoặc `AI_RESPONSE_INVALID` theo API Draft.
+- AI chỉ chọn food và định lượng g/ml; Backend phân bổ calories/protein/carbs/fat theo `CalculatedTargets`. `recoveryDaysBeforeNext` được hậu kiểm 1..3 ngày và lưu thành hướng dẫn phục hồi của Workout Day.
+- Không chỉnh sửa inplace plan `ACTIVE` vì có thể đã được Workout Log tham chiếu. Flow MVP là archive bằng pessimistic lock rồi để Member chủ động tạo `DRAFT` mới; không tự tạo thay thế.
+- Ngoại lệ có kiểm soát: detail của plan `ACTIVE` chưa có log được cập nhật bằng
+  endpoint owner-scoped và pessimistic lock; detail đã có log bị bảo vệ lịch sử.
 
 ---
 
@@ -189,7 +195,9 @@ Một module được xem là hoàn thành khi: controller chỉ dùng DTO; serv
 
 ## ADR bổ sung - Notification Center bằng database và REST polling
 
-**Trạng thái:** Accepted for future M6/M7; chưa hiện thực.
+**Trạng thái:** Đã hiện thực foundation trong M6 và producer/scheduler trong M7.
+Source và module verification đã hoàn thành; Full Local QA M4+M5+M6 và Deploy
+Gate 2 vẫn chờ Ngày 41 (01/09/2026), không được xem là đã pass chỉ từ source.
 
 - Giữ Modular Layered Monolith; module `notification` gồm controller, service,
   repository, entity, DTO, event listener và scheduled producer.

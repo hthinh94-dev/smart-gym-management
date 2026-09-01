@@ -98,6 +98,20 @@ public class WorkoutPlanExercise extends BaseEntity {
         this.notes = notes;
     }
 
+    public void update(Exercise exercise, Integer plannedSets, Integer plannedReps,
+                       BigDecimal plannedRpe, Integer restSeconds, String notes) {
+        this.exercise = Objects.requireNonNull(exercise);
+        this.plannedSets = requireRange("plannedSets", plannedSets, 1, 5).byteValue();
+        this.plannedReps = requireRange("plannedReps", plannedReps, 1, 30).shortValue();
+        if (plannedRpe == null || plannedRpe.compareTo(new BigDecimal("6.0")) < 0
+                || plannedRpe.compareTo(new BigDecimal("9.0")) > 0) {
+            throw new IllegalArgumentException("plannedRpe must be between 6.0 and 9.0");
+        }
+        this.plannedRpe = plannedRpe;
+        this.restSeconds = requireRange("restSeconds", restSeconds, 30, 300).shortValue();
+        this.notes = notes;
+    }
+
     private Integer requireRange(String field, Integer value, int min, int max) {
         if (value == null || value < min || value > max) {
             throw new IllegalArgumentException(field + " is outside the allowed range");

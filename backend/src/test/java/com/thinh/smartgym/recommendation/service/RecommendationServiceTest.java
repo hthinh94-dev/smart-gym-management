@@ -83,6 +83,36 @@ class RecommendationServiceTest {
     }
 
     @Test
+    void generate_allocatesBackendOwnedNutritionTargetsAcrossMeals() {
+        AuthenticatedUserPrincipal principal = mock(AuthenticatedUserPrincipal.class);
+        var profile = mock(com.thinh.smartgym.member.entity.MemberProfile.class);
+        var targets = new com.thinh.smartgym.recommendation.calculator.CalculatedTargets(
+                new BigDecimal("22"), new BigDecimal("1600"), new BigDecimal("2400"),
+                new BigDecimal("2700"), new BigDecimal("150"), new BigDecimal("75"),
+                new BigDecimal("356"));
+        RecommendationPreparation preparation = new RecommendationPreparation(
+                42L, profile, targets, List.of(), mock(AiRecommendationRequest.class));
+        AiRecommendationResponse suggestion = new AiRecommendationResponse(
+                "Full Body", "Safe plan", List.of(),
+                new AiRecommendationResponse.NutritionPlan(List.of(
+                        new AiRecommendationResponse.MealSuggestion(
+                                "Breakfast", "07:00", List.of("Oatmeal - 80 g"), "Provider text"))));
+        RecommendationResponse expected = response(WorkoutPlanSource.AI_GENERATED, null);
+        when(precheckService.prepare(principal)).thenReturn(preparation);
+        when(aiClient.requestRecommendation(preparation.aiRequest())).thenReturn(suggestion);
+        when(persistenceService.persist(same(preparation), any(), eq(WorkoutPlanSource.AI_GENERATED), isNull()))
+                .thenReturn(expected);
+
+        service.generate(principal);
+
+        var captor = org.mockito.ArgumentCaptor.forClass(AiRecommendationResponse.class);
+        verify(persistenceService).persist(same(preparation), captor.capture(),
+                eq(WorkoutPlanSource.AI_GENERATED), isNull());
+        assertThat(captor.getValue().nutritionPlan().mealStructure().getFirst().description())
+                .contains("2700.00 kcal", "150.00 g protein", "356.00 g carbs", "75.00 g fat");
+    }
+
+    @Test
     void generate_aiTimeoutAndFallbackUnavailable_returnsAi001WithoutPersistence() {
         AuthenticatedUserPrincipal principal = mock(AuthenticatedUserPrincipal.class);
         RecommendationPreparation preparation = preparation();

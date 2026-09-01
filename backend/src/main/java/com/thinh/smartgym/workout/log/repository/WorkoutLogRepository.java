@@ -13,17 +13,20 @@ import java.util.List;
 import java.util.Optional;
 
 public interface WorkoutLogRepository extends JpaRepository<WorkoutLog, Long> {
+    boolean existsByWorkoutPlanExercise_Id(Long workoutPlanExerciseId);
     @EntityGraph(attributePaths = "exercise")
     @Query("""
             SELECT log FROM WorkoutLog log
             WHERE log.member.id = :memberId
               AND (:startDate IS NULL OR log.logDate >= :startDate)
               AND (:endDate IS NULL OR log.logDate <= :endDate)
+              AND (:exerciseId IS NULL OR log.exercise.id = :exerciseId)
             ORDER BY log.logDate DESC, log.id DESC
             """)
     Page<WorkoutLog> findHistory(@Param("memberId") Long memberId,
                                  @Param("startDate") LocalDate startDate,
                                  @Param("endDate") LocalDate endDate,
+                                 @Param("exerciseId") Long exerciseId,
                                  Pageable pageable);
 
     @EntityGraph(attributePaths = "exercise")

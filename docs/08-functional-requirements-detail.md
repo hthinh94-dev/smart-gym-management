@@ -285,6 +285,15 @@ Tài liệu này thực hiện phân rã các nhóm chức năng trong phạm vi
 **Mô tả:** Hội viên chấp nhận lộ trình tập luyện do AI đề xuất (hoặc lộ trình fallback) và kích hoạt nó làm lộ trình luyện tập chính thức.
 **Input chính:** `workoutPlanId`
 **Output:** Giáo án đích chuyển từ `DRAFT` sang `ACTIVE`; giáo án `ACTIVE` cũ của hội viên (nếu có) chuyển sang `ARCHIVED`.
+
+**Hardening:** Meal item phải có food cụ thể và định lượng g/ml; calories/macros
+mỗi bữa là phần phân bổ từ `CalculatedTargets` của Backend. Workout Day có
+`recoveryDaysBeforeNext` từ 1 đến 3. Member hủy plan bằng archive có xác nhận;
+không chỉnh sửa inplace plan ACTIVE hoặc xóa lịch sử Workout Log.
+
+Member có thể chỉnh sửa các trường định lượng của Workout Plan Exercise thuộc
+chính mình qua endpoint update detail. Plan ACTIVE chỉ cho sửa detail chưa có log;
+detail đã phát sinh log phải giữ nguyên để bảo toàn lịch sử.
 **Business Rules liên quan:** BR-13 (Quyền sở hữu), BR-25 (Subscription hợp lệ), BR-26 (Vòng đời và tính duy nhất của giáo án ACTIVE).
 **Ghi chú kỹ thuật:** Thực hiện archive giáo án cũ và kích hoạt giáo án mới trong cùng transaction; không sử dụng trạng thái `INACTIVE`. Service khóa danh sách Workout Plan của Member và dùng `@Version` trên `WorkoutPlan`; xung đột khóa/version trả `CON-001` (HTTP 409).
 

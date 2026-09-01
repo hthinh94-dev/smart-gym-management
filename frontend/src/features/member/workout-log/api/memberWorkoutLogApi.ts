@@ -44,6 +44,7 @@ export function getWorkoutLogHistory(filters: WorkoutLogFilters) {
     const params: Record<string, string | number> = { page: filters.page, size: filters.size };
     if (filters.startDate) params.startDate = filters.startDate;
     if (filters.endDate) params.endDate = filters.endDate;
+    if (filters.exerciseId) params.exerciseId = filters.exerciseId;
     return request(() => httpClient.get("/member/workout-logs", { params }), isPage, "Phản hồi lịch sử nhật ký không đúng contract");
 }
 

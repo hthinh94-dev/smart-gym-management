@@ -97,13 +97,16 @@ public class WorkoutLogService {
 
     @Transactional(readOnly = true)
     public PageResponse<WorkoutLogResponse> history(AuthenticatedUserPrincipal principal, int page, int size,
-                                                      LocalDate startDate, LocalDate endDate) {
+                                                      LocalDate startDate, LocalDate endDate, Long exerciseId) {
         Long memberId = memberId(principal);
         accountStatusGuard.validateAccountStatusByUserId(memberId);
         if (startDate != null && endDate != null && startDate.isAfter(endDate)) {
             throw validation("dateRange", startDate + ".." + endDate, "startDate không được sau endDate.");
         }
-        return PageResponse.from(logRepository.findHistory(memberId, startDate, endDate,
+        if (exerciseId != null && exerciseId <= 0) {
+            throw validation("exerciseId", exerciseId, "exerciseId phải lớn hơn 0.");
+        }
+        return PageResponse.from(logRepository.findHistory(memberId, startDate, endDate, exerciseId,
                 PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "logDate").and(Sort.by(Sort.Direction.DESC, "id"))))
                 .map(this::toResponse));
     }

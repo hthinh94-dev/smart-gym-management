@@ -34,6 +34,7 @@ public class AiRecommendationSchemaValidator {
                 throw invalid("workout day numbers must be consecutive from 1 and ordered");
             }
             requireText(day.dayName(), 100, "dayName");
+            range(day.recoveryDaysBeforeNext(), 1, 3, "recoveryDaysBeforeNext");
             if (day.exercises() == null || day.exercises().isEmpty()) {
                 throw invalid("each workout day needs at least one exercise");
             }
@@ -91,6 +92,7 @@ public class AiRecommendationSchemaValidator {
             for (String food : meal.foods()) {
                 String normalized = food == null ? "" : food.toLowerCase(Locale.ROOT);
                 if (food == null || food.isBlank() || food.length() > 200
+                        || !food.matches("(?iu)^.+\\s-\\s\\d+(?:[.,]\\d+)?\\s*(g|ml|piece|serving)$")
                         || blocked.stream().anyMatch(normalized::contains)
                         || violatesDiet(normalized, preparation.profile().getDietaryPreference())) {
                     throw invalid("meal contains an unsafe or incompatible food");

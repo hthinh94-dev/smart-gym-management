@@ -26,6 +26,7 @@ import { RoleRoute } from "./routes/RoleRoute";
 import { getAuthenticatedHomePath } from "../features/auth/utils/authNavigation";
 import { NotificationsPage } from "../features/notifications/pages/NotificationsPage";
 import { AdminDashboardPage } from "../features/admin/statistics/pages/AdminDashboardPage";
+import { AdminPtAssignmentsPage } from "../features/admin/assignments/pages/AdminPtAssignmentsPage";
 
 function RootRedirect() {
     const { user, isRestoringSession } = useAuth();
@@ -38,6 +39,15 @@ function RootRedirect() {
     return <Navigate to="/login" replace />;
 }
 
+function NotificationRedirect() {
+    const { user, isRestoringSession } = useAuth();
+    if (isRestoringSession) return <AuthRouteLoading />;
+    if (!user) return <Navigate to="/login" replace />;
+    const path = user.role === "ROLE_ADMIN" ? "/admin/notifications"
+        : user.role === "ROLE_PT" ? "/pt/notifications" : "/member/notifications";
+    return <Navigate to={path} replace />;
+}
+
 export function AppRouter() {
     return (
         <Routes>
@@ -47,7 +57,7 @@ export function AppRouter() {
             </Route>
             <Route element={<ProtectedRoute />}>
                 <Route path="/exercises" element={<ExerciseLibraryPage />} />
-                <Route path="/notifications" element={<NotificationsPage />} />
+                <Route path="/notifications" element={<NotificationRedirect />} />
                 <Route element={<RoleRoute allowedRoles={["ROLE_MEMBER"]} />}>
                     <Route path="/member" element={<MemberLayout />}>
                         <Route index element={<MemberHomePage />} />
@@ -57,22 +67,29 @@ export function AppRouter() {
                         <Route path="subscription" element={<MemberSubscriptionPage />} />
                         <Route path="workout" element={<MemberWorkoutPlanPage />} />
                         <Route path="workout-log" element={<MemberWorkoutLogPage />} />
+                        <Route path="exercises" element={<ExerciseLibraryPage />} />
+                        <Route path="notifications" element={<NotificationsPage />} />
                     </Route>
                 </Route>
                 <Route element={<RoleRoute allowedRoles={["ROLE_PT"]} />}>
                     <Route path="/pt" element={<PtLayout />}>
                         <Route index element={<Navigate to="subscriptions/expiring" replace />} />
                         <Route path="subscriptions/expiring" element={<PtExpiringSubscriptionsPage />} />
+                        <Route path="exercises" element={<ExerciseLibraryPage />} />
+                        <Route path="notifications" element={<NotificationsPage />} />
                     </Route>
                 </Route>
                 <Route element={<RoleRoute allowedRoles={["ROLE_ADMIN"]} />}>
                     <Route path="/admin" element={<AdminLayout />}>
                         <Route index element={<AdminDashboardPage />} />
+                        <Route path="dashboard" element={<AdminDashboardPage />} />
                         <Route path="users" element={<AdminUsersPage />} />
                         <Route path="packages" element={<AdminPackagesPage />} />
                         <Route path="subscriptions" element={<AdminSubscriptionsPage />} />
                         <Route path="subscriptions/expiring" element={<ExpiringSubscriptionsPage />} />
                         <Route path="exercises" element={<AdminExercisesPage />} />
+                        <Route path="pt-assignments" element={<AdminPtAssignmentsPage />} />
+                        <Route path="notifications" element={<NotificationsPage />} />
                     </Route>
                 </Route>
             </Route>

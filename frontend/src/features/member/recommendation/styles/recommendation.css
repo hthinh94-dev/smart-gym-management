@@ -457,8 +457,9 @@
 
 .recommendation-disclaimer > p:not(.page-eyebrow) {
     margin: 14px 0 0;
-    color: #aebbd0;
-    font-size: 13px;
+    color: #f2f6fb;
+    font-size: 16px;
+    font-weight: 700;
     line-height: 1.6;
 }
 
@@ -482,6 +483,19 @@
 
 .recommendation-disclaimer-list p:last-child {
     border-right: 0;
+}
+
+.recommendation-safety-callout {
+    color: #ffb5b5 !important;
+    background: #3b202b;
+    font-weight: 900 !important;
+}
+
+.nutrition-target-label {
+    margin: 14px 0 0;
+    color: #c8ff62 !important;
+    font-size: 13px !important;
+    font-weight: 900;
 }
 
 @media (max-width: 1366px) {

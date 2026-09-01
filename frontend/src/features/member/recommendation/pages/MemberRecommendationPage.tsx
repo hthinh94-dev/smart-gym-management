@@ -9,6 +9,10 @@ import {
     RECOMMENDATION_GENERATE_TIMEOUT_MS,
     RECOMMENDATION_QUERY_KEY,
 } from "../api/memberRecommendationApi";
+import {
+    activateWorkoutPlan,
+    workoutPlanActivationErrorMessage,
+} from "../../workout/api/memberWorkoutPlanApi";
 import { RecommendationDisclaimer } from "../components/RecommendationDisclaimer";
 import { RecommendationLoadingState } from "../components/RecommendationLoadingState";
 import { RecommendationPreview } from "../components/RecommendationPreview";
@@ -78,6 +82,17 @@ export function MemberRecommendationPage() {
             queryClient.setQueryData(RECOMMENDATION_QUERY_KEY, recommendation);
         },
     });
+    const activationMutation = useMutation({
+        mutationFn: (workoutPlanId: number) => activateWorkoutPlan(workoutPlanId),
+        retry: false,
+        onSuccess: async () => {
+            await queryClient.invalidateQueries({ queryKey: ["member-current-workout-plan"] });
+            await queryClient.invalidateQueries({ queryKey: RECOMMENDATION_QUERY_KEY });
+            navigate("/member/workout", {
+                state: { activationSuccessMessage: "Đã chấp nhận giáo án thành công" },
+            });
+        },
+    });
     const recommendation = generateMutation.isError
         ? undefined
         : generateMutation.data ?? latestQuery.data;
@@ -96,6 +111,11 @@ export function MemberRecommendationPage() {
             : undefined);
     }
 
+    function acceptWorkoutPlan() {
+        if (!recommendation || recommendation.workoutPlanStatus !== "DRAFT" || activationMutation.isPending) return;
+        activationMutation.mutate(recommendation.workoutPlanId);
+    }
+
     return <main className="member-page recommendation-page" id="main-content">
         <header className="member-page-heading recommendation-page-heading">
             <div>
@@ -104,7 +124,7 @@ export function MemberRecommendationPage() {
                 <p>Hệ thống kiểm soát chỉ tiêu, bài tập phù hợp và điều kiện an toàn trước khi lưu lộ trình bản nháp</p>
             </div>
             <div className="recommendation-heading-actions">
-                <span className="recommendation-stage">Đề xuất M5</span>
+                <span className="recommendation-stage">Giáo án cá nhân hóa</span>
                 {recommendation && <button type="button" disabled={generateMutation.isPending} onClick={generate}>
                     {generateMutation.isPending ? "Đang tạo đề xuất" : "Tạo đề xuất mới"}
                 </button>}
@@ -125,7 +145,15 @@ export function MemberRecommendationPage() {
         {recommendation && !generateMutation.isPending && <>
             {recommendation.recommendationSource === "FALLBACK_TEMPLATE" && recommendation.warningCode
                 && <RecommendationWarning warningCode={recommendation.warningCode} />}
-            <RecommendationPreview recommendation={recommendation} onOpenWorkout={openWorkout} />
+            <RecommendationPreview
+                recommendation={recommendation}
+                onOpenWorkout={openWorkout}
+                onAcceptWorkoutPlan={acceptWorkoutPlan}
+                isAccepting={activationMutation.isPending}
+                activationError={activationMutation.isError
+                    ? workoutPlanActivationErrorMessage(activationMutation.error)
+                    : undefined}
+            />
         </>}
 
         <RecommendationDisclaimer />

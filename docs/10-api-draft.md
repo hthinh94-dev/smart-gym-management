@@ -460,6 +460,18 @@ exception parser hoặc tên class Java.
 
 ---
 
+### GET /api/v1/admin/packages
+**Mô tả:** Admin lấy toàn bộ gói tập, bao gồm cả gói đã ngừng hoạt động, để phục vụ màn hình quản trị. Response dùng DTO và có thêm `isActive`; không trả Entity.
+
+**Headers:**
+- `Authorization: Bearer <token>` (Role: ADMIN)
+
+**Response thành công:** HTTP `200 OK`, `data` là mảng `MembershipPackageResponse` sắp xếp theo dữ liệu hiện hành.
+
+**Lỗi:** thiếu/sai/hết hạn token trả `ACC-005`; sai role trả `AUTH-002`; Admin `LOCKED`/`DISABLED` trả `ACC-004`/`ACC-006`.
+
+---
+
 ### POST /api/v1/admin/packages
 **Mô tả:** Admin tạo gói tập mới. Mặc định `isActive = true`.
 
@@ -1847,6 +1859,34 @@ Trong giao diện Recommendation, nút **Chấp nhận giáo án** chỉ xuất 
 
 ---
 
+### PATCH /api/v1/member/workout-plans/{id}/archive
+**Mô tả:** Member chuyển giáo án `DRAFT` hoặc `ACTIVE` thuộc sở hữu của mình sang `ARCHIVED`. Owner lấy từ JWT principal; service khóa pessimistic bản ghi, không xóa Workout Day/Exercise/Recommendation/meal hoặc Workout Log và không tự tạo plan mới.
+
+**Response thành công (HTTP 200 OK):**
+```json
+{"success":true,"message":"Đã hủy giáo án thành công","data":{"workoutPlanId":301,"previousStatus":"ACTIVE","status":"ARCHIVED","archivedAt":"2026-08-31T10:00:00Z"}}
+```
+
+**Lỗi:** `VAL-001` khi đã ARCHIVED, `WRK-001` khi không tồn tại/không sở hữu, `ACC-005`, `ACC-004`, `ACC-006`, `AUTH-002`, `CON-001`.
+
+### PATCH /api/v1/member/workout-plans/{planId}/exercises/{detailId}
+**Mô tả:** Member cập nhật bài tập thuộc giáo án của chính mình. Request không
+nhận owner ID; Backend lấy Member từ JWT principal, khóa detail và yêu cầu
+Subscription ACTIVE. Plan `DRAFT` được sửa; plan `ACTIVE` chỉ được sửa detail
+chưa có Workout Log. Detail đã có lịch sử trả `VAL-001` với
+`historyProtected=true`. Không tạo Workout Day/Exercise mới và không sửa log cũ.
+
+**Request:**
+```json
+{"exerciseId":12,"plannedSets":4,"plannedReps":10,"plannedRpe":8,"restSeconds":120,"notes":"Controlled tempo"}
+```
+
+**Response thành công (HTTP 200 OK):** `data.exercise` chứa detail đã cập nhật
+và `updatedAt`; lỗi gồm `WRK-001`, `EXR-001`, `VAL-001`, `SUB-001`,
+`ACC-004`, `ACC-005`, `ACC-006` và `CON-001` theo ngữ cảnh.
+
+---
+
 ## 9. Workout Log API
 
 ### POST /api/v1/member/workout-logs
@@ -1985,6 +2025,7 @@ Trong giao diện Recommendation, nút **Chấp nhận giáo án** chỉ xuất 
 - `size` (Integer, mặc định 10)
 - `startDate` (String yyyy-MM-dd, tùy chọn)
 - `endDate` (String yyyy-MM-dd, tùy chọn)
+- `exerciseId` (Long, tùy chọn): chỉ lọc các log của exercise này; owner vẫn lấy từ JWT principal.
 
 **Response thành công (HTTP 200 OK):**
 ```json
@@ -2394,6 +2435,7 @@ Các ràng buộc NFR áp dụng chéo: NFR-01 cho API nội bộ; NFR-03 cho ph
 | `PUT /api/v1/member/profile` | FR-PROFILE-02, FR-PROFILE-03, FR-PROFILE-04, FR-PROGRESS-01, FR-PROGRESS-02 | UC-03 | BR-13, BR-22, BR-23 |
 | `GET /api/v1/packages` | FR-SUB-04 | UC-04 | — |
 | `POST /api/v1/admin/packages` | FR-SUB-01 | — | BR-03, BR-27 |
+| `GET /api/v1/admin/packages` | FR-SUB-01, FR-SUB-02, FR-SUB-03 | — | BR-03, BR-13 |
 | `PUT /api/v1/admin/packages/{id}` | FR-SUB-02 | — | BR-03, BR-27 |
 | `DELETE /api/v1/admin/packages/{id}` | FR-SUB-03 | — | BR-03, BR-05 |
 | `POST /api/v1/member/subscriptions` | FR-SUB-05 | UC-04 | BR-04, BR-05, BR-13, BR-25 |

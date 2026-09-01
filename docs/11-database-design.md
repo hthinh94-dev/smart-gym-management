@@ -2,7 +2,7 @@
 
 ## 1. Mục đích tài liệu
 
-Tài liệu này đặc tả thiết kế vật lý của cơ sở dữ liệu cho Hệ thống quản lý phòng gym thông minh trong phạm vi sản phẩm khả dụng tối thiểu. Baseline M1–M2 gồm 25 bảng vật lý; M2 bổ sung `member_fitness_goals` và M3 bổ sung `pt_member_assignments`, nên schema local hiện hành có 27 bảng. Tài liệu bao gồm kiểu dữ liệu, khóa chính, khóa ngoại, ràng buộc duy nhất, ràng buộc kiểm tra, trường auditing, chỉ mục, chiến lược bảo toàn lịch sử và sơ đồ quan hệ thực thể.
+Tài liệu này đặc tả thiết kế vật lý của cơ sở dữ liệu cho Hệ thống quản lý phòng gym thông minh trong phạm vi sản phẩm khả dụng tối thiểu. Baseline M1–M2 gồm 25 bảng vật lý; M2 bổ sung `member_fitness_goals`, M3 bổ sung `pt_member_assignments`, M6 bổ sung `notifications` và M7 bổ sung `role_transition_audits`, nên schema local hiện hành có 29 bảng. Tài liệu bao gồm kiểu dữ liệu, khóa chính, khóa ngoại, ràng buộc duy nhất, ràng buộc kiểm tra, trường auditing, chỉ mục, chiến lược bảo toàn lịch sử và sơ đồ quan hệ thực thể.
 
 Tài liệu là nguồn thiết kế cho:
 
@@ -33,7 +33,7 @@ Hệ thống tuân thủ 16 nguyên tắc sau:
 7. **Personal Trainer:** `ROLE_PT` có phạm vi M3 tối thiểu qua `pt_member_assignments`; PT chỉ đọc expiry của Member được phân công. Luồng Admin–Member, duyệt subscription và AI không phụ thuộc PT.
 8. **Enum:** Giá trị Enum được lưu bằng `VARCHAR` và ánh xạ bằng `EnumType.STRING` để tránh sai lệch khi thay đổi thứ tự Enum trong mã nguồn.
 9. **Thời gian:** `TIMESTAMP` lưu theo UTC. Trường `DATE` phục vụ nghiệp vụ được xác định theo timezone `Asia/Ho_Chi_Minh` trước khi lưu.
-10. **Auditing:** Cả 27 bảng vật lý hiện hành đều có `created_at` và `updated_at`. Trong mô hình đích, 17 bảng ánh xạ Entity dùng `BaseEntity` hoặc Java Persistence Auditing; source đến Ngày 19 đã hiện thực 9 Entity. Các bảng `@ElementCollection` không có lifecycle callback riêng nên MySQL điền timestamp bằng default/on-update trong cùng transaction với thao tác collection.
+10. **Auditing:** Cả 29 bảng vật lý hiện hành đều có `created_at` và `updated_at`. Source M7 có 19 Entity nghiệp vụ dùng `BaseEntity` hoặc Java Persistence Auditing. Các bảng `@ElementCollection` không có lifecycle callback riêng nên MySQL điền timestamp bằng default/on-update trong cùng transaction với thao tác collection.
 11. **Xóa mềm:** `membership_packages` và `exercises` dùng `is_active`; không xóa cứng master data đã được tham chiếu.
 12. **Bảo toàn lịch sử:** Subscription, renewal request, workout plan, workout log, body progress và AI recommendation không bị xóa lan truyền từ User hoặc master data.
 13. **Cascade có kiểm soát:** Chỉ dùng `ON DELETE CASCADE` cho bảng liên kết hoặc thành phần sở hữu hoàn toàn. Dữ liệu lịch sử dùng `ON DELETE RESTRICT`.
@@ -993,10 +993,10 @@ erDiagram
 
 File này được xem là hoàn thành khi thỏa mãn đồng thời:
 
-- Baseline có 25 bảng vật lý; schema local hiện hành có thêm `member_fitness_goals` và `pt_member_assignments` thành 27 bảng thuộc 8 nhóm nghiệp vụ.
+- Baseline có 25 bảng vật lý; schema local hiện hành có thêm `member_fitness_goals`, `pt_member_assignments`, `notifications` và `role_transition_audits` thành 29 bảng.
 - Mỗi bảng có khóa chính rõ ràng.
 - Mỗi quan hệ có khóa ngoại và hành vi xóa.
-- Cả 27 bảng hiện hành có `created_at`, `updated_at`.
+- Cả 29 bảng hiện hành có `created_at`, `updated_at`.
 - Không có `ROLE_GUEST`; PT chỉ có bảng ownership tối thiểu, không có module PT đầy đủ.
 - Có `account_status` phục vụ AccountStatusGuard.
 - Có sáu collection/link table Profile và bốn collection table Exercise.

@@ -1253,6 +1253,29 @@ a {
     border: 0;
 }
 
+.assignment-toolbar {
+    display: grid;
+    grid-template-columns: minmax(220px, 1fr) minmax(220px, 1fr) auto;
+    gap: 16px;
+    align-items: end;
+    margin: 22px 0;
+    padding: 18px 0;
+    border-top: 1px solid #344861;
+    border-bottom: 1px solid #344861;
+}
+
+.assignment-toolbar label { display: grid; gap: 7px; color: #b7c6d8; font-size: 13px; font-weight: 700; }
+.assignment-toolbar select { min-height: 42px; padding: 0 12px; color: #fff; background: #111e30; border: 1px solid #4b607c; }
+.assignment-toolbar button, .admin-assignments-page td button { min-height: 38px; padding: 0 14px; color: #fff; background: #ff572d; border: 1px solid #ff572d; cursor: pointer; }
+.assignment-toolbar button:disabled, .admin-assignments-page td button:disabled { opacity: .55; cursor: not-allowed; }
+.admin-assignments-page td > span, .admin-assignments-page td strong { display: block; }
+.admin-assignments-page td > span { margin-top: 4px; color: #91a3b9; font-size: 12px; }
+.admin-assignments-page .assignment-status { display: inline-flex; width: fit-content; margin: 0; padding: 5px 9px; border: 1px solid; font-size: 11px; font-weight: 900; }
+.admin-assignments-page .assignment-status.active { color: #bff5ca; background: #153b2d; border-color: #4bb97a; }
+.admin-assignments-page .assignment-status.inactive { color: #d4dce7; background: #273447; border-color: #65758a; }
+.admin-assignments-page th, .admin-assignments-page td { min-width: 130px; overflow-wrap: anywhere; }
+.admin-assignments-page th:last-child, .admin-assignments-page td:last-child { min-width: 145px; }
+
 .user-filters {
     display: grid;
     grid-template-columns: minmax(300px, 1fr) 190px 190px;

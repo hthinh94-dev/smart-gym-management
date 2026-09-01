@@ -32,7 +32,7 @@ export function WorkoutPlanHeader({ plan, label = "Giáo án hiện hành", onAc
             <p className="workout-plan-meta">{sourceLabels[plan.recommendationSource]}{plan.activatedAt ? ` · Kích hoạt ${formatActivatedAt(plan.activatedAt)}` : " · Đang chờ kích hoạt"}</p>
         </div>
         <div className="workout-header-actions">
-            <Link className="workout-library-link" to="/exercises">Xem thư viện bài tập</Link>
+            <Link className="workout-library-link" to="/member/exercises">Xem thư viện bài tập</Link>
             {canActivate && <button className="workout-activate-button" type="button" onClick={onActivate} disabled={isActivating}>Kích hoạt giáo án</button>}
         </div>
     </header>;

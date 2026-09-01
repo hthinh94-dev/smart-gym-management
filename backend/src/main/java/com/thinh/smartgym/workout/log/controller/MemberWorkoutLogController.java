@@ -73,8 +73,9 @@ public class MemberWorkoutLogController {
             @RequestParam(defaultValue = "0") @Min(0) int page,
             @RequestParam(defaultValue = "10") @Min(1) @Max(100) int size,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate startDate,
-            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate endDate) {
-        return ApiResponse.success("Lấy lịch sử nhật ký tập luyện thành công", service.history(principal, page, size, startDate, endDate));
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate endDate,
+            @RequestParam(required = false) @Min(1) Long exerciseId) {
+        return ApiResponse.success("Lấy lịch sử nhật ký tập luyện thành công", service.history(principal, page, size, startDate, endDate, exerciseId));
     }
 
     @GetMapping(value = "/exercises/{exerciseId}", produces = MediaType.APPLICATION_JSON_VALUE)

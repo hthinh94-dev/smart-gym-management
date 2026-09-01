@@ -17,9 +17,15 @@ function formatGeneratedAt(value: string) {
 export function RecommendationPreview({
     recommendation,
     onOpenWorkout,
+    onAcceptWorkoutPlan,
+    isAccepting = false,
+    activationError,
 }: {
     recommendation: MemberRecommendation;
     onOpenWorkout: () => void;
+    onAcceptWorkoutPlan?: () => void;
+    isAccepting?: boolean;
+    activationError?: string;
 }) {
     const plan = toWorkoutPlanPreview(recommendation);
     const targets = recommendation.calculatedTargets;
@@ -49,7 +55,16 @@ export function RecommendationPreview({
                 <button type="button" onClick={onOpenWorkout}>
                     {isDraft ? "Xem và kích hoạt giáo án" : "Mở trang giáo án"}
                 </button>
+                {isDraft && <button
+                    className="recommendation-accept-button"
+                    type="button"
+                    onClick={onAcceptWorkoutPlan}
+                    disabled={isAccepting}
+                >
+                    {isAccepting ? "Đang chấp nhận giáo án" : "Chấp nhận giáo án"}
+                </button>}
             </div>
+            {activationError && <p className="recommendation-activation-error" role="alert">{activationError}</p>}
         </section>
 
         <section className="recommendation-targets" aria-labelledby="recommendationTargetsTitle">

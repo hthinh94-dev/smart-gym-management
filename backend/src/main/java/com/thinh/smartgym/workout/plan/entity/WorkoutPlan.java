@@ -77,7 +77,8 @@ public class WorkoutPlan extends BaseEntity {
     @Column(name = "active_member_key", insertable = false, updatable = false)
     private Long activeMemberKey;
 
-    @OneToMany(mappedBy = "workoutPlan", cascade = CascadeType.ALL, orphanRemoval = true)
+    @OneToMany(mappedBy = "workoutPlan", fetch = FetchType.LAZY,
+            cascade = CascadeType.ALL, orphanRemoval = true)
     private Set<WorkoutDay> workoutDays = new LinkedHashSet<>();
 
     public WorkoutPlan(
@@ -109,8 +110,8 @@ public class WorkoutPlan extends BaseEntity {
     }
 
     public void archive() {
-        if (status != WorkoutPlanStatus.ACTIVE) {
-            throw new IllegalStateException("Only an ACTIVE workout plan can be archived");
+        if (status != WorkoutPlanStatus.ACTIVE && status != WorkoutPlanStatus.DRAFT) {
+            throw new IllegalStateException("Only a DRAFT or ACTIVE workout plan can be archived");
         }
         status = WorkoutPlanStatus.ARCHIVED;
     }

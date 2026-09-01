@@ -15,8 +15,8 @@ Mỗi sơ đồ phải truy vết được về đặc tả và mã nguồn hi�
 | Yêu cầu | 44 FR, 14 NFR, 30 mục Business Rule trong dải BR-01 đến BR-28 |
 | Use Case | 10 Use Case cốt lõi, mã UC-01 đến UC-10 |
 | API | 26 operation đã hiện thực dưới prefix `/api/v1` tại Ngày 19 |
-| Database | 27 bảng vật lý, 37 khóa ngoại, 19 unique constraints và 60 CHECK constraints |
-| ORM | Mô hình đích 17 Entity, 10 `@ElementCollection`, một Embeddable ID `UserRoleId`; source Ngày 19 đã hiện thực 9 Entity |
+| Database | 29 bảng vật lý qua Flyway V1-V17; ERD bổ sung Notification và Role Audit |
+| ORM | 19 Entity nghiệp vụ, 10 `@ElementCollection`, một Embeddable ID `UserRoleId` |
 | Kiến trúc | Modular Layered Monolith; React + TypeScript, Spring Boot 3.4.3, Java 21, MySQL 8 |
 | Bảo mật | JWT stateless, RBAC, `AccountStatusGuard`, ownership check và `SubscriptionGuard` theo từng lớp trách nhiệm |
 | AI | Backend tính chỉ số định lượng; AI chỉ tạo `workoutSchedule` và `nutritionPlan.mealStructure`; AI và fallback dùng chung hậu kiểm |
@@ -30,7 +30,7 @@ Nguồn đối chiếu chính gồm File 02 đến File 14, 11 Flyway Migration,
 3. Không thêm `ROLE_GUEST`, bảng Guest, module PT đầy đủ, payment gateway, refresh token, OAuth2, microservice, message broker hoặc trạng thái chưa được đặc tả. Phải thể hiện assignment/expiry PT tối thiểu đã có ở M3.
 4. Các sơ đồ thiết kế có thể thể hiện thành phần chưa hiện thực, nhưng caption phải ghi rõ đây là thiết kế mục tiêu. Sơ đồ triển khai chỉ chứa thành phần đã tồn tại trong mã nguồn tại thời điểm chụp minh chứng.
 5. Bản vẽ dùng connector vuông góc, hạn chế đường cắt nhau, font tối thiểu 9 pt khi xuất PDF và có chú giải cho màu, cardinality hoặc stereotype.
-6. Sơ đồ nhiều phần tử dùng trang ngang. ERD đầy đủ 27 bảng nên có một bản tổng quan trong chương chính và một bản chi tiết khổ lớn hoặc phụ lục để tên cột vẫn đọc được.
+6. Sơ đồ nhiều phần tử dùng trang ngang. ERD đầy đủ 29 bảng nên có một bản tổng quan trong chương chính và một bản chi tiết khổ lớn hoặc phụ lục để tên cột vẫn đọc được.
 7. Mỗi hình có caption, nguồn “Sinh viên tự tổng hợp từ đặc tả và mã nguồn dự án” và đoạn phân tích ngay sau hình; không chèn hình mà không giải thích.
 
 ## 4. Danh mục sơ đồ đề xuất
@@ -43,7 +43,7 @@ Nguồn đối chiếu chính gồm File 02 đến File 14, 11 Flyway Migration,
 | DG-04 | Hình 2.4. Quy trình tạo AI Recommendation và fallback | Mục 2.5.3 | Bắt buộc |
 | DG-06 | Hình 3.1. Kiến trúc container của hệ thống | Mục 3.1 | Bắt buộc |
 | DG-07 | Hình 3.2. Cấu trúc Modular Layered Monolith của Backend | Mục 3.1 | Nên có |
-| DG-09 | Hình 3.3. ERD vật lý của 27 bảng | Mục 3.2 | Bắt buộc |
+| DG-09 | Hình 3.3. ERD vật lý của 29 bảng | Mục 3.2 | Bắt buộc |
 | DG-10 | Hình 3.4. Mô hình ORM gồm Entity và Element Collection | Mục 3.3 | Nên có |
 | DG-08 | Hình 3.5. Luồng xử lý request qua các lớp bảo mật | Mục 3.5 | Bắt buộc |
 | DG-11 | Hình 3.6. Sơ đồ trạng thái Subscription và Renewal Request | Mục 3.6.1 | Bắt buộc |
@@ -267,11 +267,11 @@ Fallback phải đi qua cùng `AiResponseValidator`. Nếu fallback không an to
 
 **Ghi chú trạng thái:** đến hết Ngày 5, Guard đã có component và unit test nhưng chưa gắn vào endpoint nghiệp vụ. Hình trong Chương 3 mô tả thiết kế mục tiêu; Hình 4.1 chỉ mô tả lớp đã hiện thực.
 
-### 5.9. DG-09 – ERD vật lý 27 bảng
+### 5.9. DG-09 – ERD vật lý 29 bảng
 
 **Loại và bố cục:** Crow’s Foot ERD. Dùng màu hoặc swimlane nền theo tám phân hệ, không dùng màu để thay thế ký hiệu PK/FK/cardinality.
 
-**Tám nhóm và 27 bảng:**
+**Mười nhóm và 29 bảng:**
 
 | Nhóm | Bảng |
 |---|---|
@@ -283,8 +283,10 @@ Fallback phải đi qua cùng `AiResponseValidator`. Nếu fallback không an to
 | Workout Log | `workout_sessions`, `workout_logs` |
 | Progress | `body_progress` |
 | AI/Nutrition | `ai_recommendations`, `nutrition_meal_suggestions` |
+| Notification | `notifications` |
+| Role Audit | `role_transition_audits` |
 
-**Checklist 37 quan hệ:**
+**Checklist 38 quan hệ:**
 
 - Auth/Profile: hai FK của `user_roles`, một FK `member_profiles → users` và sáu FK collection/link → profile.
 - Membership/PT: bốn FK của `member_subscriptions`, bốn FK của `subscription_renewal_requests` và hai FK của `pt_member_assignments`.
@@ -292,6 +294,8 @@ Fallback phải đi qua cùng `AiResponseValidator`. Nếu fallback không an to
 - Workout: một FK plan → user, một FK day → plan, hai FK plan exercise, hai FK session và bốn FK log.
 - Progress: một FK `body_progress → users`.
 - AI/Nutrition: hai FK của `ai_recommendations` và một FK meal suggestion → recommendation.
+- Notification: một FK `notifications.recipient_user_id → users.id`; Role Audit
+  dùng snapshot ID và không tạo FK để ghi được failure khi target không tồn tại.
 
 **Quan hệ cần chú ý khi vẽ:**
 
@@ -303,10 +307,10 @@ Fallback phải đi qua cùng `AiResponseValidator`. Nếu fallback không an to
 
 **Hai bản xuất:**
 
-- Bản tổng quan trong Chương 3: đủ 27 bảng, PK/FK, trường trạng thái và unique key quan trọng.
-- Bản chi tiết khổ lớn hoặc phụ lục: toàn bộ cột, kiểu dữ liệu và 37 đường quan hệ theo Flyway.
+- Bản tổng quan trong Chương 3: đủ 29 bảng, PK/FK, trường trạng thái và unique key quan trọng.
+- Bản chi tiết khổ lớn hoặc phụ lục: toàn bộ cột, kiểu dữ liệu và quan hệ theo Flyway V1-V17.
 
-**Tiêu chí đạt:** 27 bảng, 37 quan hệ, không thừa hoặc thiếu bảng; không có Guest, PT chỉ có ownership tối thiểu; tên cột lấy trực tiếp từ V1–V11.
+**Tiêu chí đạt:** 29 bảng, không thừa hoặc thiếu bảng; không có Guest, PT chỉ có ownership tối thiểu; tên cột lấy trực tiếp từ V1–V17.
 
 ### 5.10. DG-10 – Mô hình ORM
 
@@ -400,7 +404,7 @@ Gia hạn cập nhật `endDate` của Subscription hiện hành, không tạo S
 
 - Tên hình và số mục khớp vị trí trong báo cáo.
 - Actor, Use Case, endpoint, error code, state, Entity và table name khớp workspace.
-- Use Case Diagram có đúng 10 Use Case cốt lõi; ERD có đúng 27 bảng và 37 quan hệ.
+- Use Case Diagram có đúng các Use Case cốt lõi; ERD có đúng 29 bảng và quan hệ hiện hành.
 - PT expiry được thể hiện như luồng hỗ trợ read-only, không biến thành bước bắt buộc; không tạo `ROLE_GUEST`.
 - AI không sở hữu calories, macro hoặc truy cập Database.
 - Subscription validity dùng biên `startDate <= currentDate < endDate`.
@@ -408,8 +412,8 @@ Gia hạn cập nhật `endDate` của Subscription hiện hành, không tạo S
 - Sơ đồ trạng thái không thêm enum ngoài Flyway.
 - Hình đọc được ở kích thước xuất PDF; connector không che chữ hoặc cắt qua node.
 - Nội dung thiết kế và nội dung đã hiện thực có chú thích khác nhau.
-- Baseline đã hiện thực vẫn là 27 bảng; DG-15 ghi rõ `notifications` là bảng
-  mục tiêu thứ 28, chưa có migration/source và không được tính vào kết quả test.
+- Schema hiện hành có 29 bảng; DG-15 thể hiện `notifications` đã có migration V16,
+  producer M7 và quan hệ `users 1-N notifications`.
 - Đoạn văn sau mỗi hình giải thích quyết định, ưu điểm, giới hạn và liên hệ với yêu cầu; không chỉ lặp lại nhãn trong hình.
 ## Addendum sơ đồ sau M3
 
@@ -417,11 +421,11 @@ Lifecycle cần có `PENDING -> CANCELLED` bởi Member/Admin và `ACTIVE -> CAN
 bởi Admin. Renewal là `PENDING -> PROCESSED | CANCELLED`; nhánh hủy lưu actor/time
 và không cập nhật `endDate`. Tất cả phép tính thời hạn dùng snapshot tháng.
 
-## Addendum Notification Center - sơ đồ thiết kế, chưa phải kết quả
+## Addendum Notification Center - source hiện thực M6/M7
 
 | ID | Sơ đồ | Nội dung bắt buộc |
 |---|---|---|
-| DG-15 | ERD Notification | `users 1-N notifications`, cột, FK, indexes và unique dedup key; chú thích bảng mục tiêu thứ 28 chưa migration |
+| DG-15 | ERD Notification | `users 1-N notifications`, cột, FK, indexes và unique dedup key từ V16 |
 | DG-16 | Renewal request -> Admin | Transaction commit -> event -> AFTER_COMMIT listener -> Admin notification |
 | DG-17 | Renewal approval -> Member | Approval commit -> listener -> Member notification -> bell polling |
 | DG-18 | PT assignment | Admin assign commit -> PT và Member notifications, đúng ownership |

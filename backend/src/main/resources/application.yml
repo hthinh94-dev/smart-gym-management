@@ -45,10 +45,10 @@ application:
     ai:
       enabled: ${AI_PROVIDER_ENABLED:false}
       provider: ${AI_PROVIDER:disabled}
-      base-url: ${AI_BASE_URL:}
-      model: ${AI_MODEL:}
+      base-url: ${GEMINI_BASE_URL:${AI_BASE_URL:https://generativelanguage.googleapis.com/v1beta/models}}
+      model: ${GEMINI_MODEL:${AI_MODEL:gemini-3.5-flash-lite}}
       timeout-ms: ${AI_TIMEOUT_MS:25000}
-      max-attempts: ${AI_MAX_ATTEMPTS:2}
+      max-attempts: ${AI_MAX_RETRIES:${AI_MAX_ATTEMPTS:2}}
       circuit-failure-threshold: ${AI_CIRCUIT_FAILURE_THRESHOLD:3}
       circuit-open-ms: ${AI_CIRCUIT_OPEN_MS:30000}
-      api-key: ${AI_API_KEY:}
+      api-key: ${GEMINI_API_KEY:${AI_API_KEY:}}

@@ -24,7 +24,7 @@
     flex-direction: column;
     gap: 8px;
     color: #b7c6d8;
-    font-size: 13px;
+    font-size: 14px;
     font-weight: 700;
 }
 
@@ -115,8 +115,32 @@
 
 .workout-log-filter-fields {
     display: grid;
-    grid-template-columns: repeat(2, minmax(170px, 220px));
+    grid-template-columns: repeat(3, minmax(170px, 220px));
     gap: 14px;
+}
+
+.workout-log-filter-fields select {
+    width: 100%;
+    min-height: 44px;
+    box-sizing: border-box;
+    padding: 10px 12px;
+    border: 1px solid #52657e;
+    border-radius: 4px;
+    color: #eaf0f7;
+    background: #0f1a2d;
+    font: inherit;
+}
+
+.workout-log-filter-fields select:focus {
+    outline: 2px solid #ff572d;
+    outline-offset: 2px;
+    border-color: #ff572d;
+}
+
+.workout-log-filter-fields select:disabled {
+    color: #8696aa;
+    background: #26364f;
+    cursor: not-allowed;
 }
 
 .workout-log-history-section {

@@ -60,7 +60,8 @@ public class RecommendationPersistenceService {
                     null
             );
             for (AiRecommendationResponse.WorkoutDay responseDay : suggestion.workoutSchedule()) {
-                WorkoutDay day = new WorkoutDay(plan, responseDay.dayNumber(), responseDay.dayName(), null);
+                WorkoutDay day = new WorkoutDay(plan, responseDay.dayNumber(), responseDay.dayName(),
+                        "Nghỉ " + responseDay.recoveryDaysBeforeNext() + " ngày trước buổi tập tiếp theo.");
                 plan.addWorkoutDay(day);
                 int order = 1;
                 for (AiRecommendationResponse.WorkoutExercise responseExercise : responseDay.exercises()) {

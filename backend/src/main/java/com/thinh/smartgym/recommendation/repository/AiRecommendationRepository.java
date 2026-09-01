@@ -15,4 +15,6 @@ public interface AiRecommendationRepository extends JpaRepository<AiRecommendati
             "mealSuggestions"
     })
     Optional<AiRecommendation> findTopByMember_IdOrderByCreatedAtDesc(Long memberId);
+
+    Optional<AiRecommendation> findByWorkoutPlan_Id(Long workoutPlanId);
 }

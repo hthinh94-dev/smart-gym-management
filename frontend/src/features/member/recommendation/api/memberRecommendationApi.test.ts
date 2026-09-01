@@ -29,6 +29,7 @@ const recommendation: MemberRecommendation = {
         workoutSchedule: [{
             dayNumber: 1,
             dayName: "Buổi 1: Đẩy",
+            recoveryDaysBeforeNext: 2,
             exercises: [{
                 exerciseId: 12,
                 exerciseName: "Dumbbell Bench Press",

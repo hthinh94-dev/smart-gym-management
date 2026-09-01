@@ -36,7 +36,14 @@ class RecommendationPromptBuilderTest {
                 .contains("\"foodAllergies\":[\"Peanuts\"]")
                 .contains("\"excludedFoods\":[\"Beef\"]")
                 .contains("Return exactly one raw JSON object")
-                .doesNotContain("```", "calculatedTargets", "apiKey", "Authorization", "JWT_SECRET", "2700");
+                .contains("exactly workoutDaysPerWeek workout days")
+                .contains("exactly mealsPerDay meals")
+                .contains("plannedRpe in 6..9")
+                .contains("Exclude every foodAllergies and excludedFoods item")
+                .contains("\"calculatedTargets\"")
+                .contains("recoveryDaysBeforeNext")
+                .contains("<quantity> g")
+                .doesNotContain("```", "apiKey", "Authorization", "JWT_SECRET");
     }
 
     @Test

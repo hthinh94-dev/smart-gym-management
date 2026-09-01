@@ -1247,8 +1247,9 @@ và full journey đã được nối với API tương ứng; chưa commit trong
 
 ### Notification Center foundation
 
-- [x] Thêm migration V16 và entity `Notification` với recipient, type, message,
-  target URL, `readAt` và deduplication key; chưa tích hợp producer.
+- [x] Tại thời điểm Ngày 34, thêm migration V16 và entity `Notification` với
+  recipient, type, message, target URL, `readAt` và deduplication key; producer
+  khi đó chưa tích hợp và đã được hoàn thiện trong M7.
 - [x] Thêm list phân trang, lọc `unreadOnly`, unread count, mark-read và read-all
   theo principal; Account Status Guard được gọi trước repository, sai owner trả
   `NOT-001`.
@@ -1257,7 +1258,8 @@ và full journey đã được nối với API tương ứng; chưa commit trong
   migration V16 trên MySQL local thành công.
 
 Frontend bell/dropdown/page và polling đã được nối trong cùng phạm vi Ngày 34;
-producer Membership/Renewal/PT assignment và expiry scheduler để Ngày 37.
+producer Membership/Renewal/PT assignment và expiry scheduler được để sang M7
+theo kế hoạch tại thời điểm Ngày 34.
 
 ## Ngày 35 — Hoàn thành source và tích hợp M6 (26/08/2026)
 
@@ -1276,9 +1278,10 @@ producer Membership/Renewal/PT assignment và expiry scheduler để Ngày 37.
   mức source; không sửa migration cũ, không thêm producer Notification trong Ngày 35.
 - [x] Sửa lệch contract frontend Workout Log: giữ đúng lỗi `EXR-001` khi xem lịch
   sử bài tập không tồn tại; bổ sung test hồi quy cho API client.
-- [ ] Targeted/full Backend test chưa thể chạy trong môi trường hiện tại vì Maven
-  không tải được Spring Boot parent POM từ Maven Central (`Permission denied`). Đây
-  là blocker môi trường, không được ghi nhận là test pass.
+- [x] Ghi nhận lịch sử tại thời điểm Ngày 35: targeted/full Backend test chưa thể
+  chạy vì Maven không tải được Spring Boot parent POM từ Maven Central
+  (`Permission denied`). Blocker môi trường này đã được gỡ ở Ngày 38; full Backend
+  sau đó đạt 565/565 và Flyway validate 17 migration.
 
 **Trạng thái Ngày 35:** Source backend M6 đã được rà soát và không phát hiện lỗi
 P0/P1 mới qua static review. M7 được phép bắt đầu từ Ngày 36 sau targeted test;
@@ -1305,11 +1308,11 @@ M7. Producer/scheduler Notification thực hiện trong M7.
 - [x] Backend Dockerfile hiện hữu đáp ứng multi-stage, Maven wrapper, non-root
   runtime và không chứa secret.
 - [x] Targeted Backend M7 đã chạy lại thành công trong Ngày 38; Flyway validate
-  17 migration và schema MySQL local ở V17. `docker-compose.yml` đã được tạo và
-  `docker compose config` pass; build/smoke container vẫn cần Docker daemon local.
+  17 migration và schema MySQL local ở V17. `docker-compose.yml` đã được tạo,
+  build/smoke container đã pass trên stack audit riêng.
 
-**Trạng thái:** Source và targeted test backend Ngày 36 đã hoàn thành; chưa
-commit. Docker smoke chỉ được tuyên bố sau khi build/up và kiểm tra health thực tế.
+**Trạng thái:** Source và targeted test backend Ngày 36 đã hoàn thành; Docker
+smoke đã pass. Full QA M4-M6 vẫn để Ngày 41 theo kế hoạch.
 
 ## Ngày 38 - Hoàn thiện source M7 tăng tốc
 
@@ -1324,8 +1327,47 @@ commit. Docker smoke chỉ được tuyên bố sau khi build/up và kiểm tra 
   MySQL local ở V17. Frontend Admin + Notification đạt **68/68**, Vite build pass.
 - [x] Docker Compose config và Postman JSON hợp lệ; Docker build/up/smoke và full
   Backend regression được kiểm tra riêng.
-- [x] Full Backend regression đạt **565/565**; full Frontend đạt **268/268** và
+- [x] Full Backend regression đạt **565/565**; full Frontend đạt **272/272** và
   production build pass. Integration Member -> PT đạt **6/6** trên MySQL.
 - [x] Docker build/up/smoke pass: MySQL và Backend healthy, Flyway áp dụng V1-V17
   trên schema sạch; frontend root cùng `/admin/users`, `/member/progress`,
   `/member/workout-log` đều trả 200 qua Nginx SPA fallback. Stack đã được hạ sạch.
+
+## Audit tổng thể M1-M7 sau Ngày 38
+
+- [x] Bổ sung frontend `/admin/pt-assignments` dùng API thật để list, tạo và ngừng
+  assignment; Notification target của Admin có route đích hợp lệ.
+- [x] Bổ sung Postman Admin Package CRUD; collection hiện có **119 request** và
+  metadata phản ánh phạm vi M1-M7.
+- [x] Đồng bộ Flyway, schema draft, ERD và tài liệu thành 29 bảng, 17 migration,
+  19 Entity nghiệp vụ và 50 operation Controller.
+- [x] Full Backend **565/565**, full Frontend **272/272**, Vite build và Docker
+  build/up/health/deep-link smoke pass. `git diff --check` pass.
+- [x] Nâng React Router lên 7.18.3; production `npm audit` còn 0 vulnerability và
+  Notification navigation chặn URL ngoài, protocol-relative cùng backslash.
+- [x] Thêm [M7 Local QA Data Setup](./m7-local-qa-data-setup.md) làm checklist
+  chuẩn bị tài khoản/dữ liệu local; không chứa credential hoặc token thật.
+
+## Hardening giao diện và nghiệp vụ trước Full Local QA
+
+- [x] Sửa direct route `/admin/dashboard` và giữ Exercise Library trong layout Member/PT/Admin.
+- [x] Giữ trang Notification trong layout theo role tại `/member/notifications`,
+  `/pt/notifications`, `/admin/notifications`; route cũ `/notifications` redirect an toàn.
+- [x] Thêm filter `exerciseId` owner-scoped cho Workout Log, kết hợp date/pagination.
+- [x] Recommendation bắt buộc food có định lượng; Backend phân bổ target dinh dưỡng và hậu kiểm recovery 1..3 ngày.
+- [x] Thêm flow Member archive plan DRAFT/ACTIVE bằng locking; không delete, không sửa log và không tự tạo plan mới.
+- [x] Postman bổ sung request archive và update detail; collection hiện hành có 120 request.
+- [x] Full Backend regression sau hardening đạt **581/581**; full Frontend đạt
+  **278/278**, Vite production build và `npm audit --omit=dev` đạt. Manual localhost
+  và AI provider mock được người dùng xác nhận; không tạo folder evidence mới.
+- [x] Bổ sung update Workout Plan Exercise có ownership/locking/history protection;
+  Backend targeted sau thay đổi đạt **120/120** và Frontend targeted đạt **63/63**.
+- [x] Full Backend regression sau update detail đạt **581/581**; không phát hiện
+  regression ở M1-M7.
+- [x] Docker QA 01/09: `docker compose build` và `up -d` pass; MySQL/Backend healthy,
+  Flyway validate V1-V17, Nginx SPA root/deep-link HTTP 200, Backend và Frontend
+  chạy non-root. Stack được dừng bằng `docker compose down`.
+- [~] Newman QA 01/09: Auth/RBAC đạt 21 request/22 assertion; Profile/Progress/
+  Package/Subscription đạt 17 request/17 assertion trên fixture sạch. Full collection
+  120 request cần fixture độc lập và được chủ dự án chấp nhận bỏ qua trong Release
+  Preparation; kết quả targeted không được ghi thành full-run PASS.

@@ -5,6 +5,7 @@
     {
       "dayNumber": 1,
       "dayName": "Day 1",
+      "recoveryDaysBeforeNext": 2,
       "exercises": [
         {
           "exerciseId": 1,

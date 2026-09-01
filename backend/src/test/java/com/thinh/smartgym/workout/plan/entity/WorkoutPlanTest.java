@@ -72,7 +72,8 @@ class WorkoutPlanTest {
                 null, WorkoutPlanStatus.ACTIVE, WorkoutPlanSource.MANUAL,
                 Instant.parse("2026-08-15T03:00:00Z"));
 
-        assertThatThrownBy(() -> draft.archive()).isInstanceOf(IllegalStateException.class);
+        draft.archive();
+        assertThat(draft.getStatus()).isEqualTo(WorkoutPlanStatus.ARCHIVED);
         assertThatThrownBy(() -> active.activate(Instant.now())).isInstanceOf(IllegalStateException.class);
     }
 

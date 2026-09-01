@@ -37,7 +37,8 @@ export function MemberLayout() {
                     <NavLink to="/member/subscription" className={({ isActive }) => isActive ? "active" : ""}>Gói tập</NavLink>
                     <NavLink to="/member/workout" className={({ isActive }) => isActive ? "active" : ""}>Giáo án</NavLink>
                     <NavLink to="/member/workout-log" className={({ isActive }) => isActive ? "active" : ""}>Nhật ký tập</NavLink>
-                    <NavLink to="/exercises" className={({ isActive }) => isActive ? "active" : ""}>Bài tập</NavLink>
+                    <NavLink to="/member/exercises" className={({ isActive }) => isActive ? "active" : ""}>Bài tập</NavLink>
+                    <NavLink to="/member/notifications" className={({ isActive }) => isActive ? "active" : ""}>Thông báo</NavLink>
                 </nav>
 
                 <div className="member-session">

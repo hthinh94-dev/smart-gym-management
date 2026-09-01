@@ -29,6 +29,9 @@ export function AdminLayout() {
 
                 <nav className="admin-nav" aria-label="Điều hướng quản trị">
                     <span className="admin-nav-label">Vận hành</span>
+                    <NavLink end to="/admin/dashboard" className={({ isActive }) => isActive ? "active" : ""}>
+                        Tổng quan
+                    </NavLink>
                     <NavLink to="/admin/users" className={({ isActive }) => isActive ? "active" : ""}>
                         Quản lý tài khoản
                     </NavLink>
@@ -44,7 +47,13 @@ export function AdminLayout() {
                     <NavLink to="/admin/exercises" className={({ isActive }) => isActive ? "active" : ""}>
                         Quản lý bài tập
                     </NavLink>
-                    <NavLink to="/exercises" className={({ isActive }) => isActive ? "active" : ""}>
+                    <NavLink to="/admin/pt-assignments" className={({ isActive }) => isActive ? "active" : ""}>
+                        Phân công PT
+                    </NavLink>
+                    <NavLink to="/admin/notifications" className={({ isActive }) => isActive ? "active" : ""}>
+                        Thông báo
+                    </NavLink>
+                    <NavLink to="/admin/exercises" className={({ isActive }) => isActive ? "active" : ""}>
                         Thư viện bài tập
                     </NavLink>
                 </nav>
