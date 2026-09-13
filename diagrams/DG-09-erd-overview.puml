@@ -1,0 +1,191 @@
+@startuml
+title Hinh 3.3. ERD tong quan cua 29 bang vat ly
+
+left to right direction
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam dpi 120
+skinparam defaultFontName Arial
+skinparam defaultFontSize 10
+skinparam ArrowColor #52606D
+skinparam linetype ortho
+skinparam packageStyle rectangle
+
+package "Auth and M7" #E8F1FF {
+  entity users {
+    * id <<PK>>
+  }
+  entity roles {
+    * id <<PK>>
+  }
+  entity user_roles {
+    * user_id <<PK,FK>>
+    * role_id <<PK,FK>>
+  }
+  entity role_transition_audits {
+    * id <<PK>>
+    .. actor_user_id <<FK>>
+    .. target_user_id <<FK>>
+  }
+}
+package "Member Profile" #EAF8EE {
+  entity member_profiles {
+    * id <<PK>>
+    .. user_id <<FK>>
+  }
+  entity member_available_equipment {
+    * member_profile_id <<PK,FK>>
+    * equipment <<PK>>
+  }
+  entity member_target_muscle_groups {
+    * member_profile_id <<PK,FK>>
+    * muscle_group <<PK>>
+  }
+  entity member_injury_constraints {
+    * member_profile_id <<PK,FK>>
+    * constraint_tag <<PK>>
+  }
+  entity member_food_allergies {
+    * member_profile_id <<PK,FK>>
+    * allergy_name <<PK>>
+  }
+  entity member_excluded_foods {
+    * member_profile_id <<PK,FK>>
+    * food_name <<PK>>
+  }
+  entity member_fitness_goals {
+    * member_profile_id <<PK,FK>>
+    * fitness_goal <<PK>>
+  }
+}
+package "Membership" #FFF0ED {
+  entity membership_packages {
+    * id <<PK>>
+  }
+  entity member_subscriptions {
+    * id <<PK>>
+    .. member_id <<FK>>
+    .. package_id <<FK>>
+  }
+  entity subscription_renewal_requests {
+    * id <<PK>>
+    .. member_id <<FK>>
+    .. active_subscription_id <<FK>>
+    .. package_id <<FK>>
+  }
+}
+package "Exercise" #E8F8F7 {
+  entity exercises {
+    * id <<PK>>
+  }
+  entity exercise_secondary_muscles {
+    * exercise_id <<PK,FK>>
+    * muscle_group <<PK>>
+  }
+  entity exercise_equipment {
+    * exercise_id <<PK,FK>>
+    * equipment <<PK>>
+  }
+  entity exercise_target_body_regions {
+    * exercise_id <<PK,FK>>
+    * body_region <<PK>>
+  }
+  entity exercise_contraindication_tags {
+    * exercise_id <<PK,FK>>
+    * contraindication_tag <<PK>>
+  }
+}
+package "Workout and AI" #FFF6DD {
+  entity workout_plans {
+    * id <<PK>>
+    .. member_id <<FK>>
+  }
+  entity workout_days {
+    * id <<PK>>
+    .. workout_plan_id <<FK>>
+  }
+  entity workout_plan_exercises {
+    * id <<PK>>
+    .. workout_day_id <<FK>>
+    .. exercise_id <<FK>>
+  }
+  entity workout_sessions {
+    * id <<PK>>
+    .. member_id <<FK>>
+    .. workout_day_id <<FK>>
+  }
+  entity workout_logs {
+    * id <<PK>>
+    .. member_id <<FK>>
+    .. workout_plan_exercise_id <<FK>>
+    .. exercise_id <<FK>>
+  }
+  entity ai_recommendations {
+    * id <<PK>>
+    .. member_id <<FK>>
+    .. workout_plan_id <<FK>>
+  }
+  entity nutrition_meal_suggestions {
+    * id <<PK>>
+    .. recommendation_id <<FK>>
+  }
+  entity body_progress {
+    * id <<PK>>
+    .. member_id <<FK>>
+  }
+}
+package "PT and Notification" #F4F4F5 {
+  entity pt_member_assignments {
+    * id <<PK>>
+    .. pt_user_id <<FK>>
+    .. member_user_id <<FK>>
+  }
+  entity notifications {
+    * id <<PK>>
+    .. recipient_user_id <<FK>>
+  }
+}
+
+users ||--o{ user_roles
+roles ||--o{ user_roles
+users ||--o| member_profiles
+member_profiles ||--o{ member_available_equipment
+member_profiles ||--o{ member_target_muscle_groups
+member_profiles ||--o{ member_injury_constraints
+member_profiles ||--o{ member_food_allergies
+member_profiles ||--o{ member_excluded_foods
+member_profiles ||--o{ member_fitness_goals
+users ||--o{ member_subscriptions
+membership_packages ||--o{ member_subscriptions
+users ||--o{ subscription_renewal_requests
+member_subscriptions ||--o{ subscription_renewal_requests
+membership_packages ||--o{ subscription_renewal_requests
+exercises ||--o{ exercise_secondary_muscles
+exercises ||--o{ exercise_equipment
+exercises ||--o{ exercise_target_body_regions
+exercises ||--o{ exercise_contraindication_tags
+users ||--o{ workout_plans
+workout_plans ||--o{ workout_days
+workout_days ||--o{ workout_plan_exercises
+exercises ||--o{ workout_plan_exercises
+users ||--o{ workout_sessions
+workout_days ||--o{ workout_sessions
+workout_sessions ||--o{ workout_logs
+users ||--o{ workout_logs
+workout_plan_exercises ||--o{ workout_logs
+exercises ||--o{ workout_logs
+users ||--o{ ai_recommendations
+workout_plans ||--o| ai_recommendations
+ai_recommendations ||--o{ nutrition_meal_suggestions
+users ||--o{ body_progress
+users ||--o{ pt_member_assignments : pt
+users ||--o{ pt_member_assignments : member
+users ||--o{ notifications
+users ||--o{ role_transition_audits : actor
+users ||--o{ role_transition_audits : target
+
+legend bottom
+  * PK = Primary Key; FK = Foreign Key.
+  29 bang duoc tao/quan ly boi Flyway V1-V17.
+endlegend
+@enduml

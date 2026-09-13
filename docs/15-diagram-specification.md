@@ -21,7 +21,7 @@ Mỗi sơ đồ phải truy vết được về đặc tả và mã nguồn hi�
 | Bảo mật | JWT stateless, RBAC, `AccountStatusGuard`, ownership check và `SubscriptionGuard` theo từng lớp trách nhiệm |
 | AI | Backend tính chỉ số định lượng; AI chỉ tạo `workoutSchedule` và `nutritionPlan.mealStructure`; AI và fallback dùng chung hậu kiểm |
 
-Nguồn đối chiếu chính gồm File 02 đến File 14, 11 Flyway Migration, `diagrams/erd-gym-management.mmd` và mã nguồn Backend hiện có.
+Nguồn đối chiếu chính gồm File 01 đến File 15, 17 Flyway Migration, `diagrams/erd-gym-management.mmd`, mã nguồn Backend/Frontend hiện có, OpenAPI và Postman collection.
 
 ## 3. Nguyên tắc trình bày
 
@@ -51,6 +51,13 @@ Nguồn đối chiếu chính gồm File 02 đến File 14, 11 Flyway Migration,
 | DG-05 | Hình 3.8. Sitemap logic của hệ thống Web | Mục 3.7 | Bắt buộc |
 | DG-13 | Hình 4.1. Quan hệ thành phần Auth và Security đã hiện thực | Mục 4.2–4.3 | Nên có |
 | DG-14 | Hình 4.2. Sơ đồ triển khai Docker Compose | Chương 4 sau M7 | Bắt buộc khi đã triển khai |
+| DG-15 | Hình bổ sung. ERD Notification Center | Chương 3 hoặc phụ lục | Nên có |
+| DG-16 | Hình bổ sung. Renewal Request đến Admin Notification | Chương 3 hoặc phụ lục | Nên có |
+| DG-17 | Hình bổ sung. Renewal Approval đến Member Notification | Chương 3 hoặc phụ lục | Nên có |
+| DG-18 | Hình bổ sung. PT Assignment Notification | Chương 3 hoặc phụ lục | Nên có |
+| DG-19 | Hình bổ sung. Expiry Notification Producer | Chương 3 hoặc phụ lục | Nên có |
+| DG-20 | Hình bổ sung. Kiến trúc Notification Center | Chương 3 hoặc phụ lục | Nên có |
+| DG-21 | Hình bổ sung. Chuyển Member sang PT | Chương 3 hoặc phụ lục | Nên có |
 
 ## 5. Đặc tả chi tiết từng sơ đồ
 
@@ -80,9 +87,9 @@ Nguồn đối chiếu chính gồm File 02 đến File 14, 11 Flyway Migration,
 | UC-09 | Xem tiến độ tập luyện | Member |
 | UC-10 | Khóa hoặc mở khóa tài khoản | Admin |
 
-Không tách các FR hỗ trợ thành Use Case mới trong hình này. `GET /users/me`, xem Package, xem Exercise và số liệu Admin được ghi chú là chức năng hỗ trợ nếu cần, không làm thay đổi baseline 10 Use Case.
+PT là vai trò mở rộng M3 read-only và được mô tả trong các sơ đồ bổ sung về PT assignment/expiry; không đưa PT vào Use Case Diagram chính. Không tách các FR hỗ trợ (như `GET /users/me`, số liệu Admin) thành Use Case mới trong hình này.
 
-**Tiêu chí đạt:** đúng bốn Actor, đúng 10 ellipse có mã UC, không có PT và không có chức năng thanh toán thật.
+**Tiêu chí đạt:** đúng bốn Actor (Guest, Member, Admin, AI Provider), đúng 10 ellipse có mã UC, không có PT và không có chức năng thanh toán thật.
 
 ### 5.2. DG-02 – User Journey của Member
 
@@ -318,11 +325,11 @@ Fallback phải đi qua cùng `AiResponseValidator`. Nếu fallback không an to
 
 **Thành phần chung:** `BaseEntity` là abstract mapped superclass với `createdAt`, `updatedAt`; `UserRoleId` là `Embeddable`.
 
-**Mười bảy Entity trong mô hình đích:** `User`, `Role`, `UserRole`, `MemberProfile`, `MembershipPackage`, `MemberSubscription`, `SubscriptionRenewalRequest`, `PtMemberAssignment`, `Exercise`, `WorkoutPlan`, `WorkoutDay`, `WorkoutPlanExercise`, `WorkoutSession`, `WorkoutLog`, `BodyProgress`, `AiRecommendation`, `NutritionMealSuggestion`.
+**Mười chín Entity hiện có trong source:** `User`, `Role`, `UserRole`, `RoleTransitionAudit`, `MemberProfile`, `MembershipPackage`, `MemberSubscription`, `SubscriptionRenewalRequest`, `PtMemberAssignment`, `Exercise`, `WorkoutPlan`, `WorkoutDay`, `WorkoutPlanExercise`, `WorkoutSession`, `WorkoutLog`, `BodyProgress`, `AiRecommendation`, `NutritionMealSuggestion`, `Notification`.
 
 **Mười Element Collection:** sáu collection của `MemberProfile`, gồm `member_fitness_goals`, và bốn collection của `Exercise`; dùng stereotype `ElementCollection`, không vẽ thành Entity có lifecycle riêng.
 
-**Ký hiệu trạng thái hiện thực:** chín Entity `User`, `Role`, `UserRole`, `MemberProfile`, `MembershipPackage`, `MemberSubscription`, `SubscriptionRenewalRequest`, `PtMemberAssignment`, `BodyProgress` cùng `UserRoleId` được đánh dấu “Implemented”. Tám Entity Exercise/Workout/AI còn lại đánh dấu “Designed”. Cách thể hiện này ngăn nhầm lẫn giữa File 12 và mã nguồn đến Ngày 19.
+**Ký hiệu trạng thái hiện thực:** DG-10 phản ánh 19 Entity hiện có trong source, gồm `RoleTransitionAudit` và `Notification` được bổ sung ở M7. Các collection metadata của `MemberProfile` và `Exercise` được thể hiện là `ElementCollection`, không có lifecycle Entity độc lập.
 
 **Chiến lược quan hệ:** mặc định LAZY; `UserRole` dùng `EmbeddedId` và `MapsId`; chỉ cascade remove với thành phần phụ thuộc hoàn toàn; dữ liệu lịch sử không cascade remove từ User, Package hoặc Exercise.
 

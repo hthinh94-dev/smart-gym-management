@@ -1,0 +1,36 @@
+@startuml
+title Hinh bo sung. Expiry Notification Producer
+
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam dpi 150
+skinparam defaultFontName Arial
+skinparam defaultFontSize 11
+skinparam ArrowColor #52606D
+skinparam activity {
+  BackgroundColor #F8FAFC
+  BorderColor #64748B
+  DiamondBackgroundColor #FFF6DD
+  DiamondBorderColor #D97706
+}
+
+start
+:Business Clock scheduler;
+:Lay ngay hien tai theo Asia/Ho_Chi_Minh;
+:Doc Subscription ACTIVE;
+:Tinh days = endDate - currentDate;
+if (Dung moc nhac hoac da het han?) then (Co)
+  :Xac dinh NotificationType;
+  :Xac dinh Member va Admin active;
+  :Tim PT co assignment ACTIVE;
+  :Tao deduplication_key theo subscription, type, milestone, recipient;
+  if (Dedup key da ton tai?) then (Co)
+    :No-op;
+  else (Chua co)
+    :Insert Notification cho recipient hop le;
+  endif
+else (Khong)
+  :Khong tao notification;
+endif
+stop
+@enduml

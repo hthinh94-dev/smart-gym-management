@@ -1,0 +1,58 @@
+@startuml
+title Hình 3.13. Sequence Diagram Admin chuyển Member thành PT (Role Transition & Token Version)
+
+autonumber
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam dpi 150
+skinparam defaultFontName Arial
+skinparam defaultFontSize 11
+skinparam ArrowColor #52606D
+skinparam sequence {
+  ParticipantBorderColor #64748B
+  ParticipantBackgroundColor #F8FAFC
+  LifeLineBorderColor #94A3B8
+}
+
+actor "Quản trị viên (Admin)" as ADMIN
+actor "Người dùng đích\n(Member -> PT)" as TARGET
+participant "AdminUserController" as CONTROLLER
+participant "RoleTransitionService" as SERVICE
+participant "AccountStatusGuard" as STATUS
+participant "UserRepository" as USERS
+participant "RoleRepository" as ROLES
+participant "RoleTransitionAuditService" as AUDIT
+participant "RoleTransitionAuditRepository" as AUDIT_REPO
+participant "JwtService / Auth" as JWT
+
+ADMIN -> CONTROLLER : PATCH /api/v1/admin/users/{id}/role (targetRole = ROLE_PT)
+CONTROLLER -> SERVICE : Yêu cầu chuyển role sang ROLE_PT
+SERVICE -> STATUS : Kiểm tra Admin hiện hành (ACTIVE + ROLE_ADMIN)
+STATUS --> SERVICE : Hợp lệ
+SERVICE -> USERS : Khóa bi quan và nạp Member đích
+SERVICE -> ROLES : Nạp Role ROLE_PT
+alt Target không hợp lệ hoặc sai role
+  SERVICE -> AUDIT : Ghi nhận chuyển đổi thất bại
+  AUDIT -> AUDIT_REPO : Lưu RoleTransitionAudit (result = FAILED)
+  SERVICE --> ADMIN : Trả mã lỗi VAL-001 hoặc ACC-006
+else Member đích hợp lệ (ACTIVE)
+  SERVICE -> USERS : Cập nhật sang ROLE_PT và tăng role_version (+1)
+  SERVICE -> AUDIT : Ghi nhận chuyển đổi thành công
+  AUDIT -> AUDIT_REPO : Lưu RoleTransitionAudit (result = SUCCESS)
+  SERVICE --> ADMIN : HTTP 200 OK (Chuyển đổi thành công)
+end
+
+== Cơ chế vô hiệu hóa JWT Token cũ và Đăng nhập lại với Role PT ==
+
+TARGET -> JWT : Gửi request với JWT cũ
+JWT --> TARGET : Từ chối truy cập do role_version không khớp (ACC-005)
+TARGET -> JWT : Đăng nhập lại với Email & Mật khẩu
+JWT --> TARGET : Cấp JWT Access Token mới chứa ROLE_PT và role_version mới
+TARGET -> CONTROLLER : Truy cập trang Huấn luyện viên (/pt/subscriptions/expiring)
+CONTROLLER --> TARGET : Cho phép truy cập dữ liệu PT phụ trách (HTTP 200)
+
+note over ADMIN,TARGET
+  Quy tắc bảo mật: Không tạo User mới, không xóa Profile/Workout History cũ,
+  không tự động tạo assignment và không bao giờ cấp nhầm ROLE_ADMIN.
+end note
+@enduml

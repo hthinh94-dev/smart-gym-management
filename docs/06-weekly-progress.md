@@ -874,7 +874,7 @@ feature trước khi deploy và smoke test hoàn tất.
 - [x] Chuẩn bị cấu hình Render/Vercel/Aiven và push branch
   `chore/day-21-deploy-gate-1`.
 - [x] Chạy lại local gate: Backend **382/382**, Frontend **165/165**, Vite build
-  pass; lưu bảy ảnh localhost tại `docs/evidence/m3/`.
+  pass; minh chứng localhost do chủ dự án tự quản lý ngoài repository.
 - [x] Frontend root trên Vercel trả HTTP 200; Backend Render health, package API
   và OpenAPI trả HTTP 200.
 - [x] CORS cho đúng origin Vercel trả allow-origin chính xác; origin ngoài
@@ -902,8 +902,8 @@ phạm vi nghiệm thu; kết quả deploy được ghi bằng URL và smoke-tes
 - [x] Backend **382/382**, Frontend **165/165**, production build pass.
 - [x] Bổ sung integration test MySQL cho hủy đồng thời, rollback hủy thất bại
   và xác nhận record CANCELLED không chặn yêu cầu PENDING mới.
-- [x] Người dùng chạy nghiệm thu thủ công Postman và localhost theo
-  `docs/post-m3-manual-test-guide.md`.
+- [x] Người dùng chạy nghiệm thu thủ công Postman và localhost theo kịch bản QA
+  do chủ dự án tự quản lý ngoài repository.
 - [x] Postman thêm folder `Post-M3 - Months and Cancellation`.
 
 ## Kế hoạch Notification Center sau M3 (12/08/2026)
@@ -1340,13 +1340,13 @@ smoke đã pass. Full QA M4-M6 vẫn để Ngày 41 theo kế hoạch.
 - [x] Bổ sung Postman Admin Package CRUD; collection hiện có **119 request** và
   metadata phản ánh phạm vi M1-M7.
 - [x] Đồng bộ Flyway, schema draft, ERD và tài liệu thành 29 bảng, 17 migration,
-  19 Entity nghiệp vụ và 50 operation Controller.
+  19 Entity nghiệp vụ và 51 operation Controller.
 - [x] Full Backend **565/565**, full Frontend **272/272**, Vite build và Docker
   build/up/health/deep-link smoke pass. `git diff --check` pass.
 - [x] Nâng React Router lên 7.18.3; production `npm audit` còn 0 vulnerability và
   Notification navigation chặn URL ngoài, protocol-relative cùng backslash.
-- [x] Thêm [M7 Local QA Data Setup](./m7-local-qa-data-setup.md) làm checklist
-  chuẩn bị tài khoản/dữ liệu local; không chứa credential hoặc token thật.
+- [x] Checklist chuẩn bị tài khoản/dữ liệu M7 được chủ dự án tự quản lý local;
+  không đưa credential hoặc token thật vào repository.
 
 ## Hardening giao diện và nghiệp vụ trước Full Local QA
 

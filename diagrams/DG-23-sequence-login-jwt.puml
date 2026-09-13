@@ -1,0 +1,81 @@
+@startuml
+title Hình 3.6. Sequence Diagram Login và phát hành JWT
+
+autonumber
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam dpi 150
+skinparam defaultFontName Arial
+skinparam defaultFontSize 11
+skinparam ArrowColor #52606D
+skinparam sequence {
+  ParticipantBorderColor #64748B
+  ParticipantBackgroundColor #F8FAFC
+  LifeLineBorderColor #94A3B8
+}
+
+actor "Người dùng (User)" as USER
+participant "Trình duyệt (Browser)" as BROWSER
+participant "AuthController" as CONTROLLER
+participant "AuthService" as SERVICE
+participant "AuthenticationManager" as AUTH_MGR
+participant "CustomUserDetailsService" as DETAILS
+participant "UserRepository" as USERS
+participant "PasswordEncoder (BCrypt)" as BCRYPT
+participant "JwtService" as JWT
+database "MySQL" as DB
+
+USER -> BROWSER : Nhập Email và Mật khẩu
+BROWSER -> CONTROLLER : POST /api/v1/auth/login (LoginRequest)
+CONTROLLER -> SERVICE : login(LoginRequest)
+
+SERVICE -> SERVICE : Chuẩn hóa email (trim, lowercase)
+SERVICE -> AUTH_MGR : authenticate(UsernamePasswordAuthenticationToken)
+
+AUTH_MGR -> DETAILS : loadUserByUsername(email)
+DETAILS -> USERS : findByEmailWithRolesIgnoreCase(email)
+USERS -> DB : SELECT u, r FROM users u JOIN user_roles...
+DB --> USERS : User record
+USERS --> DETAILS : User entity
+
+alt Người dùng không tồn tại
+  DETAILS --> AUTH_MGR : UsernameNotFoundException
+  AUTH_MGR --> SERVICE : BadCredentialsException
+  SERVICE --> CONTROLLER : 401 Unauthorized (ACC-007)
+  CONTROLLER --> BROWSER : "Email hoặc mật khẩu không chính xác"
+else Người dùng tồn tại
+  DETAILS --> AUTH_MGR : AuthenticatedUserPrincipal
+
+  AUTH_MGR -> BCRYPT : matches(rawPassword, encodedPassword)
+  alt Mật khẩu không khớp
+    BCRYPT --> AUTH_MGR : false
+    AUTH_MGR --> SERVICE : BadCredentialsException
+    SERVICE --> CONTROLLER : 401 Unauthorized (ACC-007)
+    CONTROLLER --> BROWSER : "Email hoặc mật khẩu không chính xác"
+  else Mật khẩu khớp
+    BCRYPT --> AUTH_MGR : true
+
+    AUTH_MGR -> AUTH_MGR : Kiểm tra trạng thái tài khoản
+    alt accountStatus == LOCKED
+      AUTH_MGR --> SERVICE : LockedException
+      SERVICE --> CONTROLLER : 403 Forbidden (ACC-004)
+      CONTROLLER --> BROWSER : "Tài khoản của bạn đã bị khóa"
+    else accountStatus == DISABLED
+      AUTH_MGR --> SERVICE : DisabledException
+      SERVICE --> CONTROLLER : 403 Forbidden (ACC-006)
+      CONTROLLER --> BROWSER : "Tài khoản đã bị vô hiệu hóa"
+    else accountStatus == ACTIVE
+      AUTH_MGR --> SERVICE : Authentication (Authenticated)
+
+      SERVICE -> JWT : generateToken(UserDetails / UserPrincipal)
+      JWT -> JWT : Tạo payload: sub (email), userId, roles,\nroleVersion, iat, exp (HS256 signature)
+      JWT --> SERVICE : accessToken (JWT String)
+
+      SERVICE --> CONTROLLER : LoginResponse (accessToken, tokenType, expiresIn, userInfo)
+      CONTROLLER --> BROWSER : HTTP 200 OK + ApiResponse
+      BROWSER -> BROWSER : Lưu JWT vào localStorage / Memory
+      BROWSER --> USER : Đăng nhập thành công, điều hướng theo Role
+    end
+  end
+end
+@enduml

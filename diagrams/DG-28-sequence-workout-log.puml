@@ -1,0 +1,97 @@
+@startuml
+title Hình 3.11. Sequence Diagram ghi Workout Log (Kiểm tra gói tập, ràng buộc và Update-in-place)
+
+autonumber
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam dpi 150
+skinparam defaultFontName Arial
+skinparam defaultFontSize 11
+skinparam ArrowColor #52606D
+skinparam sequence {
+  ParticipantBorderColor #64748B
+  ParticipantBackgroundColor #F8FAFC
+  LifeLineBorderColor #94A3B8
+}
+
+actor "Hội viên (Member)" as MEMBER
+participant "WorkoutLogController" as CONTROLLER
+participant "SubscriptionGuard" as GUARD
+participant "WorkoutLogService" as SERVICE
+participant "WorkoutPlanRepository" as PLAN_REPO
+participant "WorkoutSessionRepository" as SESS_REPO
+participant "WorkoutLogRepository" as LOG_REPO
+database "MySQL" as DB
+
+MEMBER -> CONTROLLER : POST /api/v1/member/workout-logs\n(workoutPlanDetailId, exerciseId, logDate, sets, reps, weightKg, rpe)
+CONTROLLER -> GUARD : checkActiveSubscription(principal, logDate)
+
+alt Gói tập không ACTIVE hoặc đã hết hạn [BR-08, BR-09B]
+  GUARD --> CONTROLLER : Ném BusinessException(SUBSCRIPTION_INACTIVE / SUB-001)
+  CONTROLLER --> MEMBER : 403 Forbidden (SUB-001)
+  note over MEMBER
+    Hội viên vẫn có quyền đọc lịch sử các buổi tập cũ
+    (Read-only, không thể ghi log mới)
+  end note
+else Gói tập hợp lệ
+  GUARD --> CONTROLLER : Thỏa mãn
+  CONTROLLER -> SERVICE : recordWorkoutLog(principal, requestDto)
+
+  alt Dữ liệu đầu vào vi phạm giới hạn sinh lý / logic [BR-28]
+    note over SERVICE
+      Kiểm tra:
+      - actualSets <= 10
+      - actualReps <= 100
+      - actualRpe in [1..10]
+      - weightUsedKg >= 0
+      - logDate <= currentDate (Múi giờ Asia/Ho_Chi_Minh)
+    end note
+    SERVICE --> CONTROLLER : Ném ValidationException(VAL-001)
+    CONTROLLER --> MEMBER : 400 Bad Request (VAL-001)
+  else Ràng buộc dữ liệu hợp lệ
+    SERVICE -> PLAN_REPO : findActivePlanDetail(memberId, workoutPlanDetailId)
+    PLAN_REPO -> DB : SELECT d.* FROM workout_plan_details d\nJOIN workout_plans p ON d.plan_id = p.id\nWHERE p.member_id = ? AND p.status = 'ACTIVE' AND d.id = ?
+    DB --> PLAN_REPO : Kết quả truy vấn
+    PLAN_REPO --> SERVICE : Optional<WorkoutPlanDetail>
+
+    alt Chi tiết bài tập không thuộc giáo án ACTIVE hoặc không khớp exerciseId [BR-25]
+      SERVICE --> CONTROLLER : Ném BusinessException(WORKOUT_PLAN_NOT_FOUND / WRK-001)
+      CONTROLLER --> MEMBER : 404 Not Found (WRK-001)
+    else Bài tập hợp lệ thuộc giáo án ACTIVE
+      SERVICE -> SESS_REPO : findByMemberIdAndSessionDate(memberId, logDate)
+      SESS_REPO -> DB : SELECT * FROM workout_sessions WHERE member_id = ? AND session_date = ?
+      DB --> SESS_REPO : Kết quả
+      SESS_REPO --> SERVICE : Optional<WorkoutSession>
+
+      opt Chưa có phiên tập cho ngày này
+        SERVICE -> SESS_REPO : save(new WorkoutSession(memberId, logDate, 'COMPLETED'))
+        SESS_REPO -> DB : INSERT INTO workout_sessions (member_id, session_date, status, ...) VALUES (...)
+        DB --> SESS_REPO : ID phiên tập mới
+        SESS_REPO --> SERVICE : session
+      end
+
+      SERVICE -> LOG_REPO : findBySessionIdAndExerciseId(sessionId, exerciseId)
+      LOG_REPO -> DB : SELECT * FROM workout_logs WHERE session_id = ? AND exercise_id = ?
+      DB --> LOG_REPO : Kết quả
+      LOG_REPO --> SERVICE : Optional<WorkoutLog>
+
+      alt Đã ghi log bài tập này trong phiên (Update-in-place [BR-19])
+        SERVICE -> SERVICE : Cập nhật actualSets, actualReps, weightUsedKg, actualRpe, updatedAt
+        SERVICE -> LOG_REPO : save(existingLog)
+        LOG_REPO -> DB : UPDATE workout_logs SET actual_sets = ?, weight_used_kg = ?, ... WHERE id = ?
+        DB --> LOG_REPO : Cập nhật thành công
+        LOG_REPO --> SERVICE : updatedLog
+        SERVICE --> CONTROLLER : WorkoutLogResponseDto (updated = true)
+        CONTROLLER --> MEMBER : HTTP 200 OK (Cập nhật log thành công)
+      else Chưa ghi log bài tập này trong phiên (Tạo mới)
+        SERVICE -> LOG_REPO : save(newWorkoutLog)
+        LOG_REPO -> DB : INSERT INTO workout_logs (session_id, exercise_id, plan_detail_id, actual_sets, ...)\nVALUES (?, ?, ?, ?, ...)
+        DB --> LOG_REPO : Log ID mới
+        LOG_REPO --> SERVICE : savedLog
+        SERVICE --> CONTROLLER : WorkoutLogResponseDto (created = true)
+        CONTROLLER --> MEMBER : HTTP 201 Created (Ghi log thành công)
+      end
+    end
+  end
+end
+@enduml

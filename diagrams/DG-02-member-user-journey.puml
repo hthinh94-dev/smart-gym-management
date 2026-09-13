@@ -1,0 +1,153 @@
+@startuml
+title Hình 2.2. Luồng người dùng Member từ đăng ký đến theo dõi tiến độ (kèm vai trò đồng hành của PT)
+
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam dpi 150
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam ArrowColor #475569
+skinparam ActivityBorderColor #475569
+skinparam ActivityBackgroundColor #F8FAFC
+skinparam ActivityDiamondBackgroundColor #FFFBEB
+skinparam ActivityDiamondBorderColor #D97706
+skinparam ActivityDiamondFontColor #92400E
+skinparam swimlaneBorderColor #CBD5E1
+skinparam swimlaneTitleFontColor #1E293B
+skinparam swimlaneTitleFontStyle bold
+
+|#F1F5F9|Guest / Member|
+|#EFF6FF|Backend Service|
+|#FEF3C7|Admin|
+|#FAF5FF|Gemini AI Provider|
+|#E0F2FE|Personal Trainer (PT)|
+
+|Guest / Member|
+start
+:Xem thông tin phòng tập và danh mục Package công khai;
+:Gửi yêu cầu đăng ký tài khoản (Họ tên, Email, Mật khẩu);
+
+|Backend Service|
+if (Dữ liệu đăng ký hợp lệ và Email chưa tồn tại?) then (Hợp lệ)
+  :Tạo User mới với vai trò ROLE_MEMBER và trạng thái ACTIVE;
+  :Mã hóa mật khẩu bằng BCrypt (HTTP 201);
+else (Trùng Email hoặc Sai định dạng)
+  :Trả mã lỗi ACC-001 / ACC-002 / VAL-001;
+  stop
+endif
+
+|Guest / Member|
+:Đăng nhập hệ thống (Email, Mật khẩu);
+
+|Backend Service|
+if (Kiểm tra trạng thái tài khoản?) then (ACTIVE)
+  :Xác thực mật khẩu và cấp JWT Access Token (HTTP 200);
+else (LOCKED hoặc DISABLED)
+  :Từ chối đăng nhập, trả lỗi ACC-004 / ACC-006;
+  stop
+endif
+
+|Guest / Member|
+:Cập nhật hồ sơ thể trạng và thông tin dinh dưỡng (UC-03);
+
+|Backend Service|
+if (Dữ liệu thể trạng hợp lệ?) then (Đạt)
+  :Tính toán BMI, BMR (Mifflin-St Jeor), TDEE và mục tiêu Calo/Macros;
+  :Lưu MemberProfile và các Collection liên quan;
+  :Ghi nhận cân nặng ban đầu vào Body Progress (Asia/Ho_Chi_Minh);
+else (Không hợp lệ)
+  :Trả lỗi VAL-001;
+  stop
+endif
+
+|Guest / Member|
+:Chọn gói tập mong muốn và gửi yêu cầu đăng ký (UC-04);
+
+|Backend Service|
+if (Gói đang mở bán và chưa có gói ACTIVE / yêu cầu PENDING?) then (Thỏa mãn)
+  :Tạo Subscription trạng thái PENDING cùng snapshot giá và thời hạn;
+else (Gói ngưng bán hoặc Đã có gói)
+  :Trả lỗi SUB-003 / SUB-004 / SUB-006;
+  stop
+endif
+
+|Admin|
+:Kiểm tra thông tin thanh toán ngoại tuyến và duyệt yêu cầu (UC-05);
+
+|Backend Service|
+:Chuyển Subscription sang ACTIVE, tính toán startDate và endDate (plusMonths);
+:Phát sự kiện lưu thông báo (Notification Center);
+
+|Admin|
+:Phân công Huấn luyện viên (PT) phụ trách hội viên;
+
+|Backend Service|
+:Lưu pt_member_assignments (ACTIVE);
+:Gửi Notification phân công cho Member và PT;
+
+|Personal Trainer (PT)|
+:Nhận thông báo được phân công phụ trách Member;
+:Theo dõi danh sách hội viên phụ trách và hạn gói tập (UC-11);
+
+|Guest / Member|
+:Yêu cầu tạo gợi ý lịch tập và thực đơn dinh dưỡng (UC-07);
+
+|Backend Service|
+if (Kiểm tra Subscription có ACTIVE và còn hạn?) then (Hợp lệ)
+  if (Hồ sơ thể trạng đã hoàn thiện?) then (Đầy đủ)
+    :Tính toán định lượng Calories/Macros chuẩn xác định;
+    :Lọc danh mục bài tập an toàn (exerciseIdWhitelist);
+    :Làm sạch prompt và chuẩn bị JSON Schema;
+  else (Chưa đầy đủ)
+    :Trả mã lỗi PROF-001;
+    stop
+  endif
+else (Không có gói hoặc Hết hạn)
+  :SubscriptionGuard chặn request, trả lỗi SUB-001;
+  stop
+endif
+
+|Gemini AI Provider|
+:Tiếp nhận prompt và schema từ Backend;
+:Xử lý sinh cấu trúc lịch tập và thực đơn;
+
+|Backend Service|
+if (AI trả kết quả thành công và vượt qua AiResponseValidator?) then (Hợp lệ)
+  :Ghép mục tiêu Calo/Macros tất định vào thực đơn;
+  :Lưu AI Recommendation (nguồn AI_GENERATED);
+else (AI lỗi / Timeout / Sai whitelist)
+  if (Kích hoạt Fallback Template an toàn thành công?) then (Fallback đạt)
+    :Hậu kiểm template theo whitelist và dị ứng của Member;
+    :Lưu Recommendation (nguồn FALLBACK_TEMPLATE);
+  else (Fallback thất bại)
+    :Rollback toàn bộ transaction, trả mã lỗi AI-001;
+    stop
+  endif
+endif
+:Lưu Workout Plan mới ở trạng thái DRAFT;
+
+|Guest / Member|
+:Xem trước giáo án DRAFT và gửi yêu cầu kích hoạt (UC-08);
+
+|Backend Service|
+:Mở Transaction, khóa tập Workout Plan của Member;
+:Chuyển giáo án ACTIVE cũ (nếu có) sang ARCHIVED;
+:Chuyển giáo án mới sang ACTIVE (duy nhất 1 plan ACTIVE - BR-26);
+
+|Guest / Member|
+:Thực hiện buổi tập và gửi kết quả nhật ký tập luyện (UC-09);
+
+|Backend Service|
+if (SubscriptionGuard: Gói tập còn hiệu lực?) then (Còn hạn)
+  :Kiểm tra ngưỡng planned values, upsert WorkoutSession và WorkoutLog;
+else (Đã hết hạn)
+  :Chặn ghi log mới, trả SUB-001 (Vẫn cho phép đọc lịch sử tập cũ);
+endif
+
+|Personal Trainer (PT)|
+:Theo dõi hội viên sắp hết hạn gói tập để hỗ trợ & nhắc nhở gia hạn (UC-11);
+
+|Guest / Member|
+:Xem biểu đồ tiến độ: Cân nặng, Mức tạ và Tần suất tập luyện (UC-10);
+stop
+@enduml

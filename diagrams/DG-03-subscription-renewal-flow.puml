@@ -1,0 +1,86 @@
+@startuml
+title Hinh 2.3. Quy trinh dang ky moi va gia han goi tap
+
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam dpi 150
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam ArrowColor #52606D
+skinparam ActivityBorderColor #52606D
+skinparam ActivityBackgroundColor #F8FAFC
+skinparam ActivityDiamondBackgroundColor #FFF6DD
+skinparam ActivityDiamondBorderColor #D97706
+skinparam partitionBorderColor #94A3B8
+skinparam partitionBackgroundColor #FFFFFF
+
+start
+
+partition "Member" {
+  :Chon Package hoac Subscription ACTIVE de gia han;
+}
+
+partition "Backend Service" {
+  :Kiem tra ownership tu principal;
+  if (Dang ky moi?) then (Moi)
+    :Kiem tra Package ton tai va isActive = true;
+    :Kiem tra Member chua co ACTIVE;
+    :Kiem tra khong co PENDING trung;
+  else (Gia han)
+    :Kiem tra Subscription ACTIVE cua Member;
+    :Kiem tra Package snapshot phu hop;
+    :Kiem tra Renewal PENDING trung;
+  endif
+}
+
+partition "MySQL" {
+  if (Du lieu hop le?) then (Co)
+    if (Dang ky moi?) then (Moi)
+      :INSERT member_subscriptions PENDING;
+    else (Gia han)
+      :INSERT subscription_renewal_requests PENDING;
+    endif
+  else (Khong)
+    :Rollback ghi nhan;
+    stop
+  endif
+}
+
+partition "Admin" {
+  :Xem yeu cau;
+  if (Duyet?) then (Duyet)
+    :Gui yeu cau approve;
+  else (Huy)
+    :Gui yeu cau cancel;
+  endif
+}
+
+partition "Backend Service" {
+  :Mo transaction va lock ban ghi can thiet;
+}
+
+partition "MySQL" {
+  if (Dang ky moi va duyet?) then (Moi)
+    :PENDING -> ACTIVE;
+    :Ghi start_date va end_date;
+  elseif (Gia han va duyet?) then (Gia han)
+    :Cap nhat end_date = previous_end_date + snapshot;
+    :Renewal PENDING -> PROCESSED;
+  else (Huy)
+    :PENDING hoac ACTIVE -> CANCELLED theo policy;
+  endif
+  :Ghi version va updated_at;
+}
+
+note right
+  Hieu luc: startDate <= currentDate < endDate.
+  Subscription va Renewal dung @Version neu source ap dung.
+  Unique key chan mot ACTIVE/PENDING cua cung Member.
+end note
+
+partition "Backend Service" {
+  :Commit thanh cong va tra DTO;
+}
+
+stop
+@enduml

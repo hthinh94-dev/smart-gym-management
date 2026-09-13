@@ -1,0 +1,40 @@
+@startuml
+title Hinh 3.1. Kien truc container cua he thong
+
+left to right direction
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam dpi 150
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam ArrowColor #52606D
+skinparam BorderColor #64748B
+skinparam FontColor #1F2933
+
+actor "User Browser\n(Guest, Member, Admin, PT)" as BROWSER #F1F5F9
+node "React Frontend\nContainer / Vercel" as FRONTEND #E8F8F7
+node "Spring Boot Backend API\nJava 21 / Modular Layered Monolith" as BACKEND #E8F1FF
+database "MySQL 8" as MYSQL #F4F4F5
+cloud "Gemini AI Provider" as GEMINI #FEF3C7
+folder "Flyway schema\nV1-V17" as FLYWAY #EAF8EE
+
+BROWSER --> FRONTEND : HTTPS / SPA
+FRONTEND --> BACKEND : REST JSON\nBearer JWT
+BACKEND --> MYSQL : JPA/Hibernate
+BACKEND --> FLYWAY : schema migration
+BACKEND --> GEMINI : HTTPS\nprovider adapter
+
+note right of BACKEND
+  Backend tinh BMI, BMR, TDEE,
+  calories va macros. AI khong truy cap MySQL.
+  RBAC (ROLE_ADMIN, ROLE_MEMBER, ROLE_PT),
+  AccountStatusGuard, ownership va
+  SubscriptionGuard duoc xu ly trong Backend.
+end note
+
+note bottom of BACKEND
+  Architecture: Modular Layered Monolith.
+  Khong co microservice, API Gateway, broker hoac Redis.
+end note
+
+@enduml

@@ -1,0 +1,41 @@
+@startuml
+title Hình 3.15. State Diagram Subscription Status và Renewal (Vòng đời gói tập & yêu cầu gia hạn)
+
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam dpi 150
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam ArrowColor #52606D
+skinparam stateBorderColor #64748B
+skinparam stateBackgroundColor #F8FAFC
+
+state "Subscription" as SUBSCRIPTION {
+  state PENDING #FFF6DD
+  state ACTIVE #DCFCE7
+  state EXPIRED #E5E7EB
+  state CANCELLED #FEE2E2
+  [*] --> PENDING
+  PENDING --> ACTIVE : Admin approve
+  PENDING --> CANCELLED : Member/Admin cancel
+  ACTIVE --> EXPIRED : endDate <= currentDate
+  ACTIVE --> CANCELLED : Admin cancel
+  EXPIRED --> [*]
+  CANCELLED --> [*]
+}
+
+state "Renewal Request" as RENEWAL {
+  [*] --> PENDING
+  PENDING --> PROCESSED : Admin approve\nupdate endDate
+  PENDING --> CANCELLED : Member/Admin cancel
+  PROCESSED --> [*]
+  CANCELLED --> [*]
+}
+
+note right of SUBSCRIPTION
+  ACTIVE hop le khi:
+  startDate <= currentDate < endDate.
+  Renewal khong tao Subscription ACTIVE moi.
+  @Version va unique key bao ve state.
+end note
+@enduml

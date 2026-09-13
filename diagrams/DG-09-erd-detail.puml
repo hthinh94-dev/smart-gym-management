@@ -1,0 +1,381 @@
+@startuml
+title Hinh 3.3b. ERD chi tiet cua schema hien hanh
+
+left to right direction
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam dpi 110
+skinparam defaultFontName Arial
+skinparam defaultFontSize 9
+skinparam ArrowColor #52606D
+skinparam linetype ortho
+skinparam entityBorderColor #64748B
+skinparam entityBackgroundColor #F8FAFC
+skinparam packageStyle rectangle
+
+package "Auth and M7" #E8F1FF {
+  entity users {
+    * id : BIGINT <<PK>>
+    --
+    full_name : VARCHAR(100) NN
+    email : VARCHAR(150) NN UK
+    password_hash : VARCHAR(255) NN
+    account_status : VARCHAR(20) NN
+    role_version : BIGINT NN
+    created_at : TIMESTAMP(6) NN
+    updated_at : TIMESTAMP(6) NN
+  }
+  entity roles {
+    * id : BIGINT <<PK>>
+    --
+    name : VARCHAR(50) NN UK
+    created_at : TIMESTAMP(6) NN
+    updated_at : TIMESTAMP(6) NN
+  }
+  entity user_roles {
+    * user_id : BIGINT <<PK,FK>>
+    * role_id : BIGINT <<PK,FK>>
+    --
+    created_at : TIMESTAMP(6) NN
+    updated_at : TIMESTAMP(6) NN
+  }
+  entity role_transition_audits {
+    * id : BIGINT <<PK>>
+    --
+    actor_user_id : BIGINT FK nullable
+    target_user_id : BIGINT FK nullable
+    target_email : VARCHAR(150) nullable
+    old_role : VARCHAR(50) nullable
+    new_role : VARCHAR(50) nullable
+    action : VARCHAR(80) NN
+    result : VARCHAR(20) NN
+    failure_reason : VARCHAR(500) nullable
+    created_at : TIMESTAMP(6) NN
+    updated_at : TIMESTAMP(6) NN
+  }
+}
+
+package "Member Profile" #EAF8EE {
+  entity member_profiles {
+    * id : BIGINT <<PK>>
+    --
+    user_id : BIGINT NN UK FK
+    gender : VARCHAR(10) NN
+    date_of_birth : DATE NN
+    height_cm : DECIMAL(5,2) NN
+    weight_kg : DECIMAL(6,2) NN
+    target_weight_kg : DECIMAL(6,2) nullable
+    mobility_limit_notes : VARCHAR(500) nullable
+    fitness_goal : VARCHAR(20) NN
+    fitness_level : VARCHAR(20) NN
+    activity_level : VARCHAR(30) NN
+    workout_days_per_week : TINYINT NN
+    max_session_minutes : SMALLINT NN
+    dietary_preference : VARCHAR(20) NN
+    meals_per_day : TINYINT NN
+    created_at : TIMESTAMP(6) NN
+    updated_at : TIMESTAMP(6) NN
+  }
+  entity member_available_equipment {
+    * member_profile_id : BIGINT <<PK,FK>>
+    * equipment : VARCHAR(50) <<PK>>
+    created_at : TIMESTAMP(6) NN
+    updated_at : TIMESTAMP(6) NN
+  }
+  entity member_target_muscle_groups {
+    * member_profile_id : BIGINT <<PK,FK>>
+    * muscle_group : VARCHAR(50) <<PK>>
+    created_at : TIMESTAMP(6) NN
+    updated_at : TIMESTAMP(6) NN
+  }
+  entity member_injury_constraints {
+    * member_profile_id : BIGINT <<PK,FK>>
+    * constraint_tag : VARCHAR(80) <<PK>>
+    created_at : TIMESTAMP(6) NN
+    updated_at : TIMESTAMP(6) NN
+  }
+  entity member_food_allergies {
+    * member_profile_id : BIGINT <<PK,FK>>
+    * allergy_name : VARCHAR(50) <<PK>>
+    created_at : TIMESTAMP(6) NN
+    updated_at : TIMESTAMP(6) NN
+  }
+  entity member_excluded_foods {
+    * member_profile_id : BIGINT <<PK,FK>>
+    * food_name : VARCHAR(50) <<PK>>
+    created_at : TIMESTAMP(6) NN
+    updated_at : TIMESTAMP(6) NN
+  }
+  entity member_fitness_goals {
+    * member_profile_id : BIGINT <<PK,FK>>
+    * fitness_goal : VARCHAR(20) <<PK>>
+    created_at : TIMESTAMP(6) NN
+    updated_at : TIMESTAMP(6) NN
+  }
+}
+
+package "Membership" #FFF0ED {
+  entity membership_packages {
+    * id : BIGINT <<PK>>
+    --
+    name : VARCHAR(100) NN
+    normalized_name : VARCHAR(100) NN UK
+    description : VARCHAR(1000) nullable
+    duration_days : SMALLINT NN
+    price : DECIMAL(12,2) NN
+    is_active : TINYINT(1) NN
+    created_at : TIMESTAMP(6) NN
+    updated_at : TIMESTAMP(6) NN
+  }
+  entity member_subscriptions {
+    * id : BIGINT <<PK>>
+    --
+    member_id : BIGINT NN FK
+    package_id : BIGINT NN FK
+    package_name_snapshot : VARCHAR(100) NN
+    package_duration_days_snapshot : SMALLINT NN
+    package_price_snapshot : DECIMAL(12,2) NN
+    status : VARCHAR(20) NN
+    start_date : DATE nullable
+    end_date : DATE nullable
+    approved_by_user_id : BIGINT FK nullable
+    approved_at : TIMESTAMP(6) nullable
+    cancelled_by_user_id : BIGINT FK nullable
+    cancelled_at : TIMESTAMP(6) nullable
+    version : BIGINT NN
+    active_member_key : BIGINT generated nullable UK
+    pending_member_key : BIGINT generated nullable UK
+    created_at : TIMESTAMP(6) NN
+    updated_at : TIMESTAMP(6) NN
+  }
+  entity subscription_renewal_requests {
+    * id : BIGINT <<PK>>
+    --
+    member_id : BIGINT NN FK
+    active_subscription_id : BIGINT NN FK
+    package_id : BIGINT NN FK
+    package_duration_days_snapshot : SMALLINT NN
+    status : VARCHAR(20) NN
+    previous_end_date : DATE nullable
+    new_end_date : DATE nullable
+    processed_by_user_id : BIGINT FK nullable
+    processed_at : TIMESTAMP(6) nullable
+    version : BIGINT NN
+    pending_subscription_key : BIGINT generated nullable UK
+    created_at : TIMESTAMP(6) NN
+    updated_at : TIMESTAMP(6) NN
+  }
+}
+
+package "Exercise" #E8F8F7 {
+  entity exercises {
+    * id : BIGINT <<PK>>
+    --
+    name : VARCHAR(150) NN
+    normalized_name : VARCHAR(150) NN UK
+    primary_muscle_group : VARCHAR(50) NN
+    movement_pattern : VARCHAR(50) NN
+    difficulty_level : VARCHAR(20) NN
+    instruction_text : TEXT NN
+    is_active : TINYINT(1) NN
+    created_at : TIMESTAMP(6) NN
+    updated_at : TIMESTAMP(6) NN
+  }
+  entity exercise_secondary_muscles {
+    * exercise_id : BIGINT <<PK,FK>>
+    * muscle_group : VARCHAR(50) <<PK>>
+    created_at : TIMESTAMP(6) NN
+    updated_at : TIMESTAMP(6) NN
+  }
+  entity exercise_equipment {
+    * exercise_id : BIGINT <<PK,FK>>
+    * equipment : VARCHAR(50) <<PK>>
+    created_at : TIMESTAMP(6) NN
+    updated_at : TIMESTAMP(6) NN
+  }
+  entity exercise_target_body_regions {
+    * exercise_id : BIGINT <<PK,FK>>
+    * body_region : VARCHAR(50) <<PK>>
+    created_at : TIMESTAMP(6) NN
+    updated_at : TIMESTAMP(6) NN
+  }
+  entity exercise_contraindication_tags {
+    * exercise_id : BIGINT <<PK,FK>>
+    * contraindication_tag : VARCHAR(80) <<PK>>
+    created_at : TIMESTAMP(6) NN
+    updated_at : TIMESTAMP(6) NN
+  }
+}
+
+package "Workout, Recommendation and Progress" #FFF6DD {
+  entity workout_plans {
+    * id : BIGINT <<PK>>
+    --
+    member_id : BIGINT NN FK
+    plan_name : VARCHAR(150) NN
+    split_model : VARCHAR(100) NN
+    goal : VARCHAR(20) NN
+    explanation : TEXT nullable
+    status : VARCHAR(20) NN
+    recommendation_source : VARCHAR(30) NN
+    activated_at : TIMESTAMP(6) nullable
+    version : BIGINT NN
+    active_member_key : BIGINT generated nullable UK
+    created_at : TIMESTAMP(6) NN
+    updated_at : TIMESTAMP(6) NN
+  }
+  entity workout_days {
+    * id : BIGINT <<PK>>
+    --
+    workout_plan_id : BIGINT NN FK
+    day_number : TINYINT NN
+    day_name : VARCHAR(100) NN
+    focus : VARCHAR(150) nullable
+    created_at : TIMESTAMP(6) NN
+    updated_at : TIMESTAMP(6) NN
+  }
+  entity workout_plan_exercises {
+    * id : BIGINT <<PK>>
+    --
+    workout_day_id : BIGINT NN FK
+    exercise_id : BIGINT NN FK
+    exercise_order : SMALLINT NN
+    planned_sets : TINYINT NN
+    planned_reps : SMALLINT NN
+    planned_rpe : DECIMAL(3,1) NN
+    rest_seconds : SMALLINT NN
+    notes : TEXT nullable
+    created_at : TIMESTAMP(6) NN
+    updated_at : TIMESTAMP(6) NN
+  }
+  entity workout_sessions {
+    * id : BIGINT <<PK>>
+    --
+    member_id : BIGINT NN FK
+    workout_day_id : BIGINT NN FK
+    session_date : DATE NN
+    notes : TEXT nullable
+    created_at : TIMESTAMP(6) NN
+    updated_at : TIMESTAMP(6) NN
+  }
+  entity workout_logs {
+    * id : BIGINT <<PK>>
+    --
+    workout_session_id : BIGINT NN FK
+    member_id : BIGINT NN FK
+    log_date : DATE NN
+    workout_plan_exercise_id : BIGINT NN FK
+    exercise_id : BIGINT NN FK
+    actual_sets : TINYINT NN
+    actual_reps : SMALLINT NN
+    actual_rpe : DECIMAL(3,1) NN
+    weight_used_kg : DECIMAL(7,2) NN
+    notes : TEXT nullable
+    created_at : TIMESTAMP(6) NN
+    updated_at : TIMESTAMP(6) NN
+  }
+  entity ai_recommendations {
+    * id : BIGINT <<PK>>
+    --
+    member_id : BIGINT NN FK
+    workout_plan_id : BIGINT NN UK FK
+    recommendation_source : VARCHAR(30) NN
+    validation_status : VARCHAR(30) NN
+    warning_code : VARCHAR(50) nullable
+    calculated_targets : JSON NN
+    ai_suggestion : JSON NN
+    created_at : TIMESTAMP(6) NN
+    updated_at : TIMESTAMP(6) NN
+  }
+  entity nutrition_meal_suggestions {
+    * id : BIGINT <<PK>>
+    --
+    recommendation_id : BIGINT NN FK
+    meal_name : VARCHAR(100) NN
+    time_suggest : CHAR(5) NN
+    foods_list : JSON NN
+    description : TEXT nullable
+    meal_order : TINYINT NN
+    created_at : TIMESTAMP(6) NN
+    updated_at : TIMESTAMP(6) NN
+  }
+  entity body_progress {
+    * id : BIGINT <<PK>>
+    --
+    member_id : BIGINT NN FK
+    record_date : DATE NN
+    weight_kg : DECIMAL(6,2) NN
+    created_at : TIMESTAMP(6) NN
+    updated_at : TIMESTAMP(6) NN
+  }
+}
+
+package "PT and Notification" #F4F4F5 {
+  entity pt_member_assignments {
+    * id : BIGINT <<PK>>
+    --
+    pt_user_id : BIGINT NN FK
+    member_user_id : BIGINT NN FK
+    is_active : TINYINT(1) NN
+    assigned_at : TIMESTAMP(6) NN
+    created_at : TIMESTAMP(6) NN
+    updated_at : TIMESTAMP(6) NN
+  }
+  entity notifications {
+    * id : BIGINT <<PK>>
+    --
+    recipient_user_id : BIGINT NN FK
+    notification_type : VARCHAR(50) NN
+    title : VARCHAR(150) NN
+    message : VARCHAR(1000) NN
+    target_url : VARCHAR(255) nullable
+    read_at : TIMESTAMP(6) nullable
+    deduplication_key : VARCHAR(150) nullable UK
+    created_at : TIMESTAMP(6) NN
+    updated_at : TIMESTAMP(6) NN
+  }
+}
+
+users ||--o{ user_roles
+roles ||--o{ user_roles
+users ||--o| member_profiles
+member_profiles ||--o{ member_available_equipment
+member_profiles ||--o{ member_target_muscle_groups
+member_profiles ||--o{ member_injury_constraints
+member_profiles ||--o{ member_food_allergies
+member_profiles ||--o{ member_excluded_foods
+member_profiles ||--o{ member_fitness_goals
+users ||--o{ member_subscriptions
+membership_packages ||--o{ member_subscriptions
+users ||--o{ subscription_renewal_requests
+member_subscriptions ||--o{ subscription_renewal_requests
+membership_packages ||--o{ subscription_renewal_requests
+exercises ||--o{ exercise_secondary_muscles
+exercises ||--o{ exercise_equipment
+exercises ||--o{ exercise_target_body_regions
+exercises ||--o{ exercise_contraindication_tags
+users ||--o{ workout_plans
+workout_plans ||--o{ workout_days
+workout_days ||--o{ workout_plan_exercises
+exercises ||--o{ workout_plan_exercises
+users ||--o{ workout_sessions
+workout_days ||--o{ workout_sessions
+workout_sessions ||--o{ workout_logs
+users ||--o{ workout_logs
+workout_plan_exercises ||--o{ workout_logs
+exercises ||--o{ workout_logs
+users ||--o{ ai_recommendations
+workout_plans ||--o| ai_recommendations
+ai_recommendations ||--o{ nutrition_meal_suggestions
+users ||--o{ body_progress
+users ||--o{ pt_member_assignments : pt_user_id
+users ||--o{ pt_member_assignments : member_user_id
+users ||--o{ notifications
+users ||--o{ role_transition_audits : actor_user_id
+users ||--o{ role_transition_audits : target_user_id
+
+legend bottom
+  NN = NOT NULL; PK = Primary Key; FK = Foreign Key; UK = Unique.
+  Snapshot, version va generated key duoc giu theo Flyway V1-V17.
+endlegend
+@enduml

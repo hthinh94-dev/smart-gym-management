@@ -1,0 +1,188 @@
+@startuml
+title Hinh 3.4. Mo hinh ORM va Element Collection
+
+left to right direction
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam dpi 135
+skinparam defaultFontName Arial
+skinparam defaultFontSize 10
+skinparam ArrowColor #52606D
+skinparam classBorderColor #64748B
+skinparam classBackgroundColor #F8FAFC
+skinparam packageStyle rectangle
+
+abstract class BaseEntity <<MappedSuperclass>> {
+  createdAt
+  updatedAt
+}
+class User <<Entity>> {
+  id
+  roleVersion
+  accountStatus
+}
+class Role <<Entity>> {
+  id
+  name
+}
+class UserRole <<Entity>> {
+  userRoleId
+  user
+  role
+}
+class UserRoleId <<Embeddable>> {
+  userId
+  roleId
+}
+class MemberProfile <<Entity>> {
+  id
+  user
+  fitnessGoal
+  fitnessGoals
+}
+class MembershipPackage <<Entity>> {
+  id
+  durationDays
+  isActive
+}
+class MemberSubscription <<Entity>> {
+  id
+  status
+  version
+  startDate
+  endDate
+}
+class SubscriptionRenewalRequest <<Entity>> {
+  id
+  status
+  version
+}
+class PtMemberAssignment <<Entity>> {
+  id
+  pt : User
+  member : User
+  isActive
+  assignedAt
+}
+class Exercise <<Entity>> {
+  id
+  name
+  isActive
+}
+class WorkoutPlan <<Entity>> {
+  id
+  status
+  source
+  version
+}
+class WorkoutDay <<Entity>> {
+  id
+  dayNumber
+}
+class WorkoutPlanExercise <<Entity>> {
+  id
+  plannedSets
+  plannedReps
+  restSeconds
+}
+class WorkoutSession <<Entity>> {
+  id
+  sessionDate
+}
+class WorkoutLog <<Entity>> {
+  id
+  logDate
+  actualSets
+  actualReps
+}
+class BodyProgress <<Entity>> {
+  id
+  recordDate
+  weightKg
+}
+class AiRecommendation <<Entity>> {
+  id
+  source
+  validationStatus
+}
+class NutritionMealSuggestion <<Entity>> {
+  id
+  mealName
+  mealOrder
+}
+class Notification <<Entity>> {
+  id
+  type
+  readAt
+}
+class RoleTransitionAudit <<Entity>> {
+  id
+  action
+  result
+}
+
+package "MemberProfile ElementCollection" {
+  class member_fitness_goals <<ElementCollection>>
+  class member_available_equipment <<ElementCollection>>
+  class member_target_muscle_groups <<ElementCollection>>
+  class member_injury_constraints <<ElementCollection>>
+  class member_food_allergies <<ElementCollection>>
+  class member_excluded_foods <<ElementCollection>>
+}
+package "Exercise ElementCollection" {
+  class exercise_secondary_muscles <<ElementCollection>>
+  class exercise_equipment <<ElementCollection>>
+  class exercise_target_body_regions <<ElementCollection>>
+  class exercise_contraindication_tags <<ElementCollection>>
+}
+
+BaseEntity <|-- User
+BaseEntity <|-- Role
+BaseEntity <|-- UserRole
+BaseEntity <|-- MemberProfile
+BaseEntity <|-- MembershipPackage
+BaseEntity <|-- MemberSubscription
+BaseEntity <|-- SubscriptionRenewalRequest
+BaseEntity <|-- PtMemberAssignment
+BaseEntity <|-- Exercise
+BaseEntity <|-- WorkoutPlan
+BaseEntity <|-- WorkoutDay
+BaseEntity <|-- WorkoutPlanExercise
+BaseEntity <|-- WorkoutSession
+BaseEntity <|-- WorkoutLog
+BaseEntity <|-- BodyProgress
+BaseEntity <|-- AiRecommendation
+BaseEntity <|-- NutritionMealSuggestion
+BaseEntity <|-- Notification
+BaseEntity <|-- RoleTransitionAudit
+UserRole *-- UserRoleId
+User "1" -- "0..1" MemberProfile
+MemberProfile ..> member_fitness_goals
+MemberProfile ..> member_available_equipment
+MemberProfile ..> member_target_muscle_groups
+MemberProfile ..> member_injury_constraints
+MemberProfile ..> member_food_allergies
+MemberProfile ..> member_excluded_foods
+Exercise ..> exercise_secondary_muscles
+Exercise ..> exercise_equipment
+Exercise ..> exercise_target_body_regions
+Exercise ..> exercise_contraindication_tags
+User "1" -- "*" MemberSubscription
+MembershipPackage "1" -- "*" MemberSubscription
+MemberSubscription "1" -- "*" SubscriptionRenewalRequest
+User "1" -- "*" WorkoutPlan
+WorkoutPlan "1" -- "*" WorkoutDay
+WorkoutDay "1" -- "*" WorkoutPlanExercise
+Exercise "1" -- "*" WorkoutPlanExercise
+WorkoutSession "1" -- "*" WorkoutLog
+AiRecommendation "1" -- "*" NutritionMealSuggestion
+WorkoutPlan "1" -- "0..1" AiRecommendation
+User "1" <-- "*" PtMemberAssignment : pt (ROLE_PT)
+User "1" <-- "*" PtMemberAssignment : member (ROLE_MEMBER)
+User "1" <-- "*" Notification : recipient
+User "1" <-- "*" RoleTransitionAudit : targetUser
+User "1" <-- "*" RoleTransitionAudit : actorAdmin
+User "1" -- "*" UserRole
+Role "1" -- "*" UserRole
+User "1" -- "*" BodyProgress
+@enduml

@@ -1,0 +1,98 @@
+@startuml
+title Hình 3.9. Sequence Diagram tạo Recommendation, validate và lưu DRAFT
+
+autonumber
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam dpi 150
+skinparam defaultFontName Arial
+skinparam defaultFontSize 11
+skinparam ArrowColor #52606D
+skinparam sequence {
+  ParticipantBorderColor #64748B
+  ParticipantBackgroundColor #F8FAFC
+  LifeLineBorderColor #94A3B8
+}
+
+actor "Hội viên (Member)" as MEMBER
+participant "AiRecommendationController" as CONTROLLER
+participant "SubscriptionGuard" as GUARD
+participant "AiRecommendationService" as SERVICE
+participant "BmrTdeeCalculator" as CALCULATOR
+participant "ExerciseRepository" as EXR_REPO
+participant "GeminiClient (Adapter)" as GEMINI
+participant "AiResponseValidator" as VALIDATOR
+participant "FallbackTemplateService" as FALLBACK
+database "MySQL" as DB
+
+MEMBER -> CONTROLLER : POST /api/v1/member/recommendations
+CONTROLLER -> GUARD : checkActiveSubscription(principal)
+alt Không có Subscription ACTIVE hoặc đã hết hạn
+  GUARD --> CONTROLLER : Ném BusinessException(SUBSCRIPTION_INACTIVE / SUB-001)
+  CONTROLLER --> MEMBER : 403 Forbidden (SUB-001)
+else Subscription hợp lệ
+  GUARD --> CONTROLLER : Thỏa mãn
+  CONTROLLER -> SERVICE : generateRecommendation(principal)
+
+  SERVICE -> DB : Đọc MemberProfile và danh sách dị ứng / chấn thương
+  alt Chưa hoàn thiện hồ sơ thể trạng
+    SERVICE --> CONTROLLER : Ném BusinessException(MEMBER_PROFILE_INCOMPLETE / PROF-001)
+    CONTROLLER --> MEMBER : 404 Not Found (PROF-001)
+  else Hồ sơ đầy đủ
+    SERVICE -> CALCULATOR : Tính toán tất định BMI, BMR, TDEE, Calories/Macros
+    CALCULATOR --> SERVICE : calculatedTargets
+
+    SERVICE -> EXR_REPO : findSafeExercises(equipment, injuryConstraints)
+    EXR_REPO -> DB : SELECT * FROM exercises WHERE isActive = true AND...
+    DB --> EXR_REPO : Danh sách bài tập an toàn
+    EXR_REPO --> SERVICE : exerciseIdWhitelist (Danh sách ID cho phép)
+
+    SERVICE -> GEMINI : generateSchedule(sanitizedPrompt, jsonSchema)
+    note over GEMINI
+      TimeLimiter: 15s/attempt, retry tối đa 1 lần,
+      tổng ngân sách phản hồi: 30s
+    end note
+
+    alt Gemini trả kết quả trong thời gian cho phép
+      GEMINI --> SERVICE : aiRawJsonResponse
+      SERVICE -> VALIDATOR : validate(aiRawJsonResponse, exerciseIdWhitelist, profile)
+      VALIDATOR -> VALIDATOR : Kiểm tra JSON Schema, kiểm tra toàn bộ exerciseId in Whitelist,\nkiểm tra planned sets (1-5), reps (1-30), rpe (6-9)
+
+      alt Validator hợp lệ
+        VALIDATOR --> SERVICE : Validated
+        SERVICE -> SERVICE : Ghép calculatedTargets vào mealStructure (source = AI_GENERATED)
+        SERVICE -> DB : INSERT ai_recommendations, nutrition_meal_suggestions,\nINSERT workout_plans (status = 'DRAFT'), workout_days, workout_plan_exercises
+        DB --> SERVICE : Persisted
+        SERVICE --> CONTROLLER : RecommendationResponse (source = AI_GENERATED)
+        CONTROLLER --> MEMBER : HTTP 200 OK + Kế hoạch DRAFT
+      else Validator vi phạm whitelist hoặc sai schema
+        VALIDATOR --> SERVICE : Invalid
+        SERVICE -> FALLBACK : loadSafeTemplate(exerciseIdWhitelist, profile)
+        activate FALLBACK
+        FALLBACK --> SERVICE : Static fallback workout & meal plan
+        deactivate FALLBACK
+        SERVICE -> DB : INSERT recommendation & DRAFT plan (source = FALLBACK_TEMPLATE)
+        DB --> SERVICE : Persisted
+        SERVICE --> CONTROLLER : RecommendationResponse (source = FALLBACK_TEMPLATE, warning = AI_RESPONSE_INVALID)
+        CONTROLLER --> MEMBER : HTTP 200 OK + Kế hoạch DRAFT (kèm cảnh báo fallback)
+      end
+
+    else Gemini Timeout (15s x 2) hoặc HTTP 429/5xx
+      GEMINI --> SERVICE : Timeout / ProviderException
+      SERVICE -> FALLBACK : loadSafeTemplate(exerciseIdWhitelist, profile)
+      alt Fallback template an toàn thành công
+        FALLBACK --> SERVICE : Fallback plan
+        SERVICE -> DB : INSERT recommendation & DRAFT plan (source = FALLBACK_TEMPLATE)
+        DB --> SERVICE : Persisted
+        SERVICE --> CONTROLLER : RecommendationResponse (source = FALLBACK_TEMPLATE, warning = AI_TIMEOUT)
+        CONTROLLER --> MEMBER : HTTP 200 OK + Kế hoạch DRAFT (kèm cảnh báo fallback)
+      else Fallback thất bại (không có bài tập trong whitelist)
+        FALLBACK --> SERVICE : Fallback failed
+        SERVICE -> DB : ROLLBACK transaction (không lưu dữ liệu dở dang)
+        SERVICE --> CONTROLLER : Ném BusinessException(AI_RECOMMENDATION_FAILED / AI-001)
+        CONTROLLER --> MEMBER : 502 Bad Gateway (AI-001)
+      end
+    end
+  end
+end
+@enduml

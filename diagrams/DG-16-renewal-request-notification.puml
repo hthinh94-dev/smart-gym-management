@@ -1,0 +1,50 @@
+@startuml
+title Hinh bo sung. Renewal Request den Admin Notification
+
+autonumber
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam dpi 150
+skinparam defaultFontName Arial
+skinparam defaultFontSize 11
+skinparam ArrowColor #52606D
+skinparam sequence {
+  ParticipantBorderColor #64748B
+  ParticipantBackgroundColor #F8FAFC
+  LifeLineBorderColor #94A3B8
+}
+
+actor Member as MEMBER
+participant "MemberRenewalRequestController" as CONTROLLER
+participant "SubscriptionRenewalService" as SERVICE
+database "MySQL" as MYSQL
+participant "NotificationEventPublisher" as PUBLISHER
+participant "NotificationEventListener" as LISTENER
+participant "Notification Center" as CENTER
+
+MEMBER -> CONTROLLER : POST renewal request
+CONTROLLER -> SERVICE : validate principal ownership
+SERVICE -> SERVICE : validate ACTIVE subscription and package
+SERVICE -> MYSQL : INSERT renewal PENDING
+alt Transaction rollback
+  MYSQL --> SERVICE : error
+  SERVICE --> MEMBER : error response
+  note over PUBLISHER,LISTENER
+    Khong co AFTER_COMMIT event va khong co notification.
+  end note
+else Commit thanh cong
+  MYSQL --> SERVICE : committed
+  SERVICE -> PUBLISHER : publish RENEWAL_REQUESTED
+  PUBLISHER --> LISTENER : AFTER_COMMIT event
+  LISTENER -> MYSQL : check deduplication_key
+  alt Duplicate key exists
+    MYSQL --> LISTENER : exists
+    LISTENER --> MEMBER : no-op
+  else New key
+    LISTENER -> MYSQL : INSERT notification for Admin
+    MYSQL --> LISTENER : saved
+  end
+  MEMBER -> CENTER : open or poll Notification Center
+  CENTER --> MEMBER : Admin notification data
+end
+@enduml

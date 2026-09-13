@@ -1,0 +1,92 @@
+@startuml
+title Hình 3.8. Sequence Diagram Member đăng ký và Admin duyệt Subscription
+
+autonumber
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam dpi 150
+skinparam defaultFontName Arial
+skinparam defaultFontSize 11
+skinparam ArrowColor #52606D
+skinparam sequence {
+  ParticipantBorderColor #64748B
+  ParticipantBackgroundColor #F8FAFC
+  LifeLineBorderColor #94A3B8
+}
+
+actor "Hội viên (Member)" as MEMBER
+actor "Quản trị viên (Admin)" as ADMIN
+participant "MemberSubscriptionController" as SUB_CTRL
+participant "AdminSubscriptionController" as ADM_SUB_CTRL
+participant "SubscriptionService" as SERVICE
+participant "MembershipPackageRepository" as PKG_REPO
+participant "MemberSubscriptionRepository" as SUB_REPO
+database "MySQL" as DB
+participant "NotificationEventPublisher" as PUBLISHER
+
+== Giai đoạn 1: Member gửi yêu cầu đăng ký gói tập mới ==
+
+MEMBER -> SUB_CTRL : POST /api/v1/member/subscriptions (packageId)
+SUB_CTRL -> SERVICE : createSubscriptionRequest(principal, packageId)
+
+SERVICE -> PKG_REPO : findById(packageId)
+PKG_REPO -> DB : SELECT * FROM membership_packages WHERE id = ?
+DB --> PKG_REPO : Package record
+PKG_REPO --> SERVICE : MembershipPackage entity
+
+alt Gói tập không tồn tại hoặc đã ngừng hoạt động (isActive = false)
+  SERVICE --> SUB_CTRL : Ném BusinessException(PACKAGE_INACTIVE / SUB-003)
+  SUB_CTRL --> MEMBER : 409 Conflict (SUB-003)
+else Gói tập đang mở bán
+  SERVICE -> SUB_REPO : findActiveOrPendingSubscriptions(memberId)
+  SUB_REPO -> DB : SELECT * FROM member_subscriptions WHERE member_id = ?\nAND status IN ('ACTIVE', 'PENDING')
+  DB --> SUB_REPO : Danh sách gói tập hiện có
+
+  alt Đã có gói ACTIVE
+    SERVICE --> SUB_CTRL : Ném BusinessException(ALREADY_HAS_ACTIVE_SUBSCRIPTION / SUB-004)
+    SUB_CTRL --> MEMBER : 409 Conflict (SUB-004)
+  else Đã có yêu cầu PENDING chưa duyệt
+    SERVICE --> SUB_CTRL : Ném BusinessException(PENDING_REQUEST_EXISTS / SUB-006)
+    SUB_CTRL --> MEMBER : 409 Conflict (SUB-006)
+  else Thỏa mãn điều kiện đăng ký mới
+    SERVICE -> SERVICE : Lưu snapshot: packageName, durationMonths, price
+    SERVICE -> SUB_REPO : save(new MemberSubscription(PENDING))
+    SUB_REPO -> DB : INSERT INTO member_subscriptions (status = 'PENDING', package_snapshot...)
+    DB --> SUB_REPO : Bản ghi PENDING
+    SUB_REPO --> SERVICE : MemberSubscription persisted
+
+    SERVICE --> SUB_CTRL : SubscriptionResponse (status = PENDING)
+    SUB_CTRL --> MEMBER : HTTP 201 Created (Chờ Admin phê duyệt)
+  end
+end
+
+== Giai đoạn 2: Admin duyệt yêu cầu và kích hoạt Subscription ==
+
+ADMIN -> ADM_SUB_CTRL : POST /api/v1/admin/subscriptions/{id}/approve
+ADM_SUB_CTRL -> SERVICE : approveSubscription(adminPrincipal, subscriptionId)
+
+SERVICE -> SUB_REPO : findByIdWithLock(subscriptionId)
+note over SERVICE,SUB_REPO
+  Mở transaction và khóa bi quan (Pessimistic Lock)
+  bản ghi Subscription để chống tranh chấp đồng thời
+end note
+SUB_REPO -> DB : SELECT * FROM member_subscriptions WHERE id = ? FOR UPDATE
+DB --> SUB_REPO : MemberSubscription entity
+
+SERVICE -> SERVICE : startDate = currentDate\nendDate = startDate.plusMonths(durationMonthsSnapshot)
+SERVICE -> SERVICE : Chuyển status = ACTIVE
+
+SERVICE -> SUB_REPO : saveAndFlush(subscription)
+SUB_REPO -> DB : UPDATE member_subscriptions SET status = 'ACTIVE',\nstart_date = ?, end_date = ?, version = version + 1 WHERE id = ?
+DB --> SUB_REPO : Updated committed
+SUB_REPO --> SERVICE : Updated entity
+
+SERVICE -> PUBLISHER : publishEvent(new SubscriptionApprovedEvent(subscription))
+note over PUBLISHER
+  Phát sự kiện AFTER_COMMIT để lưu thông báo
+  cho Member vào Notification Center (DG-17)
+end note
+
+SERVICE --> ADM_SUB_CTRL : SubscriptionResponse (status = ACTIVE)
+ADM_SUB_CTRL --> ADMIN : HTTP 200 OK (Phê duyệt thành công)
+@enduml

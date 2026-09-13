@@ -1,0 +1,109 @@
+@startuml
+title Hình 2.1. Sơ đồ Use Case tổng thể hệ thống Smart Gym Management
+
+left to right direction
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam linetype ortho
+skinparam dpi 180
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam ArrowColor #52606D
+skinparam ArrowThickness 1
+skinparam ActorBorderColor #334155
+skinparam ActorFontColor #1F2933
+skinparam UsecaseBorderColor #52606D
+skinparam UsecaseFontColor #1F2933
+skinparam packageStyle rectangle
+skinparam roundcorner 8
+
+actor "Anonymous Guest" as GUEST #F1F5F9
+actor "Member" as MEMBER #DBEAFE
+
+rectangle "Smart Gym Management System" as SYSTEM {
+  together {
+    package "Authentication" as AUTH #E8F1FF {
+      usecase "UC-01\nĐăng ký tài khoản" as UC01 #FFFFFF
+      usecase "UC-02\nĐăng nhập" as UC02 #FFFFFF
+    }
+
+    package "Member Profile and Subscription" as MEMBER_CORE #EAF8EE {
+      usecase "UC-03\nCập nhật hồ sơ\nthể trạng" as UC03 #FFFFFF
+      usecase "UC-04\nĐăng ký mới hoặc\ngửi yêu cầu gia hạn" as UC04 #FFFFFF
+    }
+  }
+
+  together {
+    package "Administration & Trainer Operations" as ADMIN_CORE #FFF0ED {
+      usecase "UC-05\nAdmin xác nhận\nsubscription" as UC05 #FFFFFF
+      usecase "UC-06\nQuản lý & xem\nthư viện bài tập" as UC06 #FFFFFF
+      usecase "UC-10\nKhóa hoặc mở khóa\ntài khoản" as UC10 #FFFFFF
+      usecase "UC-11\nXem hội viên\nsắp hết hạn (PT)" as UC11 #FFFFFF
+    }
+
+    package "Workout and Progress" as WORKOUT_CORE #E8F8F7 {
+      usecase "UC-07\nTạo lịch tập\nvà dinh dưỡng" as UC07 #FFFFFF
+      usecase "UC-08\nGhi nhật ký\ntập luyện" as UC08 #FFFFFF
+      usecase "UC-09\nXem tiến độ\ntập luyện" as UC09 #FFFFFF
+    }
+  }
+}
+
+actor "Admin" as ADMIN #FEE2E2
+actor "Personal Trainer\n(PT)" as PT #E0E7FF
+actor "AI Provider\n<<External System>>" as AI_PROVIDER #FEF3C7
+
+' Sắp xếp thứ tự các use case bên trong từng package (right tương đương down trong left to right direction)
+UC01 -[hidden]right-> UC02
+UC03 -[hidden]right-> UC04
+UC05 -[hidden]right-> UC10
+UC10 -[hidden]right-> UC06
+UC06 -[hidden]right-> UC11
+UC07 -[hidden]right-> UC08
+UC08 -[hidden]right-> UC09
+
+' Bố cục lưới 2x2 cho 4 package bên trong hệ thống
+AUTH -[hidden]right-> MEMBER_CORE
+ADMIN_CORE -[hidden]right-> WORKOUT_CORE
+AUTH -[hidden]down-> ADMIN_CORE
+MEMBER_CORE -[hidden]down-> WORKOUT_CORE
+
+' Thứ tự hiển thị theo chiều dọc của các Actor ngoài biên
+GUEST -[hidden]right-> MEMBER
+ADMIN -[hidden]right-> PT
+PT -[hidden]right-> AI_PROVIDER
+
+' Cố định vị trí Actor bên ngoài biên hệ thống (Guest & Member bên trái; Admin, PT & AI Provider bên phải)
+GUEST -[hidden]down-> AUTH
+MEMBER -[hidden]down-> MEMBER_CORE
+ADMIN_CORE -[hidden]down-> ADMIN
+ADMIN_CORE -[hidden]down-> PT
+WORKOUT_CORE -[hidden]down-> AI_PROVIDER
+
+' Liên kết của Anonymous Guest (ở bên trái)
+GUEST --> UC01
+GUEST --> UC02
+
+' Liên kết của Member (ở bên trái)
+MEMBER --> UC02
+MEMBER --> UC03
+MEMBER --> UC04
+MEMBER --> UC07
+MEMBER --> UC08
+MEMBER --> UC09
+
+' Liên kết của Admin (ở bên phải)
+UC02 <-- ADMIN
+UC05 <-- ADMIN
+UC06 <-- ADMIN
+UC10 <-- ADMIN
+
+' Liên kết của Personal Trainer - PT (ở bên phải)
+UC02 <-- PT
+UC06 <-- PT
+UC11 <-- PT
+
+' Liên kết của AI Provider (hệ thống ngoài, ở bên phải)
+UC07 <-- AI_PROVIDER
+
+@enduml

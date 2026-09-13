@@ -4,7 +4,7 @@
 
 Tài liệu này chốt kiến trúc hiện thực cho MVP sau khi đối chiếu phạm vi, Business Rules, API Contract, thiết kế database/JPA và nền tảng Backend đã khởi tạo. Đây là tài liệu bổ sung cho các đặc tả hiện có; không thay thế các hợp đồng tại File 02–12.
 
-**Quyết định:** dự án sử dụng **Modular Layered Monolith**: một ứng dụng Spring Boot triển khai theo module nghiệp vụ, giao tiếp REST/JWT với React + TypeScript và lưu dữ liệu MySQL 8 qua JPA/Flyway. Source hiện có 50 operation Controller, 29 bảng vật lý qua 17 migration và các transaction boundary rõ ràng của MVP.
+**Quyết định:** dự án sử dụng **Modular Layered Monolith**: một ứng dụng Spring Boot triển khai theo module nghiệp vụ, giao tiếp REST/JWT với React + TypeScript và lưu dữ liệu MySQL 8 qua JPA/Flyway. Source hiện có 51 operation Controller, 29 bảng vật lý qua 17 migration và các transaction boundary rõ ràng của MVP.
 
 Kiến trúc đề xuất ban đầu được giữ về hướng tổng thể, nhưng áp dụng các điều chỉnh bắt buộc sau:
 

@@ -1,0 +1,69 @@
+@startuml
+title Hinh 3.5. Luong xu ly request qua cac lop bao mat
+
+autonumber
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam dpi 150
+skinparam defaultFontName Arial
+skinparam defaultFontSize 11
+skinparam ArrowColor #52606D
+skinparam sequence {
+  ParticipantBorderColor #64748B
+  ParticipantBackgroundColor #F8FAFC
+  LifeLineBorderColor #94A3B8
+  LifeLineBackgroundColor #FFFFFF
+  BoxBorderColor #94A3B8
+}
+
+actor Client as CLIENT #F1F5F9
+participant "JwtAuthenticationFilter" as FILTER
+participant "JwtService" as JWT
+participant "CustomUserDetailsService" as DETAILS
+participant "UserRepository" as USERS
+participant "Security Context" as CONTEXT
+participant "AccountStatusGuard" as STATUS
+participant "RBAC / Method Security" as RBAC
+participant "Business Service" as BUSINESS
+participant "SubscriptionGuard" as SUBSCRIPTION
+
+CLIENT -> FILTER : Request + Bearer JWT
+activate FILTER
+FILTER -> JWT : extract subject, verify signature, expiry
+alt Token missing, invalid or expired
+  JWT --> FILTER : invalid
+  FILTER -> CONTEXT : clear authentication
+  FILTER --> CLIENT : 401 ACC-005
+else Token technically valid
+  JWT --> FILTER : email
+  FILTER -> DETAILS : loadUserByUsername(email)
+  DETAILS -> USERS : find user and roles
+  USERS --> DETAILS : principal data
+  DETAILS --> FILTER : AuthenticatedUserPrincipal
+  FILTER -> CONTEXT : set Authentication
+  deactivate FILTER
+  CONTEXT -> STATUS : validate current account status
+  alt LOCKED
+    STATUS --> CLIENT : 403 ACC-004
+  else DISABLED
+    STATUS --> CLIENT : 403 ACC-006
+  else ACTIVE
+    CONTEXT -> RBAC : check required role (ROLE_MEMBER / ROLE_ADMIN / ROLE_PT)
+    alt Wrong role
+      RBAC --> CLIENT : 403 AUTH-002
+    else Role allowed
+      RBAC -> BUSINESS : invoke owner-scoped service
+      BUSINESS -> BUSINESS : verify ownership from principal
+      opt Endpoint requires active subscription
+        BUSINESS -> SUBSCRIPTION : require ACTIVE
+        alt Subscription expired or absent
+          SUBSCRIPTION --> CLIENT : 403 SUB-001
+        else Subscription valid
+          SUBSCRIPTION --> BUSINESS : allowed
+        end
+      end
+      BUSINESS --> CLIENT : DTO response
+    end
+  end
+end
+@enduml

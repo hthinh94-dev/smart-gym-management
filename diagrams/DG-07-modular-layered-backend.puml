@@ -1,0 +1,65 @@
+@startuml
+title Hinh 3.2. Cau truc Modular Layered Monolith cua Backend
+
+left to right direction
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam dpi 150
+skinparam defaultFontName Arial
+skinparam defaultFontSize 11
+skinparam ArrowColor #52606D
+skinparam componentBorderColor #64748B
+skinparam componentBackgroundColor #F8FAFC
+skinparam packageStyle rectangle
+
+package "Controller Layer" as CONTROLLER #E8F1FF {
+  [Auth Controllers]
+  [Member Controllers]
+  [Membership Controllers]
+  [PT & Assignment Controllers]
+  [Exercise Controllers]
+  [Workout Controllers]
+  [Notification Controller]
+  [Admin Statistics Controller]
+}
+
+package "Service, Policy and Port Layer" as SERVICE #EAF8EE {
+  [auth Service]
+  [member Service]
+  [membership Service]
+  [ptAssignment Service]
+  [exercise Service]
+  [workout Service]
+  [progress Service]
+  [notification Service]
+  [security Module]
+  [common Module]
+  [Recommendation Orchestrator]
+  [Policy and Guard]
+  [Calculator]
+  [External AI Port]
+}
+
+package "Repository Layer" as REPOSITORY #FFF6DD {
+  [Spring Data Repositories]
+}
+
+database "MySQL 8" as MYSQL #F4F4F5
+cloud "Gemini AI Provider" as GEMINI #FEF3C7
+
+CONTROLLER --> SERVICE : DTO call
+SERVICE --> REPOSITORY : transaction/query
+REPOSITORY --> MYSQL : JPA/Hibernate
+SERVICE --> GEMINI : adapter HTTPS
+
+note right of SERVICE
+  Modules implemented:
+  auth, member, membership, ptAssignment,
+  exercise, recommendation, workout, progress,
+  notification, security, common.
+
+  Controller khong goi Repository truc tiep.
+  Service so huu transaction va ownership policy.
+end note
+
+@enduml

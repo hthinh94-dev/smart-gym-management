@@ -1,0 +1,72 @@
+@startuml
+title Hình 3.5. Sequence Diagram Register (Đăng ký tài khoản hội viên)
+
+autonumber
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam dpi 150
+skinparam defaultFontName Arial
+skinparam defaultFontSize 11
+skinparam ArrowColor #52606D
+skinparam sequence {
+  ParticipantBorderColor #64748B
+  ParticipantBackgroundColor #F8FAFC
+  LifeLineBorderColor #94A3B8
+}
+
+actor "Khách vãng lai (Guest)" as GUEST
+participant "Trình duyệt (Browser)" as BROWSER
+participant "AuthController" as CONTROLLER
+participant "AuthService" as SERVICE
+participant "PasswordEncoder\n(BCrypt)" as BCRYPT
+participant "UserRepository" as USERS
+participant "RoleRepository" as ROLES
+participant "UserRoleRepository" as USER_ROLES
+database "MySQL" as DB
+
+GUEST -> BROWSER : Nhập FullName, Email, Password, ConfirmPassword
+BROWSER -> CONTROLLER : POST /api/v1/auth/register (JSON)
+CONTROLLER -> SERVICE : register(RegisterRequest)
+
+SERVICE -> SERVICE : Chuẩn hóa email (trim, lowercase)\nvà kiểm tra định dạng mật khẩu (8-72 ký tự, hoa, số)
+alt Mật khẩu không hợp lệ hoặc không khớp
+  SERVICE --> CONTROLLER : Ném BusinessException(ACCOUNT_INVALID_PASSWORD)
+  CONTROLLER --> BROWSER : 400 Bad Request (ACC-002 / VAL-001)
+  BROWSER --> GUEST : Hiển thị lỗi định dạng mật khẩu
+else Dữ liệu form hợp lệ
+  SERVICE -> USERS : existsByEmailIgnoreCase(normalizedEmail)
+  USERS -> DB : SELECT COUNT(*) FROM users WHERE email = ?
+  DB --> USERS : Kết quả tồn tại
+  alt Email đã tồn tại
+    USERS --> SERVICE : true
+    SERVICE --> CONTROLLER : Ném BusinessException(ACCOUNT_EMAIL_ALREADY_EXISTS)
+    CONTROLLER --> BROWSER : 409 Conflict (ACC-001)
+    BROWSER --> GUEST : Báo lỗi "Email đã được sử dụng"
+  else Email chưa tồn tại
+    USERS --> SERVICE : false
+    SERVICE -> ROLES : findByName(ROLE_MEMBER)
+    ROLES -> DB : SELECT * FROM roles WHERE name = 'ROLE_MEMBER'
+    DB --> ROLES : Role ROLE_MEMBER
+    ROLES --> SERVICE : Role entity
+
+    SERVICE -> BCRYPT : encode(rawPassword)
+    BCRYPT --> SERVICE : passwordHash ($2a$10$...)
+
+    SERVICE -> SERVICE : Khởi tạo User (FullName, Email, Hash, accountStatus = ACTIVE)
+
+    SERVICE -> USERS : saveAndFlush(user)
+    USERS -> DB : INSERT INTO users (full_name, email, password, account_status, role_version...)
+    DB --> USERS : User persisted (id)
+    USERS --> SERVICE : User entity
+
+    SERVICE -> USER_ROLES : saveAndFlush(new UserRole(user, role))
+    USER_ROLES -> DB : INSERT INTO user_roles (user_id, role_id)
+    DB --> USER_ROLES : UserRole persisted
+    USER_ROLES --> SERVICE : UserRole entity
+
+    SERVICE --> CONTROLLER : RegisterResponse (id, fullName, email, role, accountStatus)
+    CONTROLLER --> BROWSER : HTTP 201 Created + ApiResponse
+    BROWSER --> GUEST : Thông báo đăng ký thành công & chuyển hướng sang Đăng nhập
+  end
+end
+@enduml

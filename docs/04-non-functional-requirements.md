@@ -55,9 +55,9 @@ Tài liệu này xác lập các tiêu chí đo lường chất lượng hệ th
 ### [NFR-09] - Container hóa toàn bộ hệ thống (Full System Containerization)
 - **Mô tả:** Toàn bộ hệ thống (Backend, Frontend, MySQL) phải có khả năng khởi chạy hoàn toàn bằng lệnh `docker compose up --build` duy nhất mà không cần cài đặt thêm bất kỳ phụ thuộc môi trường cục bộ nào khác.
 - **Hiện thực hóa kỹ thuật:**
-  - `Dockerfile` (Backend): Multi-stage build (`FROM maven:3.9 AS builder` → `FROM eclipse-temurin:21-jre`) để giảm kích thước image cuối.
-  - `Dockerfile` (Frontend): Multi-stage build (`FROM node:20 AS builder` → `FROM nginx:alpine`).
-  - `docker-compose.yml`: Định nghĩa 3 service (db, backend, frontend), cấu hình `depends_on`, `healthcheck` và `volume` cho MySQL data persistence. Biến môi trường nhạy cảm được truyền qua file `.env`. **Sử dụng cú pháp Docker Compose V2:** `docker compose up --build` (không có dấu gạch nối).
+  - Hiện trạng Backend: multi-stage build với Java 21 JDK + Maven Wrapper và runtime `eclipse-temurin:21-jre`, chạy non-root bằng user `smartgym`.
+  - Hiện trạng Frontend: multi-stage build với `node:22-alpine` và `nginxinc/nginx-unprivileged:1.27-alpine`; Vite tạo `dist`, Nginx lắng nghe nội bộ port `8080` và fallback SPA về `/index.html`.
+  - `docker-compose.yml`: Định nghĩa 3 service `mysql`, `backend`, `frontend`, cấu hình `depends_on`, `healthcheck`, network và volume cho MySQL. Biến môi trường nhạy cảm được truyền qua environment/local `.env`. Sử dụng cú pháp Docker Compose V2: `docker compose up --build`.
 
 ### [NFR-10] - Dữ liệu mẫu khởi tạo (Seed Data)
 - **Mô tả:** Môi trường demo phải được tự động khởi tạo với bộ dữ liệu mẫu đủ để trình diễn toàn bộ luồng nghiệp vụ end-to-end mà không cần nhập liệu thủ công.

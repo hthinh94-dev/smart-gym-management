@@ -23,6 +23,7 @@ backend/src/main/resources/application-local.yml
 
 # Local-only test credentials
 docs/local-test-accounts.md
+backups/local-demo/
 
 # Node.js
 node_modules/

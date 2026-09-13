@@ -1,0 +1,44 @@
+@startuml
+title Hinh bo sung. ERD Notification Center
+
+left to right direction
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam dpi 150
+skinparam defaultFontName Arial
+skinparam defaultFontSize 11
+skinparam ArrowColor #52606D
+skinparam entityBorderColor #64748B
+skinparam entityBackgroundColor #F4F4F5
+
+entity users {
+  * id : BIGINT <<PK>>
+  --
+  full_name : VARCHAR(100)
+  email : VARCHAR(150) <<UK>>
+  account_status : VARCHAR(20)
+}
+
+entity notifications {
+  * id : BIGINT <<PK>>
+  --
+  * recipient_user_id : BIGINT <<FK>>
+  notification_type : VARCHAR(50)
+  title : VARCHAR(150)
+  message : VARCHAR(1000)
+  target_url : VARCHAR(255) nullable
+  read_at : TIMESTAMP nullable
+  deduplication_key : VARCHAR(150) nullable <<UK>>
+  created_at : TIMESTAMP(6)
+  updated_at : TIMESTAMP(6)
+}
+
+users ||--o{ notifications : recipient_user_id
+
+note right of notifications
+  V16: FK notifications.recipient_user_id -> users.id.
+  Index: recipient_user_id + created_at + id.
+  Index: recipient_user_id + read_at.
+  target_url phai la internal route allowlist.
+end note
+@enduml

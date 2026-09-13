@@ -146,12 +146,12 @@ Backend tạo schema từ V1 đến **V17**, sau đó Hibernate chỉ `ddl-auto=
 | --- | --- |
 | `backend/Dockerfile` | Multi-stage build bằng Maven/JDK 21 và runtime Java 21; chạy JAR bằng user không đặc quyền; expose 8080 nhưng ứng dụng vẫn đọc `PORT`. |
 | `backend/.dockerignore` | Loại `.env`, `target`, log, IDE và file không cần trong build context. |
-| `backend/src/main/resources/application.yml` | Thêm `server.port: ${PORT:8080}`; giữ Flyway enabled, V1-V13 và `ddl-auto=validate`; không hardcode secret/host production. |
+| `backend/src/main/resources/application.yml` | Lịch sử Ngày 21 giữ Flyway enabled, V1-V13 và `ddl-auto=validate`; hiện trạng repository đã mở rộng lên V1-V17, vẫn `ddl-auto=validate`, không hardcode secret/host production. |
 | `backend/.env.example`, `.env.example` | Bổ sung `PORT` và ví dụ JDBC TLS không chứa credential; giữ đúng các biến source đang dùng. |
 | `frontend/vercel.json` | Rewrite mọi route SPA về `/index.html` để truy cập trực tiếp/refresh/bookmark không 404. |
 | `frontend/.env.example` | Giữ local URL và thêm comment mẫu URL Render `/api/v1`; không thêm Backend secret. |
 | `README.md` | Hướng dẫn Vercel/Render/Aiven, URL demo, cold start và cách chạy local. |
-| `docs/06-weekly-progress.md`, `docs/evidence/deploy-m1-m3/README.md` | Chỉ ghi kết quả thật sau deploy/test; lưu URL, commit, checklist, defect và ảnh không chứa token/credential. |
+| `docs/06-weekly-progress.md`, `docs/graduation-report-draft.md` | Chỉ ghi kết quả thật sau deploy/test; lưu URL, commit, checklist, defect và mô tả minh chứng không chứa token/credential. |
 
 Không tạo `frontend/Dockerfile` hoặc `frontend/nginx.conf` trong Ngày 21 vì Vercel
 build Vite trực tiếp. Không tạo migration mới chỉ để deploy và tuyệt đối không sửa
@@ -184,7 +184,7 @@ dụng nên không đưa vào Render ở Deploy Gate 1.
 | 10:00-11:15 | Production-like local: `mvnw.cmd clean verify`, Frontend test/build, chạy Backend từ image với MySQL local; kiểm tra startup/Flyway/Hibernate/JWT/CORS/API/Router | Full automation pass; origin hợp lệ được phép, origin lạ bị từ chối |
 | 11:15-12:00 | Commit và push deployment preparation lên branch Ngày 21 | GitHub có source deploy, không có `.env`, token, password, `target` hoặc `dist` |
 | 13:00-14:00 | Tạo **Aiven for MySQL Free**, chọn database demo rỗng, tải CA/thông tin TLS khi cần và đặt secrets trên Render | Database Internet tách local, không có dữ liệu thật |
-| 14:00-15:15 | Tạo Render Free Web Service từ GitHub, root directory `backend`, Docker runtime; đặt env; deploy và theo dõi log | Health/OpenAPI/public Package API hoạt động; Flyway V1-V13 pass; schema version 13 |
+| 14:00-15:15 | Lịch sử Deploy Gate 1 M1-M3: tạo Render Free Web Service từ GitHub, root directory `backend`, Docker runtime; đặt env; deploy và theo dõi log | Health/OpenAPI/public Package API hoạt động; Flyway V1-V13 pass; schema version 13 tại thời điểm M3 |
 | 15:15-16:00 | Tạo Vercel Hobby project từ GitHub, root `frontend`, build `npm run build`, output `dist`, đặt `VITE_API_BASE_URL` | Landing/Login/Register mở được qua HTTPS; refresh route không 404 |
 | 16:00-16:30 | Đặt `CORS_ALLOWED_ORIGINS=https://<vercel-domain>` trên Render rồi redeploy; không whitelist preview wildcard | Request từ domain chính pass; origin ngoài whitelist fail |
 | 16:30-18:00 | Smoke test và functional regression M1-M3 trên Internet theo các stream dưới đây; ghi defect, ảnh và thời gian cold start | Không còn P0/P1; không tính deploy thành công chỉ vì build pass |
@@ -212,8 +212,7 @@ git push -u origin chore/day-21-deploy-gate-1
 Sau khi Internet regression pass và tài liệu đã cập nhật:
 
 ```powershell
-git add README.md docs/06-weekly-progress.md docs/14-implementation-plan.md `
-  docs/evidence/deploy-m1-m3
+git add README.md docs/06-weekly-progress.md docs/14-implementation-plan.md
 git commit -m "docs(deploy): record m1-m3 free deployment gate"
 git push
 
@@ -260,7 +259,7 @@ Không merge/tag nếu smoke test chưa pass hoặc còn P0/P1.
   tế; sai URL, user, password hoặc region sẽ làm Render startup/Flyway thất bại.
 - **CORS/HTTPS:** chỉ whitelist domain Vercel production chính xác. Preview URL đổi
   theo deployment không tự được phép; test bằng production domain.
-- **Flyway:** database Aiven phải rỗng; Backend duy nhất chạy V1-V13; không dùng
+- **Flyway (lịch sử Deploy Gate 1 M1-M3):** database Aiven phải rỗng; Backend duy nhất chạy V1-V13; không dùng
   `ddl-auto=create/update`, không sửa migration cũ và không import schema draft.
 - **JWT:** tạo secret production riêng; đổi secret làm mọi token cũ mất hiệu lực,
   đây là hành vi chấp nhận được khi redeploy demo nhưng phải đăng nhập lại.
@@ -559,8 +558,8 @@ trước Deploy Gate 2.
 - [x] Member/Admin cancellation, ownership, guard, lock và error contract.
 - [x] Frontend kết nối API mới, confirm/cache refresh, Việt hóa và desktop polish.
 - [x] Backend 382 test, Frontend 165 test, Vite build pass.
-- [x] Chạy nghiệm thu thủ công Postman và UI desktop theo
-  `docs/post-m3-manual-test-guide.md` trước khi commit backlog sau M3.
+- [x] Chạy nghiệm thu thủ công Postman và UI desktop theo kịch bản QA local trước
+  khi commit backlog sau M3.
 - [x] Tài liệu và Postman được đồng bộ.
 - [x] Manual Postman + localhost QA trước commit/tag kế tiếp.
 - [x] Flyway validate 13 migration; schema local version 13.

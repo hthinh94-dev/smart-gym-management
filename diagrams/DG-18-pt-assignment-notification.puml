@@ -1,0 +1,53 @@
+@startuml
+title Hình bổ sung. Luồng thông báo phân công PT (PT Assignment Notification)
+
+autonumber
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam dpi 150
+skinparam defaultFontName Arial
+skinparam defaultFontSize 11
+skinparam ArrowColor #52606D
+skinparam sequence {
+  ParticipantBorderColor #64748B
+  ParticipantBackgroundColor #F8FAFC
+  LifeLineBorderColor #94A3B8
+}
+
+actor "Quản trị viên (Admin)" as ADMIN
+participant "AdminPtAssignmentController" as CONTROLLER
+participant "PtMemberAssignmentService" as SERVICE
+database "MySQL" as MYSQL
+participant "NotificationEventPublisher" as PUBLISHER
+participant "NotificationEventListener" as LISTENER
+participant "Notification Center (Frontend)" as CENTER
+actor "Personal Trainer (PT)" as PT
+actor "Hội viên (Member)" as MEMBER
+
+ADMIN -> CONTROLLER : POST /api/v1/admin/pt-assignments (tạo hoặc ngừng gán)
+CONTROLLER -> SERVICE : Kiểm tra quyền Admin và trạng thái Member/PT
+SERVICE -> MYSQL : Lưu bản ghi pt_member_assignments (hoặc is_active = false)
+alt Rollback
+  MYSQL --> SERVICE : Lỗi ràng buộc / xung đột
+  SERVICE --> ADMIN : Trả mã lỗi CON-001 / VAL-001
+  note over PUBLISHER,LISTENER
+    Không phát sự kiện sau khi transaction bị rollback.
+  end note
+else Commit thành công
+  MYSQL --> SERVICE : Transaction committed
+  SERVICE -> PUBLISHER : Phát sự kiện PT_ASSIGNED hoặc PT_UNASSIGNED
+  PUBLISHER --> LISTENER : AFTER_COMMIT event xử lý bất đồng bộ
+  loop Từng người nhận hợp lệ (PT và Member)
+    LISTENER -> MYSQL : Kiểm tra deduplication_key
+    alt Trùng deduplication key
+      MYSQL --> LISTENER : Bỏ qua (no-op)
+    else Khóa mới hợp lệ
+      LISTENER -> MYSQL : INSERT thông báo cho từng recipient_user_id
+    end
+  end
+  CENTER -> MYSQL : REST polling 45s (GET /api/v1/notifications)
+  MYSQL --> CENTER : Trả danh sách thông báo theo recipient_user_id
+  CENTER --> PT : Hiển thị chuông thông báo: Phụ trách hội viên mới
+  CENTER --> MEMBER : Hiển thị chuông thông báo: Huấn luyện viên đồng hành
+end
+@enduml

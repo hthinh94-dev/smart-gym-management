@@ -1,0 +1,61 @@
+@startuml
+title Hinh 2.4. Quy trinh tao AI Recommendation va fallback
+
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam dpi 150
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam ArrowColor #52606D
+skinparam ActivityBorderColor #52606D
+skinparam ActivityBackgroundColor #F8FAFC
+skinparam ActivityDiamondBackgroundColor #FFF6DD
+skinparam ActivityDiamondBorderColor #D97706
+
+|Member|
+start
+:POST /api/v1/member/recommendations;
+
+|Recommendation Backend|
+:Kiem tra JWT va AccountStatusGuard;
+:Kiem tra Subscription ACTIVE;
+:Kiem tra Profile;
+:Tinh BMI, BMR, TDEE, calories va macros;
+:Tao Exercise Whitelist theo equipment va injury;
+:RecommendationInputSanitizer loc input;
+:Tao prompt va JSON Schema;
+
+|Gemini AI Provider|
+:Nhan request qua provider adapter;
+if (Timeout, 429 hoac 5xx?) then (Co)
+  :Tra loi provider failure;
+else (Khong)
+  :Tra JSON recommendation;
+endif
+
+|Recommendation Backend|
+:AiRecommendationSchemaValidator kiem tra schema;
+:Kiem tra so ngay, so buoi, bai tap, sets, reps, RPE, rest va dietary constraints;
+if (Response hop le?) then (Co)
+  :Tao graph Recommendation va Workout Plan DRAFT;
+else (Khong)
+  :Retry theo policy;
+  if (Fallback hop le?) then (Co)
+    :Tao Fallback Template;
+    :Validator kiem tra lai fallback;
+  else (Khong)
+    :Nem AI-001;
+    |MySQL|
+    :Rollback toan bo graph;
+    stop
+  endif
+endif
+
+|MySQL|
+:Luu Recommendation, Meal Suggestion va Workout Plan DRAFT;
+:Commit transaction;
+
+|Member|
+:Nhan response nguon AI hoac FALLBACK_TEMPLATE;
+stop
+@enduml

@@ -1,0 +1,81 @@
+@startuml
+title Hinh 3.8. Sitemap logic cua Smart Gym Web
+
+left to right direction
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam dpi 150
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam ArrowColor #52606D
+skinparam componentStyle rectangle
+skinparam componentBorderColor #64748B
+skinparam componentBackgroundColor #F8FAFC
+
+rectangle "Smart Gym Web" as ROOT #E8F1FF
+rectangle "Public" as PUBLIC #F1F5F9
+rectangle "Member" as MEMBER #EAF8EE
+rectangle "Admin" as ADMIN #FFF0ED
+rectangle "PT read-only" as PT #EAF7FF
+
+ROOT --> PUBLIC
+ROOT --> MEMBER
+ROOT --> ADMIN
+ROOT --> PT
+
+rectangle "/" as LANDING
+rectangle "/register" as REGISTER
+rectangle "/login" as LOGIN
+PUBLIC --> LANDING
+PUBLIC --> REGISTER
+PUBLIC --> LOGIN
+
+rectangle "/member" as MEMBER_HOME
+rectangle "/member/profile" as MEMBER_PROFILE
+rectangle "/member/progress" as MEMBER_PROGRESS
+rectangle "/member/subscription" as MEMBER_SUBSCRIPTION
+rectangle "/member/exercises" as MEMBER_EXERCISES
+rectangle "/member/recommendations" as MEMBER_RECOMMENDATION
+rectangle "/member/workout" as MEMBER_WORKOUT
+rectangle "/member/workout-log" as MEMBER_LOG
+rectangle "/member/notifications" as MEMBER_NOTIFICATIONS
+MEMBER --> MEMBER_HOME
+MEMBER --> MEMBER_PROFILE
+MEMBER --> MEMBER_PROGRESS
+MEMBER --> MEMBER_SUBSCRIPTION
+MEMBER --> MEMBER_EXERCISES
+MEMBER --> MEMBER_RECOMMENDATION
+MEMBER --> MEMBER_WORKOUT
+MEMBER --> MEMBER_LOG
+MEMBER --> MEMBER_NOTIFICATIONS
+
+rectangle "/admin/dashboard" as ADMIN_DASHBOARD
+rectangle "/admin/users" as ADMIN_USERS
+rectangle "/admin/packages" as ADMIN_PACKAGES
+rectangle "/admin/subscriptions" as ADMIN_SUBSCRIPTIONS
+rectangle "/admin/subscriptions/expiring" as ADMIN_EXPIRY
+rectangle "/admin/exercises" as ADMIN_EXERCISES
+rectangle "/admin/pt-assignments" as ADMIN_ASSIGNMENTS
+rectangle "/admin/notifications" as ADMIN_NOTIFICATIONS
+ADMIN --> ADMIN_DASHBOARD
+ADMIN --> ADMIN_USERS
+ADMIN --> ADMIN_PACKAGES
+ADMIN --> ADMIN_SUBSCRIPTIONS
+ADMIN --> ADMIN_EXPIRY
+ADMIN --> ADMIN_EXERCISES
+ADMIN --> ADMIN_ASSIGNMENTS
+ADMIN --> ADMIN_NOTIFICATIONS
+
+rectangle "/pt/subscriptions/expiring" as PT_EXPIRY
+rectangle "/pt/exercises" as PT_EXERCISES
+rectangle "/pt/notifications" as PT_NOTIFICATIONS
+PT --> PT_EXPIRY
+PT --> PT_EXERCISES
+PT --> PT_NOTIFICATIONS
+
+note bottom of PT
+  PT chi doc theo assignment ACTIVE:
+  Member duoc phan cong, expiry, Exercise va Notification.
+end note
+
+@enduml

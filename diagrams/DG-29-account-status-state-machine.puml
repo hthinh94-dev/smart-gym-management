@@ -1,0 +1,47 @@
+@startuml
+title Hình 3.14. State Diagram Account Status (Vòng đời trạng thái tài khoản người dùng)
+
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam dpi 150
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam ArrowColor #52606D
+skinparam stateBorderColor #64748B
+skinparam stateBackgroundColor #F8FAFC
+
+state "ACTIVE\n(Đang hoạt động)" as ACTIVE #DCFCE7
+state "LOCKED\n(Bị khóa tạm thời)" as LOCKED #FFF6DD
+state "DISABLED\n(Vô hiệu hóa vĩnh viễn / ngừng hoạt động)" as DISABLED #FEE2E2
+
+[*] --> ACTIVE : Đăng ký thành công [UC-01]\n(Mặc định khởi tạo)
+
+ACTIVE --> LOCKED : Admin thực hiện khóa [UC-10]\n(Tạm ngưng do vi phạm/nghi ngờ)
+LOCKED --> ACTIVE : Admin mở khóa [UC-10]\n(Khôi phục quyền truy cập)
+
+ACTIVE --> DISABLED : Admin vô hiệu hóa tài khoản\n(Ngừng cung cấp dịch vụ / xóa mềm)
+LOCKED --> DISABLED : Admin nâng cấp mức xử lý\n(Chuyển từ khóa sang vô hiệu hóa)
+DISABLED --> ACTIVE : Admin tái kích hoạt tài khoản
+
+note right of ACTIVE
+  Trạng thái hoạt động bình thường:
+  - Được phép đăng nhập cấp JWT
+  - Được thực hiện các API nghiệp vụ
+  (Phụ thuộc vào Role và Subscription)
+end note
+
+note right of LOCKED
+  Chặn truy cập [ACC-004]:
+  - Đăng nhập bị chặn (AccountLockedException)
+  - Token hiện hành bị AccountStatusGuard từ chối
+  - Dữ liệu lịch sử vẫn được bảo lưu
+end note
+
+note bottom of DISABLED
+  Chặn truy cập vĩnh viễn [ACC-006]:
+  - Đăng nhập bị chặn (DisabledException)
+  - Toàn bộ request API bị từ chối
+  - Không được phép thực hiện giao dịch mới
+end note
+
+@enduml

@@ -1,0 +1,56 @@
+@startuml
+title Hinh bo sung. Kien truc Notification Center
+
+left to right direction
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam dpi 145
+skinparam defaultFontName Arial
+skinparam defaultFontSize 10
+skinparam ArrowColor #52606D
+skinparam componentBorderColor #64748B
+skinparam componentBackgroundColor #F8FAFC
+skinparam packageStyle rectangle
+
+package "Backend Notification" #F4F4F5 {
+  [NotificationController]
+  [NotificationService]
+  [NotificationRepository]
+  [Notification DTO]
+  [NotificationEventListener]
+  [NotificationEventPublisher]
+  [SubscriptionNotificationSchedulerService]
+}
+
+package "Frontend Notification UI" #E8F8F7 {
+  [NotificationBell]
+  [NotificationDropdown]
+  [NotificationsPage]
+  [Member Layout]
+  [Admin Layout]
+  [PT Layout]
+}
+
+database "MySQL notifications\nV16" as MYSQL #F4F4F5
+component "REST polling 45s\nand focus refetch" as POLL #E8F1FF
+
+[NotificationController] --> [NotificationService]
+[NotificationService] --> [NotificationRepository]
+[NotificationService] --> [Notification DTO]
+[NotificationRepository] --> MYSQL
+[NotificationEventPublisher] --> [NotificationEventListener]
+[NotificationEventListener] --> [NotificationRepository]
+[SubscriptionNotificationSchedulerService] --> [NotificationEventPublisher]
+[NotificationBell] --> POLL
+[NotificationDropdown] --> POLL
+[NotificationsPage] --> POLL
+POLL --> [NotificationController] : GET/PATCH REST JSON
+[Member Layout] --> [NotificationBell]
+[Admin Layout] --> [NotificationBell]
+[PT Layout] --> [NotificationBell]
+
+note bottom
+  Recipient, ownership, deduplication va internal target route duoc kiem tra o Backend.
+  Khong co WebSocket, SSE, broker, email/SMS hoac notification microservice.
+end note
+@enduml

@@ -29,8 +29,13 @@ services:
       DB_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD must be configured in the local environment}
       JWT_SECRET: ${JWT_SECRET:?JWT_SECRET must be configured in the local environment}
       CORS_ALLOWED_ORIGINS: http://localhost:5173,http://localhost:8081
-      AI_PROVIDER_ENABLED: "false"
-      AI_PROVIDER: disabled
+      AI_PROVIDER_ENABLED: ${AI_PROVIDER_ENABLED:-false}
+      AI_PROVIDER: ${AI_PROVIDER:-disabled}
+      GEMINI_BASE_URL: ${GEMINI_BASE_URL:-https://generativelanguage.googleapis.com/v1beta/models}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.5-flash-lite}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      AI_TIMEOUT_MS: ${AI_TIMEOUT_MS:-25000}
+      AI_MAX_RETRIES: ${AI_MAX_RETRIES:-2}
     ports:
       - "8080:8080"
     depends_on:

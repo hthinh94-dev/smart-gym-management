@@ -1,0 +1,71 @@
+@startuml
+title Hình 3.10. Sequence Diagram kích hoạt Workout Plan (Đảm bảo duy nhất 1 ACTIVE)
+
+autonumber
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam dpi 150
+skinparam defaultFontName Arial
+skinparam defaultFontSize 11
+skinparam ArrowColor #52606D
+skinparam sequence {
+  ParticipantBorderColor #64748B
+  ParticipantBackgroundColor #F8FAFC
+  LifeLineBorderColor #94A3B8
+}
+
+actor "Hội viên (Member)" as MEMBER
+participant "WorkoutPlanController" as CONTROLLER
+participant "SubscriptionGuard" as GUARD
+participant "WorkoutPlanService" as SERVICE
+participant "WorkoutPlanRepository" as REPO
+database "MySQL" as DB
+
+MEMBER -> CONTROLLER : POST /api/v1/member/workout-plans/{id}/activate
+CONTROLLER -> GUARD : checkActiveSubscription(principal)
+alt Không có Subscription ACTIVE
+  GUARD --> CONTROLLER : Ném BusinessException(SUBSCRIPTION_INACTIVE / SUB-001)
+  CONTROLLER --> MEMBER : 403 Forbidden (SUB-001)
+else Subscription hợp lệ
+  GUARD --> CONTROLLER : Thỏa mãn
+  CONTROLLER -> SERVICE : activatePlan(principal, planId)
+
+  SERVICE -> REPO : lockAndLoadPlansByMemberId(memberId)
+  note over SERVICE,REPO
+    Khóa bi quan (Pessimistic Lock) toàn bộ giáo án
+    của Member để tuần tự hóa các transaction kích hoạt đồng thời
+  end note
+  REPO -> DB : SELECT * FROM workout_plans WHERE member_id = ? FOR UPDATE
+  DB --> REPO : Danh sách giáo án của Member
+  REPO --> SERVICE : Member plans locked
+
+  alt Kế hoạch đích không tồn tại hoặc không thuộc sở hữu Member
+    SERVICE --> CONTROLLER : Ném BusinessException(WORKOUT_PLAN_NOT_FOUND / WRK-001)
+    CONTROLLER --> MEMBER : 404 Not Found (WRK-001)
+  else Kế hoạch đích không ở trạng thái DRAFT
+    SERVICE --> CONTROLLER : Ném BusinessException(INVALID_STATUS / VAL-001)
+    CONTROLLER --> MEMBER : 400 Bad Request (VAL-001)
+  else Hợp lệ để kích hoạt
+    opt Đã có giáo án ACTIVE cũ trước đó
+      SERVICE -> SERVICE : Chuyển giáo án cũ: status = 'ARCHIVED', version = version + 1
+      SERVICE -> REPO : save(oldActivePlan)
+      REPO -> DB : UPDATE workout_plans SET status = 'ARCHIVED' WHERE id = oldPlanId
+    end
+
+    SERVICE -> SERVICE : Chuyển giáo án đích: status = 'ACTIVE', version = version + 1
+    SERVICE -> REPO : saveAndFlush(targetPlan)
+    REPO -> DB : UPDATE workout_plans SET status = 'ACTIVE', version = ? WHERE id = planId
+    DB --> REPO : Commit thành công
+    REPO --> SERVICE : TargetPlan activated
+
+    note over DB
+      Ràng buộc nghiệp vụ BR-26:
+      Bảo đảm tại mọi thời điểm chỉ có duy nhất
+      MỘT giáo án ở trạng thái ACTIVE cho mỗi Member
+    end note
+
+    SERVICE --> CONTROLLER : WorkoutPlanResponse (status = ACTIVE)
+    CONTROLLER --> MEMBER : HTTP 200 OK (Kích hoạt giáo án thành công)
+  end
+end
+@enduml

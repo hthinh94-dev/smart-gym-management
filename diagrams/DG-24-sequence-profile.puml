@@ -1,0 +1,78 @@
+@startuml
+title Hình 3.7. Sequence Diagram cập nhật Profile và tính chỉ số sinh học
+
+autonumber
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam dpi 150
+skinparam defaultFontName Arial
+skinparam defaultFontSize 11
+skinparam ArrowColor #52606D
+skinparam sequence {
+  ParticipantBorderColor #64748B
+  ParticipantBackgroundColor #F8FAFC
+  LifeLineBorderColor #94A3B8
+}
+
+actor "Hội viên (Member)" as MEMBER
+participant "Trình duyệt (Browser)" as BROWSER
+participant "MemberProfileController" as CONTROLLER
+participant "MemberProfileService" as SERVICE
+participant "BmrTdeeCalculator" as CALCULATOR
+participant "MemberProfileRepository" as PROFILES
+database "MySQL" as DB
+participant "BodyProgressController" as PROGRESS_CTRL
+participant "BodyProgressService" as PROGRESS_SRV
+
+MEMBER -> BROWSER : Nhập chiều cao, cân nặng, mục tiêu, dinh dưỡng, hạn chế
+BROWSER -> CONTROLLER : PUT /api/v1/member/profile (Bearer JWT + JSON)
+CONTROLLER -> SERVICE : upsertCurrentProfile(principal, request)
+
+SERVICE -> SERVICE : Lấy userId từ AuthenticatedUserPrincipal (không nhận từ client)
+SERVICE -> SERVICE : Hậu kiểm dữ liệu đầu vào (chiều cao, cân nặng > 0, mealsPerDay 1-6)
+alt Dữ liệu vượt ngưỡng hoặc sai Enum
+  SERVICE --> CONTROLLER : Ném BusinessException(VALIDATION_FAILED)
+  CONTROLLER --> BROWSER : 400 Bad Request (VAL-001)
+  BROWSER --> MEMBER : Báo lỗi dữ liệu không hợp lệ
+else Dữ liệu hợp lệ
+  SERVICE -> CALCULATOR : calculateBmi(weightKg, heightCm)
+  CALCULATOR --> SERVICE : bmi = weight / (height/100)^2
+
+  SERVICE -> CALCULATOR : calculateBmr(weight, height, age, gender)
+  note over CALCULATOR
+    Công thức Mifflin-St Jeor:
+    Nam: 10W + 6.25H - 5A + 5
+    Nữ: 10W + 6.25H - 5A - 161
+  end note
+  CALCULATOR --> SERVICE : bmr (kcal)
+
+  SERVICE -> CALCULATOR : calculateTdee(bmr, activityLevel)
+  CALCULATOR --> SERVICE : tdee (kcal)
+
+  SERVICE -> CALCULATOR : calculateTargetCaloriesAndMacros(tdee, fitnessGoal)
+  CALCULATOR --> SERVICE : dailyCalories, proteinGrams, fatGrams, carbGrams
+
+  SERVICE -> PROFILES : findByUserId(userId)
+  PROFILES -> DB : SELECT * FROM member_profiles WHERE user_id = ?
+  DB --> PROFILES : Profile hiện tại (hoặc null)
+
+  SERVICE -> SERVICE : Cập nhật entity & đồng bộ 6 Element Collections:\nfitness_goals, available_equipment, target_muscle_groups,\ninjury_constraints, food_allergies, excluded_foods
+
+  SERVICE -> PROFILES : saveAndFlush(memberProfile)
+  PROFILES -> DB : UPSERT member_profiles & DELETE/INSERT element collections
+  DB --> PROFILES : Saved successfully
+  PROFILES --> SERVICE : MemberProfile persisted
+
+  SERVICE --> CONTROLLER : MemberProfileResponse (profile data + calculatedTargets)
+  CONTROLLER --> BROWSER : HTTP 200 OK + ApiResponse
+
+  == Luồng tự động ghi nhận cân nặng ban đầu (Body Progress) ==
+  BROWSER -> PROGRESS_CTRL : POST /api/v1/member/body-progress (weightKg, recordDate: Asia/Ho_Chi_Minh)
+  PROGRESS_CTRL -> PROGRESS_SRV : recordProgress(principal, request)
+  PROGRESS_SRV -> DB : INSERT INTO body_progress (member_id, record_date, weight_kg)\nON DUPLICATE KEY UPDATE weight_kg = VALUES(weight_kg)
+  DB --> PROGRESS_SRV : Progress recorded
+  PROGRESS_SRV --> PROGRESS_CTRL : BodyProgressResponse
+  PROGRESS_CTRL --> BROWSER : HTTP 200/201 OK
+  BROWSER --> MEMBER : Cập nhật hồ sơ và ghi nhận cân nặng thành công
+end
+@enduml

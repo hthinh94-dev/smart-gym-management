@@ -1,0 +1,33 @@
+@startuml
+title Hình 3.16. State Diagram Workout Plan Status (Vòng đời giáo án tập luyện)
+
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam dpi 150
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam ArrowColor #52606D
+skinparam stateBorderColor #64748B
+skinparam stateBackgroundColor #F8FAFC
+
+state DRAFT #FFF6DD
+state ACTIVE #DCFCE7
+state ARCHIVED #E5E7EB
+[*] --> DRAFT : Tao plan
+DRAFT --> ACTIVE : Member activate
+ACTIVE --> ARCHIVED : Archive plan cu
+ACTIVE --> ARCHIVED : Member huy giao an
+DRAFT --> ARCHIVED : Member huy giao an
+ARCHIVED --> [*]
+
+note right of DRAFT
+  Nguon tao plan: MANUAL, AI_GENERATED
+  hoac FALLBACK_TEMPLATE.
+end note
+
+note bottom
+  Moi Member chi co mot Workout Plan ACTIVE.
+  Activation dung ownership, SubscriptionGuard,
+  lock va @Version de xu ly concurrent request.
+end note
+@enduml

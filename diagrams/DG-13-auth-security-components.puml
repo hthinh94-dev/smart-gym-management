@@ -1,0 +1,66 @@
+@startuml
+title Hinh 4.1. Quan he thanh phan Auth va Security da hien thuc
+
+left to right direction
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam dpi 145
+skinparam defaultFontName Arial
+skinparam defaultFontSize 10
+skinparam ArrowColor #52606D
+skinparam componentBorderColor #64748B
+skinparam componentBackgroundColor #F8FAFC
+skinparam packageStyle rectangle
+
+package "Persistence" #EAF8EE {
+  [BaseEntity]
+  [User]
+  [Role]
+  [UserRole]
+  [UserRoleId]
+  [UserRepository]
+  [RoleRepository]
+  [RoleTransitionAudit]
+  [RoleTransitionAuditRepository]
+  [JpaAuditingConfiguration]
+}
+package "Security" #E8F1FF {
+  [SecurityConfiguration]
+  [JwtService]
+  [JwtAuthenticationFilter]
+  [CustomUserDetailsService]
+  [AuthenticatedUserPrincipal]
+  [AccountStatusGuard]
+  [RestAuthenticationEntryPoint]
+  [RestAccessDeniedHandler]
+}
+package "Response and Error" #FFF0ED {
+  [ApiResponse]
+  [ErrorResponse]
+  [GlobalExceptionHandler]
+}
+
+[SecurityConfiguration] --> [JwtAuthenticationFilter]
+[JwtAuthenticationFilter] --> [JwtService]
+[JwtAuthenticationFilter] --> [CustomUserDetailsService]
+[CustomUserDetailsService] --> [UserRepository]
+[CustomUserDetailsService] --> [RoleRepository]
+[CustomUserDetailsService] --> [AuthenticatedUserPrincipal]
+[AccountStatusGuard] --> [UserRepository]
+[SecurityConfiguration] --> [AccountStatusGuard]
+[SecurityConfiguration] --> [RestAuthenticationEntryPoint]
+[SecurityConfiguration] --> [RestAccessDeniedHandler]
+[GlobalExceptionHandler] --> [ApiResponse]
+[GlobalExceptionHandler] --> [ErrorResponse]
+[UserRole] --> [UserRoleId]
+[UserRepository] --> [User]
+[RoleRepository] --> [Role]
+[RoleTransitionAuditRepository] --> [RoleTransitionAudit]
+[JpaAuditingConfiguration] --> [BaseEntity]
+
+note bottom
+  Các thành phần được đối chiếu trực tiếp từ source Backend hiện tại.
+  AccountStatusGuard chịu trách nhiệm ACC-004/ACC-006;
+  EntryPoint xử lý ACC-005; AccessDenied xử lý AUTH-002.
+end note
+@enduml

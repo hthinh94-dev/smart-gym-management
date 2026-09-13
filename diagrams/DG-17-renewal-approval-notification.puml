@@ -1,0 +1,48 @@
+@startuml
+title Hình 3.12. Sequence Diagram Notification AFTER_COMMIT (Renewal Approval đến Member Notification)
+
+autonumber
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam dpi 150
+skinparam defaultFontName Arial
+skinparam defaultFontSize 11
+skinparam ArrowColor #52606D
+skinparam sequence {
+  ParticipantBorderColor #64748B
+  ParticipantBackgroundColor #F8FAFC
+  LifeLineBorderColor #94A3B8
+}
+
+actor Admin as ADMIN
+participant "AdminSubscriptionController" as CONTROLLER
+participant "SubscriptionApprovalService" as SERVICE
+database "MySQL" as MYSQL
+participant "NotificationEventPublisher" as PUBLISHER
+participant "NotificationEventListener" as LISTENER
+participant "Member Notification Center" as CENTER
+
+ADMIN -> CONTROLLER : approve renewal request
+CONTROLLER -> SERVICE : verify Admin and request state
+SERVICE -> MYSQL : update subscription end_date
+SERVICE -> MYSQL : renewal PENDING -> PROCESSED
+alt Transaction rollback
+  MYSQL --> SERVICE : error
+  SERVICE --> ADMIN : error response
+  note over PUBLISHER,LISTENER
+    Rollback khong tao notification cho Member.
+  end note
+else Commit thanh cong
+  MYSQL --> SERVICE : committed
+  SERVICE -> PUBLISHER : publish RENEWAL_APPROVED
+  PUBLISHER --> LISTENER : AFTER_COMMIT event
+  LISTENER -> MYSQL : check deduplication_key
+  alt Duplicate key exists
+    MYSQL --> LISTENER : no-op
+  else New key
+    LISTENER -> MYSQL : INSERT notification for Member
+  end
+  CENTER -> MYSQL : REST poll unread/list
+  MYSQL --> CENTER : owner-scoped notification
+end
+@enduml
